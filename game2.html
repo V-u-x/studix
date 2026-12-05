@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tìm Từ Ẩn - Word Search</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+        body {
+            min-height: 100dvh;
+            background: #f5a623 url('bg-honeycomb.png') center top / cover no-repeat fixed;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+        }
+
+        /* Màn hình chọn bài học */
+        .lesson-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(58, 32, 8, 0.72);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 16px;
+            overflow-y: auto;
+        }
+        .lesson-screen.hidden { display: none; }
+        .lesson-topbar {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .lesson-topbar h1 {
+            color: #fff;
+            font-size: 22px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+        }
+        .lesson-grid {
+            width: 100%;
+            max-width: 960px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .lesson-card {
+            background: rgba(255, 253, 248, 0.97);
+            border: 3px solid #d97706;
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+        }
+        .lesson-card h3 { color: #5c3412; font-size: 19px; margin-bottom: 8px; }
+        .lesson-card p { color: #444; font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
+        .btn-start-lesson {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            background: #d97706;
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-start-lesson:hover { background: #b45309; }
+
+        /* Thanh HUD trên cùng */
+        .top-hud {
+            width: 100%;
+            max-width: 820px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .btn-exit {
+            background: rgba(255, 253, 248, 0.96);
+            color: #5c3412;
+            border: 2px solid #b45309;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(74, 37, 8, 0.2);
+        }
+        .hud-title {
+            background: rgba(255, 253, 248, 0.96);
+            border: 2px solid #b45309;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 800;
+            color: #5c3412;
+            font-size: 16px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(74, 37, 8, 0.2);
+        }
+        .right-hud { display: flex; align-items: center; gap: 8px; }
+        .hud-pill {
+            background: rgba(255, 253, 248, 0.96);
+            border: 2px solid #b45309;
+            padding: 6px 13px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 15px;
+            color: #5c3412;
+            box-shadow: 0 3px 10px rgba(74, 37, 8, 0.2);
+        }
+        .hud-pill.score { color: #d9534f; border-color: #d9534f; }
+
+        /* Khung bảng chữ + danh sách từ nổi trên nền tổ ong */
+        .puzzle-container {
+            width: 100%;
+            max-width: 660px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .board-frame {
+            background: rgba(255, 253, 248, 0.93);
+            backdrop-filter: blur(4px);
+            border: 6px solid #c26d18;
+            border-radius: 22px;
+            padding: 12px;
+            box-shadow: 0 10px 28px rgba(74, 37, 8, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        .board-hint {
+            font-size: 13px;
+            color: #5c3412;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .word-grid {
+            display: grid;
+            width: min(86vw, 54dvh);
+            height: min(86vw, 54dvh);
+            max-width: 520px;
+            max-height: 520px;
+            touch-action: none;
+            background: #fffdf9;
+            border: 2px solid #f0d5a8;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .grid-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #2b2118;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background-color 0.1s ease, color 0.1s ease;
+        }
+        .grid-cell.selected {
+            background: #ffd166 !important;
+            color: #3d2208 !important;
+        }
+        .grid-cell.wrong-flash {
+            background: #ff6b6b !important;
+            color: #fff !important;
+        }
+
+        /* Danh sách nghĩa tiếng Việt cần tìm bên dưới bảng */
+        .word-bank {
+            width: 100%;
+            background: rgba(255, 253, 248, 0.94);
+            backdrop-filter: blur(4px);
+            border: 3px solid #c26d18;
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 8px 22px rgba(74, 37, 8, 0.25);
+        }
+        .word-bank-header {
+            font-size: 14px;
+            font-weight: 700;
+            color: #5c3412;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .word-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+            gap: 8px 12px;
+            text-align: center;
+        }
+        .word-item {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #3d2208;
+            background: #fdf2dc;
+            border: 1px solid #eed2a2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+        }
+        .word-item.found {
+            background: #d4edda;
+            border-color: #a3cfbb;
+            color: #155724;
+            text-decoration: line-through;
+        }
+
+        .float-score {
+            position: fixed;
+            z-index: 35;
+            font-size: 22px;
+            font-weight: 900;
+            pointer-events: none;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            animation: floatUpFade 0.85s ease-out forwards;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -42px) scale(1.2); }
+        }
+
+        .result-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(45, 25, 8, 0.74);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .result-overlay.hidden { display: none; }
+        .result-card {
+            background: #fffdf8;
+            width: 100%;
+            max-width: 410px;
+            border-radius: 20px;
+            padding: 26px 22px;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.32);
+            border: 4px solid #d97706;
+        }
+        .result-card h2 { color: #5c3412; font-size: 23px; margin-bottom: 14px; }
+        .stat-box { background: #fdf5e4; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+        .stat-line { font-size: 16px; color: #333; margin: 7px 0; }
+        .stat-highlight { font-size: 26px; font-weight: 900; color: #d9534f; }
+        .result-actions { display: flex; gap: 10px; }
+        .result-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-replay { background: #d97706; color: #fff; }
+        .btn-lobby { background: #e4e6eb; color: #1c1e21; }
+    </style>
+</head>
+<body>
+    <!-- Màn hình chọn bài học -->
+    <div id="lessonScreen" class="lesson-screen">
+        <div class="lesson-topbar">
+            <button class="btn-exit" onclick="window.location.href='sanhgame.html'">← Sảnh game</button>
+            <h1>CHỌN BÀI TÌM TỪ ẨN</h1>
+            <div style="width: 90px;"></div>
+        </div>
+        <div class="lesson-grid" id="lessonGrid">
+            <p style="color:#fff;">Đang tải danh sách bài học...</p>
+        </div>
+    </div>
+
+    <!-- Thanh HUD trên cùng -->
+    <div class="top-hud">
+        <button class="btn-exit" onclick="backToLessonSelect()">← Đổi bài</button>
+        <div class="hud-title" id="lessonBadge">TÌM TỪ ẨN</div>
+        <div class="right-hud">
+            <div class="hud-pill" id="timerDisplay">05:00</div>
+            <div class="hud-pill score">Điểm: <span id="scoreDisplay">0</span></div>
+        </div>
+    </div>
+
+    <!-- Khung bảng chữ cái + Danh sách nghĩa tiếng Việt -->
+    <div class="puzzle-container">
+        <div class="board-frame">
+            <div class="board-hint">Dịch nghĩa tiếng Việt bên dưới sang tiếng Anh và khoanh nối theo hàng <b>ngang, dọc hoặc chéo</b></div>
+            <div class="word-grid" id="wordGrid"></div>
+        </div>
+
+        <div class="word-bank">
+            <div class="word-bank-header">Danh sách từ cần tìm (<span id="foundCounter">0/0</span>)</div>
+            <div class="word-list" id="wordList"></div>
+        </div>
+    </div>
+
+    <!-- Bảng kết quả -->
+    <div id="resultOverlay" class="result-overlay hidden">
+        <div class="result-card">
+            <h2 id="resultHeading">HOÀN THÀNH BÀI HỌC!</h2>
+            <div class="stat-box">
+                <div class="stat-line">Tổng điểm đạt được</div>
+                <div class="stat-highlight" id="finalScoreText">0 / 10</div>
+                <hr style="border:none; border-top:1px dashed #e6cfa8; margin:10px 0;">
+                <div class="stat-line">Số từ tìm được: <b id="finalCorrectText" style="color:#28a745;">0/0</b></div>
+                <div class="stat-line">Thời gian hoàn thành: <b id="finalTimeText" style="color:#d97706;">0p 00s</b></div>
+                <div id="saveStatusText" style="font-size:13px; color:#666; margin-top:6px;">Đang lưu kết quả...</div>
+            </div>
+            <div class="result-actions">
+                <button class="btn-replay" onclick="restartGame()">Chơi lại (Tráo mới)</button>
+                <button class="btn-lobby" onclick="backToLessonSelect()">Chọn bài khác</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sfxemmslukpximsfpwok.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        const FOUND_COLORS = [
+            '#a8e6cf', '#ffd3b6', '#ffaaa5', '#dcedc1',
+            '#b5ead7', '#c7ceea', '#f8b195', '#a0e7e5',
+            '#fbe7c6', '#b4f8c8'
+        ];
+
+        const DIRECTIONS = [
+            [0, 1],   // Ngang trái -> phải
+            [0, -1],  // Ngang phải -> trái
+            [1, 0],   // Dọc trên -> dưới
+            [-1, 0],  // Dọc dưới -> trên
+            [1, 1],   // Chéo xuống-phải
+            [1, -1],  // Chéo xuống-trái
+            [-1, 1],  // Chéo lên-phải
+            [-1, -1]  // Chéo lên-trái
+        ];
+
+        let lessonsCache = [];
+        let allWordsCache = [];
+        let activeLesson = null;
+        let gridSize = 10;
+
+        let rules = { start_score: 0, max_score: 10, plus_point: 1, minus_point: 0.5 };
+        let totalDurationSec = 300;
+        let timeLeftSec = 300;
+        let countdownTimer = null;
+
+        let targetWords = [];
+        let boardMatrix = [];
+        let cellElements = [];
+
+        let correctCount = 0;
+        let wrongClicks = 0;
+        let isGameOver = true;
+
+        let isDragging = false;
+        let startCell = null;
+        let currentSelection = [];
+        let pendingTapStart = null;
+        let lastPointerPos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClass = (studentClassStr || '').trim().toLowerCase();
+            return stuClass !== '' && allowed.includes(stuClass);
+        }
+
+        function cleanEnglishLetters(str) {
+            return String(str || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+        }
+
+        function formatClock(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m < 10 ? '0' + m : m}:${rem < 10 ? '0' + rem : rem}`;
+        }
+
+        function formatDurationText(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m}p ${rem < 10 ? '0' + rem : rem}s`;
+        }
+
+        async function loadLessonList() {
+            const [lessonsRes, wordsRes] = await Promise.all([
+                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
+                supabaseClient.from('vocab_words').select('*')
+            ]);
+
+            const rawLessons = (lessonsRes.data || []).filter(ls => ls.game_type === 'game2');
+            allWordsCache = wordsRes.data || [];
+
+            const byTeacher = currentUser.teacher_username
+                ? rawLessons.filter(ls => ls.teacher_username === currentUser.teacher_username)
+                : rawLessons.filter(ls => !ls.teacher_username);
+
+            lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+
+            const grid = document.getElementById('lessonGrid');
+            if (!lessonsCache.length) {
+                grid.innerHTML = '<p style="color:#fff; font-size:16px;">Giáo viên phụ trách chưa giao bài Tìm Từ Ẩn nào cho lớp của bạn.</p>';
+                return;
+            }
+
+            grid.innerHTML = lessonsCache.map((ls, idx) => {
+                const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
+                const dur = ls.duration || 5;
+                const sz = ls.grid_size || 10;
+                return `
+                    <div class="lesson-card">
+                        <div>
+                            <h3>${ls.title}</h3>
+                            <p>
+                                • Cỡ bảng: <b>${sz} × ${sz}</b><br>
+                                • Thời gian làm bài: <b>${dur} phút</b><br>
+                                • Số từ cần tìm: <b>${lsWords.length} từ</b><br>
+                                • Quy tắc: Đúng <b>+${ls.plus_point}đ</b> | Sai <b>−${ls.minus_point}đ</b><br>
+                                • Thang điểm: <b>${ls.max_score} điểm</b>
+                            </p>
+                        </div>
+                        <button class="btn-start-lesson" onclick="selectLesson(${idx})">Vào chơi ngay</button>
+                    </div>`;
+            }).join('');
+        }
+
+        function selectLesson(index) {
+            const ls = lessonsCache[index];
+            if (!ls) return;
+
+            const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
+            if (!lsWords.length) {
+                alert('Bài học này chưa có từ vựng nào!');
+                return;
+            }
+
+            activeLesson = ls;
+            gridSize = Math.max(3, Math.min(30, Number(ls.grid_size) || 10));
+            const durMinutes = Number(ls.duration) > 0 ? Number(ls.duration) : 5;
+            totalDurationSec = durMinutes * 60;
+
+            rules = {
+                start_score: Number(ls.start_score ?? 0),
+                max_score: Number(ls.max_score ?? 10),
+                plus_point: Number(ls.plus_point ?? 1),
+                minus_point: Number(ls.minus_point ?? 0.5)
+            };
+
+            targetWords = lsWords.map((w, i) => ({
+                id: i,
+                cleanWord: cleanEnglishLetters(w.english_word),
+                displayWord: w.english_word.trim(),
+                meaning: (w.meaning || '').trim(),
+                found: false,
+                wrongTries: [],
+                color: FOUND_COLORS[i % FOUND_COLORS.length]
+            })).filter(w => w.cleanWord.length > 0 && w.cleanWord.length <= gridSize);
+
+            document.getElementById('lessonBadge').textContent = `${ls.title} (${gridSize}×${gridSize})`;
+            document.getElementById('lessonScreen').classList.add('hidden');
+            startNewSession();
+        }
+
+        function backToLessonSelect() {
+            isGameOver = true;
+            if (countdownTimer) clearInterval(countdownTimer);
+            document.getElementById('resultOverlay').classList.add('hidden');
+            document.getElementById('lessonScreen').classList.remove('hidden');
+            loadLessonList();
+        }
+
+        function generateWordSearchBoard(wordsList, size) {
+            const sorted = [...wordsList].sort((a, b) => b.cleanWord.length - a.cleanWord.length);
+            const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+            for (let attempt = 0; attempt < 200; attempt++) {
+                const grid = Array.from({ length: size }, () => Array(size).fill(''));
+                let allPlaced = true;
+
+                for (const item of sorted) {
+                    const word = item.cleanWord;
+                    const candidates = [];
+
+                    for (let r = 0; r < size; r++) {
+                        for (let c = 0; c < size; c++) {
+                            for (const [dr, dc] of DIRECTIONS) {
+                                const endR = r + dr * (word.length - 1);
+                                const endC = c + dc * (word.length - 1);
+                                if (endR < 0 || endR >= size || endC < 0 || endC >= size) continue;
+
+                                let canPlace = true;
+                                for (let k = 0; k < word.length; k++) {
+                                    const existing = grid[r + dr * k][c + dc * k];
+                                    if (existing !== '' && existing !== word[k]) {
+                                        canPlace = false;
+                                        break;
+                                    }
+                                }
+                                if (canPlace) candidates.push({ r, c, dr, dc });
+                            }
+                        }
+                    }
+
+                    if (candidates.length === 0) {
+                        allPlaced = false;
+                        break;
+                    }
+
+                    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                    for (let k = 0; k < word.length; k++) {
+                        grid[chosen.r + chosen.dr * k][chosen.c + chosen.dc * k] = word[k];
+                    }
+                }
+
+                if (allPlaced) {
+                    for (let r = 0; r < size; r++) {
+                        for (let c = 0; c < size; c++) {
+                            if (grid[r][c] === '') {
+                                grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
+                            }
+                        }
+                    }
+                    return grid;
+                }
+            }
+            return null;
+        }
+
+        function computeCurrentScore() {
+            let raw = rules.start_score + (correctCount * rules.plus_point) - (wrongClicks * rules.minus_point);
+            if (raw < 0) raw = 0;
+            if (rules.max_score > 0 && raw > rules.max_score) raw = rules.max_score;
+            return Math.round(raw * 100) / 100;
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('scoreDisplay').textContent = computeCurrentScore();
+            document.getElementById('foundCounter').textContent = `${correctCount}/${targetWords.length}`;
+        }
+
+        function startCountdown() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            timeLeftSec = totalDurationSec;
+            const timerEl = document.getElementById('timerDisplay');
+            timerEl.textContent = formatClock(timeLeftSec);
+            timerEl.style.color = '#5c3412';
+
+            countdownTimer = setInterval(() => {
+                timeLeftSec--;
+                timerEl.textContent = formatClock(timeLeftSec);
+                if (timeLeftSec <= 15) timerEl.style.color = '#d9534f';
+                if (timeLeftSec <= 0) {
+                    clearInterval(countdownTimer);
+                    endGame('HẾT THỜI GIAN LÀM BÀI!');
+                }
+            }, 1000);
+        }
+
+        function renderBoardAndWords() {
+            const gridEl = document.getElementById('wordGrid');
+            gridEl.innerHTML = '';
+            gridEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+            gridEl.style.gridTemplateRows = `repeat(${gridSize}, 1fr)`;
+
+            const fontSize = gridSize <= 5 ? 24 : (gridSize <= 9 ? 19 : (gridSize <= 14 ? 14 : (gridSize <= 20 ? 11 : 9)));
+            cellElements = Array.from({ length: gridSize }, () => Array(gridSize));
+
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.style.fontSize = fontSize + 'px';
+                    cell.textContent = boardMatrix[r][c];
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+                    gridEl.appendChild(cell);
+                    cellElements[r][c] = cell;
+                }
+            }
+
+            renderWordItems();
+        }
+
+        function renderWordItems() {
+            const listEl = document.getElementById('wordList');
+            listEl.innerHTML = targetWords.map(w => {
+                const labelText = w.found
+                    ? `✓ ${w.meaning ? `${w.meaning} (${w.displayWord})` : w.displayWord}`
+                    : (w.meaning || w.displayWord);
+                return `
+                    <div class="word-item ${w.found ? 'found' : ''}" style="${w.found ? `background:${w.color};` : ''}">
+                        <span>${labelText}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startNewSession() {
+            isGameOver = false;
+            correctCount = 0;
+            wrongClicks = 0;
+            isDragging = false;
+            startCell = null;
+            pendingTapStart = null;
+            currentSelection = [];
+
+            targetWords.forEach(w => {
+                w.found = false;
+                w.wrongTries = [];
+            });
+
+            boardMatrix = generateWordSearchBoard(targetWords, gridSize);
+            if (!boardMatrix) {
+                alert('Không thể xếp toàn bộ từ vào bảng kích cỡ này. Vui lòng báo giáo viên tăng cỡ bảng!');
+                backToLessonSelect();
+                return;
+            }
+
+            document.getElementById('resultOverlay').classList.add('hidden');
+            renderBoardAndWords();
+            updateScoreDisplay();
+            startCountdown();
+        }
+
+        function restartGame() {
+            startNewSession();
+        }
+
+        function getLineCells(r1, c1, r2, c2) {
+            const dr = r2 - r1;
+            const dc = c2 - c1;
+            if (dr === 0 && dc === 0) return [{ r: r1, c: c1 }];
+
+            const angle = Math.atan2(dr, dc);
+            const octant = Math.round(angle / (Math.PI / 4));
+            const dirMap = {
+                '0': [0, 1],
+                '1': [1, 1],
+                '2': [1, 0],
+                '3': [1, -1],
+                '4': [0, -1],
+                '-4': [0, -1],
+                '-3': [-1, -1],
+                '-2': [-1, 0],
+                '-1': [-1, 1]
+            };
+            const [stepR, stepC] = dirMap[String(octant)] || [0, 1];
+            const steps = Math.max(Math.abs(dr), Math.abs(dc));
+            const cells = [];
+
+            for (let i = 0; i <= steps; i++) {
+                const nr = r1 + stepR * i;
+                const nc = c1 + stepC * i;
+                if (nr < 0 || nr >= gridSize || nc < 0 || nc >= gridSize) break;
+                cells.push({ r: nr, c: nc });
+            }
+            return cells;
+        }
+
+        function clearHighlight() {
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    cellElements[r][c].classList.remove('selected');
+                }
+            }
+        }
+
+        function applyHighlight(cells) {
+            clearHighlight();
+            for (const { r, c } of cells) {
+                cellElements[r][c].classList.add('selected');
+            }
+        }
+
+        function showFloatingFeedback(x, y, text, isPositive) {
+            const badge = document.createElement('div');
+            badge.className = 'float-score';
+            badge.textContent = text;
+            badge.style.left = x + 'px';
+            badge.style.top = y + 'px';
+            badge.style.color = isPositive ? '#28a745' : '#dc3545';
+            document.body.appendChild(badge);
+            setTimeout(() => badge.remove(), 850);
+        }
+
+        function evaluateSelection(cells) {
+            clearHighlight();
+            if (isGameOver || cells.length < 2) return;
+
+            const forwardWord = cells.map(({ r, c }) => boardMatrix[r][c]).join('');
+            const backwardWord = forwardWord.split('').reverse().join('');
+
+            const matched = targetWords.find(w => !w.found && (w.cleanWord === forwardWord || w.cleanWord === backwardWord));
+
+            if (matched) {
+                matched.found = true;
+                correctCount++;
+                for (const { r, c } of cells) {
+                    cellElements[r][c].style.backgroundColor = matched.color;
+                    cellElements[r][c].style.color = '#1b4332';
+                }
+                renderWordItems();
+                updateScoreDisplay();
+                showFloatingFeedback(lastPointerPos.x, lastPointerPos.y, `+${rules.plus_point}`, true);
+
+                if (correctCount >= targetWords.length) {
+                    endGame('HOÀN THÀNH BÀI HỌC!');
+                }
+            } else {
+                wrongClicks++;
+                const firstUnfound = targetWords.find(w => !w.found);
+                if (firstUnfound) firstUnfound.wrongTries.push(forwardWord);
+
+                for (const { r, c } of cells) {
+                    cellElements[r][c].classList.add('wrong-flash');
+                }
+                setTimeout(() => {
+                    for (const { r, c } of cells) {
+                        if (cellElements[r] && cellElements[r][c]) {
+                            cellElements[r][c].classList.remove('wrong-flash');
+                        }
+                    }
+                }, 320);
+
+                updateScoreDisplay();
+                showFloatingFeedback(lastPointerPos.x, lastPointerPos.y, `-${rules.minus_point}`, false);
+            }
+        }
+
+        const gridContainer = document.getElementById('wordGrid');
+
+        function getCellFromPoint(clientX, clientY) {
+            const target = document.elementFromPoint(clientX, clientY);
+            if (!target || !target.classList.contains('grid-cell')) return null;
+            return { r: Number(target.dataset.r), c: Number(target.dataset.c) };
+        }
+
+        gridContainer.addEventListener('pointerdown', (e) => {
+            if (isGameOver) return;
+            lastPointerPos = { x: e.clientX, y: e.clientY };
+            const cell = getCellFromPoint(e.clientX, e.clientY);
+            if (!cell) return;
+
+            isDragging = true;
+            startCell = cell;
+            currentSelection = [cell];
+            applyHighlight(currentSelection);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging || !startCell || isGameOver) return;
+            lastPointerPos = { x: e.clientX, y: e.clientY };
+            const cell = getCellFromPoint(e.clientX, e.clientY);
+            if (!cell) return;
+
+            currentSelection = getLineCells(startCell.r, startCell.c, cell.r, cell.c);
+            applyHighlight(currentSelection);
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            lastPointerPos = { x: e.clientX, y: e.clientY };
+
+            if (currentSelection.length >= 2) {
+                pendingTapStart = null;
+                evaluateSelection(currentSelection);
+            } else if (startCell) {
+                if (pendingTapStart && (pendingTapStart.r !== startCell.r || pendingTapStart.c !== startCell.c)) {
+                    const line = getLineCells(pendingTapStart.r, pendingTapStart.c, startCell.r, startCell.c);
+                    pendingTapStart = null;
+                    evaluateSelection(line);
+                } else {
+                    pendingTapStart = startCell;
+                    applyHighlight([startCell]);
+                }
+            }
+            startCell = null;
+            currentSelection = [];
+        });
+
+        async function endGame(headingTitle) {
+            if (isGameOver) return;
+            isGameOver = true;
+            if (countdownTimer) clearInterval(countdownTimer);
+
+            const timeSpentSec = Math.max(1, totalDurationSec - Math.max(0, timeLeftSec));
+            const finalScore = computeCurrentScore();
+            const maxText = rules.max_score > 0 ? ` / ${rules.max_score}` : '';
+            const scoreDisplayStr = `${finalScore}${maxText}`;
+
+            const detailLogs = targetWords.map(w => ({
+                meaning: w.meaning || w.displayWord,
+                correct: w.displayWord,
+                wrongTries: w.wrongTries,
+                isCorrect: w.found,
+                status: w.found ? 'Tìm thấy' : 'Chưa tìm thấy'
+            }));
+
+            document.getElementById('resultHeading').textContent = headingTitle || 'HOÀN THÀNH BÀI HỌC!';
+            document.getElementById('finalScoreText').textContent = `${scoreDisplayStr} điểm`;
+            document.getElementById('finalCorrectText').textContent = `${correctCount} / ${targetWords.length} từ`;
+            document.getElementById('finalTimeText').textContent = formatDurationText(timeSpentSec);
+
+            const statusEl = document.getElementById('saveStatusText');
+            statusEl.textContent = 'Đang lưu kết quả lên hệ thống...';
+            statusEl.style.color = '#666';
+            document.getElementById('resultOverlay').classList.remove('hidden');
+
+            const { error } = await supabaseClient.from('game_submissions').insert([{
+                username: currentUser.username,
+                student_name: currentUser.full_name,
+                teacher_username: currentUser.teacher_username || activeLesson.teacher_username || '',
+                game_name: 'Tìm Từ Ẩn (Word Search)',
+                lesson_title: activeLesson.title,
+                correct_count: correctCount,
+                total_questions: targetWords.length,
+                score: scoreDisplayStr,
+                time_spent: timeSpentSec,
+                details: JSON.stringify(detailLogs)
+            }]);
+
+            if (error) {
+                statusEl.textContent = 'Lỗi lưu lịch sử: ' + error.message;
+                statusEl.style.color = '#d9534f';
+            } else {
+                statusEl.textContent = 'Đã lưu lịch sử làm bài thành công!';
+                statusEl.style.color = '#28a745';
+            }
+        }
+
+        loadLessonList();
+    </script>
+</body>
+</html>

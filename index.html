@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studix - Đăng Nhập Hệ Thống Học Tập</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body {
+            min-height: 100dvh;
+            background: url('bg-login.jpg') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 80px 16px 24px;
+            position: relative;
+        }
+
+        .brand-corner {
+            position: fixed;
+            top: 16px;
+            left: 24px;
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+        }
+        .brand-corner img {
+            height: 66px;
+            width: auto;
+            object-fit: contain;
+            mix-blend-mode: multiply;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 410px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(6px);
+            border-radius: 22px;
+            padding: 30px 26px;
+            box-shadow: 0 12px 32px rgba(24, 64, 112, 0.16);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            text-align: center;
+        }
+        .login-card h1 {
+            font-size: 24px;
+            color: #1c3d6e;
+            margin-bottom: 6px;
+        }
+        .login-card p.subtitle {
+            font-size: 14px;
+            color: #5c6f88;
+            margin-bottom: 22px;
+        }
+        .form-group {
+            text-align: left;
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #fff;
+        }
+        .form-group input:focus {
+            border-color: #1877f2;
+            box-shadow: 0 0 0 3px rgba(24, 119, 242, 0.14);
+        }
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            margin-top: 6px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #1877f2 0%, #0ea5e9 100%);
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(24, 119, 242, 0.28);
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .btn-login:hover { opacity: 0.95; transform: translateY(-1px); }
+        .btn-login:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
+        .error-msg {
+            margin-top: 12px;
+            font-size: 14px;
+            color: #dc3545;
+            font-weight: 600;
+            min-height: 20px;
+        }
+
+        @media (max-width: 600px) {
+            body { padding-top: 74px; }
+            .brand-corner { top: 10px; left: 14px; }
+            .brand-corner img { height: 48px; }
+            .login-card { padding: 24px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="brand-corner">
+        <img src="logo.jpg" alt="Studix - Học đa môn, Luyện đề, Trò chơi">
+    </a>
+
+    <div class="login-card">
+        <h1>Chào mừng đến với Studix</h1>
+        <p class="subtitle">Đăng nhập để bắt đầu luyện đề và học qua trò chơi</p>
+
+        <form onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="username">Tên đăng nhập</label>
+                <input type="text" id="username" placeholder="Nhập tên đăng nhập..." required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="password">Mật khẩu</label>
+                <input type="password" id="password" placeholder="Nhập mật khẩu..." required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn-login" id="loginBtn">Đăng nhập</button>
+        </form>
+
+        <div class="error-msg" id="errorMsg"></div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sfxemmslukpximsfpwok.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const btn = document.getElementById('loginBtn');
+            const errEl = document.getElementById('errorMsg');
+
+            errEl.textContent = '';
+
+            if (username === 'admin' && password === '123456') {
+                const adminData = JSON.stringify({ username: 'admin', full_name: 'Quản trị viên', role: 'admin' });
+                localStorage.setItem('adminUser', adminData);
+                localStorage.setItem('currentAdmin', adminData);
+                window.location.href = 'admin.html';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Đang đăng nhập...';
+
+            const { data, error } = await supabaseClient
+                .from('users')
+                .select('*')
+                .eq('username', username)
+                .eq('password', password)
+                .maybeSingle();
+
+            if (error || !data) {
+                errEl.textContent = 'Sai tên đăng nhập hoặc mật khẩu!';
+                btn.disabled = false;
+                btn.textContent = 'Đăng nhập';
+                return;
+            }
+
+            if (data.role === 'admin') {
+                const adminData = JSON.stringify(data);
+                localStorage.setItem('adminUser', adminData);
+                localStorage.setItem('currentAdmin', adminData);
+                window.location.href = 'admin.html';
+            } else if (data.role === 'teacher') {
+                localStorage.setItem('currentTeacher', JSON.stringify(data));
+                window.location.href = 'giaovien.html';
+            } else {
+                localStorage.setItem('currentUser', JSON.stringify(data));
+                window.location.href = 'portal.html';
+            }
+        }
+    </script>
+</body>
+</html>

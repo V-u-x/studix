@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Trị Hệ Thống - Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: #f0f2f5; padding: 14px; }
+        .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #1c1e21; color: #fff; padding: 14px 18px; border-radius: 8px; margin-bottom: 18px; }
+        .header h2 { font-size: 18px; }
+        .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .stat-card { background: #fff; padding: 14px 16px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-left: 4px solid #1877f2; }
+        .stat-card span { font-size: 13px; color: #606770; }
+        .stat-card h3 { font-size: 22px; color: #1c1e21; margin-top: 4px; }
+        .btn-clean { margin-top: 8px; padding: 5px 9px; font-size: 12px; border: none; border-radius: 4px; background: #dc3545; color: #fff; cursor: pointer; font-weight: bold; }
+        .btn-clean.hidden { display: none; }
+
+        .grid { display: flex; gap: 18px; margin-bottom: 18px; align-items: flex-start; }
+        .card { background: #fff; padding: 18px; border-radius: 8px; flex: 1; box-shadow: 0 2px 6px rgba(0,0,0,0.08); min-width: 0; margin-bottom: 18px; }
+        .grid .card { margin-bottom: 0; }
+        .card h3 { margin-bottom: 12px; color: #1c1e21; font-size: 17px; }
+        label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-top: 4px; }
+        input[type="text"], select { width: 100%; padding: 9px 10px; margin: 5px 0 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; background: #fff; }
+        .row-2 { display: flex; gap: 10px; }
+        .row-2 > div { flex: 1; }
+        .btn { background: #1877f2; color: #fff; border: none; padding: 11px 18px; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; width: 100%; }
+        .btn-green { background: #28a745; }
+        .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 4px; border: none; color: #fff; cursor: pointer; white-space: nowrap; }
+        .btn-del { background: #dc3545; }
+        .table-wrap { width: 100%; overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 540px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+        th { background: #f8f9fa; }
+        .scroll-box { max-height: 440px; overflow-y: auto; }
+        .inline-select { padding: 6px 8px; margin: 0; font-size: 13px; border-radius: 5px; border: 1px solid #bbb; max-width: 200px; }
+        .inline-input { padding: 6px 8px !important; margin: 0 !important; font-size: 13px !important; border-radius: 5px; border: 1px solid #bbb; width: 130px !important; }
+        .tag-game { display: inline-block; font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #e7f3ff; color: #1877f2; font-weight: bold; }
+        .tag-game.ws { background: #fff3cd; color: #856404; }
+        @media (max-width: 768px) { .grid, .row-2 { flex-direction: column; gap: 0; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>BẢNG ĐIỀU KHIỂN QUẢN TRỊ MÁY CHỦ (ADMIN)</h2>
+        <button onclick="logout()" style="padding: 8px 14px; border: none; background: #dc3545; color: #fff; border-radius: 6px; font-weight: bold; cursor: pointer;">Đăng xuất</button>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stat-card"><span>Giáo viên</span><h3 id="statTeachers">0</h3></div>
+        <div class="stat-card" style="border-color:#28a745;"><span>Học sinh</span><h3 id="statStudents">0</h3></div>
+        <div class="stat-card" style="border-color:#0077b6;"><span>Đề luyện tập</span><h3 id="statExams">0</h3></div>
+        <div class="stat-card" style="border-color:#e67e22;"><span>Bài học trò chơi</span><h3 id="statLessons">0</h3></div>
+        <div class="stat-card" style="border-color:#6f42c1;">
+            <span>Tổng lượt nộp (Đề + Game)</span>
+            <h3 id="statSubmissions">0</h3>
+            <button id="cleanOrphanBtn" class="btn-clean hidden" onclick="cleanOrphanedSubmissions()"></button>
+        </div>
+    </div>
+
+    <!-- Khu vực 1: Giáo viên -->
+    <div class="grid">
+        <div class="card">
+            <h3>1. Cấp tài khoản Giáo viên mới</h3>
+            <label>Họ và tên giáo viên:</label>
+            <input type="text" id="teaFullName" placeholder="VD: Cô Nguyễn Thị Lan">
+            <label>Tên đăng nhập:</label>
+            <input type="text" id="teaUsername" placeholder="VD: colan">
+            <label>Mật khẩu:</label>
+            <input type="text" id="teaPassword" placeholder="VD: 123456">
+            <button class="btn" onclick="createTeacher()">Tạo tài khoản Giáo viên</button>
+        </div>
+
+        <div class="card">
+            <h3>Danh sách Giáo viên (<span id="teacherCount">0</span>)</h3>
+            <div class="scroll-box table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Họ và tên</th>
+                            <th>Tài khoản</th>
+                            <th>Mật khẩu</th>
+                            <th>Học sinh quản lý</th>
+                            <th>Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacherList">
+                        <tr><td colspan="5">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Khu vực 2: Học sinh & Phân lớp -->
+    <div class="grid">
+        <div class="card">
+            <h3>2. Cấp tài khoản Học sinh & Xếp lớp</h3>
+            <label>Họ và tên học sinh:</label>
+            <input type="text" id="stuFullName" placeholder="VD: Trần Minh Anh">
+            <div class="row-2">
+                <div>
+                    <label>Tên đăng nhập:</label>
+                    <input type="text" id="stuUsername" placeholder="VD: minhanh">
+                </div>
+                <div>
+                    <label>Mật khẩu:</label>
+                    <input type="text" id="stuPassword" placeholder="VD: 123456">
+                </div>
+            </div>
+            <div class="row-2">
+                <div>
+                    <label>Giáo viên quản lý:</label>
+                    <select id="stuTeacherSelect">
+                        <option value="">-- Chọn giáo viên --</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Tên lớp học:</label>
+                    <input type="text" id="stuClassName" placeholder="VD: 12A1">
+                </div>
+            </div>
+            <button class="btn btn-green" onclick="createStudent()">Tạo tài khoản Học sinh</button>
+        </div>
+
+        <div class="card">
+            <h3>Danh sách Học sinh & Phân lớp (<span id="studentCount">0</span>)</h3>
+            <div class="scroll-box table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Họ và tên</th>
+                            <th>Tài khoản</th>
+                            <th>Mật khẩu</th>
+                            <th>Giáo viên quản lý</th>
+                            <th>Lớp học</th>
+                            <th>Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentList">
+                        <tr><td colspan="6">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Khu vực 3: Quản lý & Gán giáo viên + lớp cho Đề thi -->
+    <div class="card">
+        <h3>3. Quản lý & Gán lớp cho toàn bộ Đề thi trên máy chủ</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tên đề thi</th>
+                        <th>Giáo viên phụ trách</th>
+                        <th>Giao cho lớp (để trống = tất cả)</th>
+                        <th>Thời gian</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="serverExamList">
+                    <tr><td colspan="5">Đang tải...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Khu vực 4: Quản lý & Gán giáo viên + lớp cho Bài học trò chơi -->
+    <div class="card">
+        <h3>4. Quản lý & Gán lớp cho toàn bộ Bài học trò chơi trên máy chủ</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tên bài học & Loại game</th>
+                        <th>Giáo viên phụ trách</th>
+                        <th>Giao cho lớp (để trống = tất cả)</th>
+                        <th>Thời gian</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="serverLessonList">
+                    <tr><td colspan="5">Đang tải...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sfxemmslukpximsfpwok.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const adminUser = JSON.parse(localStorage.getItem('adminUser'));
+        if (!adminUser) {
+            window.location.href = 'index.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('adminUser');
+            window.location.href = 'index.html';
+        }
+
+        let teachersCache = [];
+        let studentsCache = [];
+        let orphanGameSubIds = [];
+        let orphanExamSubIds = [];
+
+        async function loadAllData() {
+            const [usersRes, examsRes, lessonsRes, gameSubsRes, examSubsRes] = await Promise.all([
+                supabaseClient.from('users').select('*').order('id', { ascending: false }),
+                supabaseClient.from('exams').select('*').order('id', { ascending: false }),
+                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: false }),
+                supabaseClient.from('game_submissions').select('id, username'),
+                supabaseClient.from('submissions').select('id, username')
+            ]);
+
+            const allUsers = usersRes.data || [];
+            const allExams = examsRes.data || [];
+            const allLessons = lessonsRes.data || [];
+            const allGameSubs = gameSubsRes.data || [];
+            const allExamSubs = examSubsRes.data || [];
+
+            teachersCache = allUsers.filter(u => u.role === 'teacher');
+            studentsCache = allUsers.filter(u => u.role !== 'teacher');
+
+            const validUsernames = new Set(allUsers.map(u => u.username));
+            orphanGameSubIds = allGameSubs.filter(s => !validUsernames.has(s.username)).map(s => s.id);
+            orphanExamSubIds = allExamSubs.filter(s => !validUsernames.has(s.username)).map(s => s.id);
+            const totalOrphans = orphanGameSubIds.length + orphanExamSubIds.length;
+
+            document.getElementById('statTeachers').textContent = teachersCache.length;
+            document.getElementById('statStudents').textContent = studentsCache.length;
+            document.getElementById('statExams').textContent = allExams.length;
+            document.getElementById('statLessons').textContent = allLessons.length;
+            document.getElementById('statSubmissions').textContent = allGameSubs.length + allExamSubs.length;
+
+            const cleanBtn = document.getElementById('cleanOrphanBtn');
+            if (totalOrphans > 0) {
+                cleanBtn.textContent = `Xóa ${totalOrphans} lượt của HS đã xóa`;
+                cleanBtn.classList.remove('hidden');
+            } else {
+                cleanBtn.classList.add('hidden');
+            }
+
+            renderTeacherSelect();
+            renderTeachers();
+            renderStudents();
+            renderServerExams(allExams);
+            renderServerLessons(allLessons);
+        }
+
+        async function cleanOrphanedSubmissions() {
+            const total = orphanGameSubIds.length + orphanExamSubIds.length;
+            if (!total) return;
+            if (!confirm(`Xóa vĩnh viễn ${total} lượt nộp bài của tài khoản học sinh đã bị xóa?`)) return;
+            if (orphanGameSubIds.length) {
+                await supabaseClient.from('game_submissions').delete().in('id', orphanGameSubIds);
+            }
+            if (orphanExamSubIds.length) {
+                await supabaseClient.from('submissions').delete().in('id', orphanExamSubIds);
+            }
+            loadAllData();
+        }
+
+        function renderTeacherSelect() {
+            const sel = document.getElementById('stuTeacherSelect');
+            sel.innerHTML = '<option value="">-- Chưa chọn giáo viên --</option>' +
+                teachersCache.map(t => `<option value="${t.username}">${t.full_name} (${t.username})</option>`).join('');
+        }
+
+        function renderTeachers() {
+            const tbody = document.getElementById('teacherList');
+            document.getElementById('teacherCount').textContent = teachersCache.length;
+            if (!teachersCache.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:#666;">Chưa có tài khoản giáo viên nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = teachersCache.map(t => {
+                const count = studentsCache.filter(s => s.teacher_username === t.username).length;
+                return `
+                    <tr>
+                        <td><b>${t.full_name}</b></td>
+                        <td>${t.username}</td>
+                        <td>${t.password}</td>
+                        <td><b>${count}</b> học sinh</td>
+                        <td><button class="btn-sm btn-del" onclick="deleteUser(${t.id}, 'teacher', '${t.username}')">Xóa</button></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function renderStudents() {
+            const tbody = document.getElementById('studentList');
+            document.getElementById('studentCount').textContent = studentsCache.length;
+            if (!studentsCache.length) {
+                tbody.innerHTML = '<tr><td colspan="6" style="color:#666;">Chưa có tài khoản học sinh nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = studentsCache.map(s => {
+                const options = '<option value="">-- Chưa phân công --</option>' +
+                    teachersCache.map(t => `<option value="${t.username}" ${s.teacher_username === t.username ? 'selected' : ''}>${t.full_name} (${t.username})</option>`).join('');
+                const safeCls = (s.class_name || '').replace(/"/g, '&quot;');
+                return `
+                    <tr>
+                        <td><b>${s.full_name}</b></td>
+                        <td>${s.username}</td>
+                        <td>${s.password}</td>
+                        <td>
+                            <select class="inline-select" onchange="reassignStudent(${s.id}, this.value)">
+                                ${options}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" class="inline-input" data-id="${s.id}" value="${safeCls}" placeholder="VD: 12A1" onchange="updateStudentClass(this)">
+                        </td>
+                        <td><button class="btn-sm btn-del" onclick="deleteUser(${s.id}, 'student', '${s.username}')">Xóa</button></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function renderServerExams(exams) {
+            const tbody = document.getElementById('serverExamList');
+            if (!exams.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:#666;">Chưa có đề thi nào trên hệ thống.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = exams.map(ex => {
+                const options = '<option value="">-- Chưa gắn giáo viên --</option>' +
+                    teachersCache.map(t => `<option value="${t.username}" ${ex.teacher_username === t.username ? 'selected' : ''}>${t.full_name} (${t.username})</option>`).join('');
+                const safeCls = (ex.class_name || '').replace(/"/g, '&quot;');
+                return `
+                    <tr>
+                        <td><b>${ex.title}</b></td>
+                        <td>
+                            <select class="inline-select" onchange="reassignExam(${ex.id}, this.value)">
+                                ${options}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" class="inline-input" data-id="${ex.id}" value="${safeCls}" placeholder="Tất cả lớp" onchange="updateExamClass(this)">
+                        </td>
+                        <td>${ex.duration || 60} phút</td>
+                        <td><button class="btn-sm btn-del" onclick="deleteServerExam(${ex.id}, '${ex.pdf_url}')">Xóa đề</button></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function renderServerLessons(lessons) {
+            const tbody = document.getElementById('serverLessonList');
+            if (!lessons.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color:#666;">Chưa có bài học nào trên hệ thống.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = lessons.map(ls => {
+                const options = '<option value="">-- Chưa gắn giáo viên --</option>' +
+                    teachersCache.map(t => `<option value="${t.username}" ${ls.teacher_username === t.username ? 'selected' : ''}>${t.full_name} (${t.username})</option>`).join('');
+                const safeCls = (ls.class_name || '').replace(/"/g, '&quot;');
+                const tagHtml = ls.game_type === 'game2'
+                    ? `<span class="tag-game ws">Game 2: Tìm Từ Ẩn (${ls.grid_size || 10}×${ls.grid_size || 10})</span>`
+                    : `<span class="tag-game">Game 1: Bong Bóng</span>`;
+                return `
+                    <tr>
+                        <td><b>${ls.title}</b><br>${tagHtml}</td>
+                        <td>
+                            <select class="inline-select" onchange="reassignLesson(${ls.id}, this.value)">
+                                ${options}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" class="inline-input" data-id="${ls.id}" value="${safeCls}" placeholder="Tất cả lớp" onchange="updateLessonClass(this)">
+                        </td>
+                        <td>${ls.duration || 5} phút</td>
+                        <td><button class="btn-sm btn-del" onclick="deleteServerLesson(${ls.id})">Xóa bài</button></td>
+                    </tr>`;
+            }).join('');
+        }
+
+        async function updateStudentClass(inputEl) {
+            await supabaseClient.from('users').update({ class_name: inputEl.value.trim() }).eq('id', inputEl.dataset.id);
+        }
+
+        async function updateExamClass(inputEl) {
+            await supabaseClient.from('exams').update({ class_name: inputEl.value.trim() }).eq('id', inputEl.dataset.id);
+        }
+
+        async function updateLessonClass(inputEl) {
+            await supabaseClient.from('vocab_lessons').update({ class_name: inputEl.value.trim() }).eq('id', inputEl.dataset.id);
+        }
+
+        async function reassignExam(examId, newTeacherUsername) {
+            const { error } = await supabaseClient.from('exams').update({ teacher_username: newTeacherUsername }).eq('id', examId);
+            if (error) alert('Lỗi gán giáo viên cho đề thi: ' + error.message);
+            else loadAllData();
+        }
+
+        async function reassignLesson(lessonId, newTeacherUsername) {
+            const { error } = await supabaseClient.from('vocab_lessons').update({ teacher_username: newTeacherUsername }).eq('id', lessonId);
+            if (error) alert('Lỗi gán giáo viên cho bài học: ' + error.message);
+            else loadAllData();
+        }
+
+        async function createTeacher() {
+            const full_name = document.getElementById('teaFullName').value.trim();
+            const username = document.getElementById('teaUsername').value.trim().toLowerCase();
+            const password = document.getElementById('teaPassword').value.trim();
+            if (!full_name || !username || !password) { alert('Vui lòng nhập đầy đủ thông tin giáo viên!'); return; }
+            if (username === 'admin') { alert('Tên đăng nhập "admin" đã được dùng cho quản trị viên!'); return; }
+            const { error } = await supabaseClient.from('users').insert([{ username, password, full_name, role: 'teacher', teacher_username: '', class_name: '' }]);
+            if (error) alert('Lỗi: ' + error.message);
+            else {
+                document.getElementById('teaFullName').value = '';
+                document.getElementById('teaUsername').value = '';
+                document.getElementById('teaPassword').value = '';
+                loadAllData();
+            }
+        }
+
+        async function createStudent() {
+            const full_name = document.getElementById('stuFullName').value.trim();
+            const username = document.getElementById('stuUsername').value.trim().toLowerCase();
+            const password = document.getElementById('stuPassword').value.trim();
+            const teacher_username = document.getElementById('stuTeacherSelect').value;
+            const class_name = document.getElementById('stuClassName').value.trim();
+            if (!full_name || !username || !password) { alert('Vui lòng nhập đầy đủ thông tin học sinh!'); return; }
+            if (!teacher_username) { alert('Vui lòng chọn giáo viên quản lý cho học sinh này!'); return; }
+            const { error } = await supabaseClient.from('users').insert([{ username, password, full_name, role: 'student', teacher_username, class_name }]);
+            if (error) alert('Lỗi: ' + error.message);
+            else {
+                document.getElementById('stuFullName').value = '';
+                document.getElementById('stuUsername').value = '';
+                document.getElementById('stuPassword').value = '';
+                document.getElementById('stuClassName').value = '';
+                loadAllData();
+            }
+        }
+
+        async function reassignStudent(studentId, newTeacherUsername) {
+            await supabaseClient.from('users').update({ teacher_username: newTeacherUsername }).eq('id', studentId);
+            loadAllData();
+        }
+
+        async function deleteUser(id, role, username) {
+            const msg = role === 'student'
+                ? `Xóa tài khoản học sinh "${username}" và toàn bộ lịch sử thi + game của học sinh này?`
+                : `Xóa tài khoản giáo viên "${username}"?`;
+            if (!confirm(msg)) return;
+
+            if (role === 'student') {
+                await Promise.all([
+                    supabaseClient.from('game_submissions').delete().eq('username', username),
+                    supabaseClient.from('submissions').delete().eq('username', username)
+                ]);
+            }
+            await supabaseClient.from('users').delete().eq('id', id);
+            loadAllData();
+        }
+
+        async function deleteServerExam(id, pdfUrl) {
+            if (!confirm('Xóa đề thi này khỏi máy chủ?')) return;
+            if (pdfUrl) {
+                const fileName = pdfUrl.split('/').pop();
+                await supabaseClient.storage.from('dethi-pdfs').remove([fileName]);
+            }
+            await supabaseClient.from('exams').delete().eq('id', id);
+            loadAllData();
+        }
+
+        async function deleteServerLesson(id) {
+            if (!confirm('Xóa bài học này khỏi máy chủ?')) return;
+            await supabaseClient.from('vocab_words').delete().eq('lesson_id', id);
+            await supabaseClient.from('vocab_lessons').delete().eq('id', id);
+            loadAllData();
+        }
+
+        loadAllData();
+    </script>
+</body>
+</html>
