@@ -8,20 +8,9 @@
     };
 
     const STATE_KEY = 'studix_bgm_state';
-
     const bgmPlayers = {};
-    Object.keys(TRACK_FILES).forEach((key) => {
-        const audio = new Audio(TRACK_FILES[key]);
-        audio.loop = true;
-        audio.preload = 'auto';
-        bgmPlayers[key] = audio;
-    });
-
-    const sfxCorrect = new Audio('dung.mp3');
-    sfxCorrect.preload = 'auto';
-
-    const sfxWrong = new Audio('sai.mp3');
-    sfxWrong.preload = 'auto';
+    let sfxCorrect = null;
+    let sfxWrong = null;
 
     let isMuted = localStorage.getItem('studix_sound_muted') === '1';
     const savedVol = parseFloat(localStorage.getItem('studix_sound_volume'));
@@ -33,9 +22,42 @@
     let pctLabelEl = null;
     let containerEl = null;
 
+    function getOrCreateBgm(trackKey) {
+        if (!trackKey || !TRACK_FILES[trackKey]) return null;
+        if (!bgmPlayers[trackKey]) {
+            const audio = new Audio(TRACK_FILES[trackKey]);
+            audio.loop = true;
+            audio.preload = 'auto';
+            audio.addEventListener('timeupdate', () => {
+                if (currentTrackKey === trackKey && !audio.paused) {
+                    saveBgmState();
+                }
+            });
+            bgmPlayers[trackKey] = audio;
+        }
+        return bgmPlayers[trackKey];
+    }
+
+    function ensureSfxLoaded() {
+        if (!sfxCorrect) {
+            sfxCorrect = new Audio('dung.mp3');
+            sfxCorrect.preload = 'auto';
+        }
+        if (!sfxWrong) {
+            sfxWrong = new Audio('sai.mp3');
+            sfxWrong.preload = 'auto';
+        }
+        applyVolumes();
+    }
+
+    // Chỉ tải ngầm 2 file hiệu ứng ngắn sau khi trang đã tải xong 2 giây
+    window.addEventListener('load', () => {
+        setTimeout(ensureSfxLoaded, 2000);
+    });
+
     function saveBgmState() {
-        if (!currentTrackKey || !bgmPlayers[currentTrackKey]) return;
-        const player = bgmPlayers[currentTrackKey];
+        const player = currentTrackKey ? bgmPlayers[currentTrackKey] : null;
+        if (!player) return;
         try {
             sessionStorage.setItem(STATE_KEY, JSON.stringify({
                 track: currentTrackKey,
@@ -66,15 +88,6 @@
         }
     }
 
-    Object.keys(bgmPlayers).forEach((key) => {
-        const player = bgmPlayers[key];
-        player.addEventListener('timeupdate', () => {
-            if (currentTrackKey === key && !player.paused) {
-                saveBgmState();
-            }
-        });
-    });
-
     window.addEventListener('pagehide', saveBgmState);
     window.addEventListener('beforeunload', saveBgmState);
 
@@ -86,8 +99,8 @@
         Object.values(bgmPlayers).forEach((a) => {
             a.volume = bgmVol;
         });
-        sfxCorrect.volume = sfxVol;
-        sfxWrong.volume = sfxVol;
+        if (sfxCorrect) sfxCorrect.volume = sfxVol;
+        if (sfxWrong) sfxWrong.volume = sfxVol;
     }
 
     function updateControlUI() {
@@ -123,8 +136,9 @@
         applyVolumes();
         updateControlUI();
 
-        if (!isMuted && currentTrackKey && bgmPlayers[currentTrackKey] && bgmPlayers[currentTrackKey].paused) {
-            bgmPlayers[currentTrackKey].play().catch(() => {});
+        const currentPlayer = currentTrackKey ? getOrCreateBgm(currentTrackKey) : null;
+        if (!isMuted && currentPlayer && currentPlayer.paused) {
+            currentPlayer.play().catch(() => {});
         } else if (isMuted) {
             Object.values(bgmPlayers).forEach((a) => a.pause());
             saveBgmState();
@@ -175,11 +189,12 @@
             applyVolumes();
             updateControlUI();
 
+            const currentPlayer = currentTrackKey ? getOrCreateBgm(currentTrackKey) : null;
             if (isMuted) {
                 Object.values(bgmPlayers).forEach((a) => a.pause());
                 saveBgmState();
-            } else if (currentTrackKey && bgmPlayers[currentTrackKey]) {
-                bgmPlayers[currentTrackKey].play().catch(() => {});
+            } else if (currentPlayer) {
+                currentPlayer.play().catch(() => {});
             }
         });
 
@@ -265,7 +280,7 @@
 
     function tryResumeCurrentBgm() {
         if (isMuted || masterVolume <= 0 || !currentTrackKey) return;
-        const player = bgmPlayers[currentTrackKey];
+        const player = getOrCreateBgm(currentTrackKey);
         if (player && player.paused) {
             player.play().catch(() => {});
         }
@@ -293,10 +308,10 @@
                 }
             });
 
+            const target = getOrCreateBgm(trackKey);
             applyVolumes();
-            if (!trackKey || !bgmPlayers[trackKey]) return;
+            if (!target) return;
 
-            const target = bgmPlayers[trackKey];
             const resumeAt = isSameTrack ? target.currentTime : getSavedResumeTime(trackKey);
 
             const seekToResume = () => {
@@ -333,13 +348,13 @@
         },
         playCorrect() {
             if (isMuted || masterVolume <= 0) return;
-            applyVolumes();
+            ensureSfxLoaded();
             sfxCorrect.currentTime = 0;
             sfxCorrect.play().catch(() => {});
         },
         playWrong() {
             if (isMuted || masterVolume <= 0) return;
-            applyVolumes();
+            ensureSfxLoaded();
             sfxWrong.currentTime = 0;
             sfxWrong.play().catch(() => {});
         }
