@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rắn Săn Chữ - Word Snake</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="sound.js"></script>
+    <link rel="icon" href="./favicon.png?v=2">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
         body {
@@ -512,6 +514,8 @@
         }
 
         async function loadLessonList() {
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
+
             const [lessonsRes, wordsRes] = await Promise.all([
                 supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
                 supabaseClient.from('vocab_words').select('*')
@@ -596,6 +600,7 @@
             document.getElementById('wrongWordOverlay').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
             document.getElementById('lessonScreen').classList.remove('hidden');
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
             loadLessonList();
         }
 
@@ -752,6 +757,8 @@
         }
 
         function startNewSession() {
+            if (window.GameSound) GameSound.playBgm('nhacgame3');
+
             isGameOver = false;
             isPausedWrongModal = false;
             fullCorrectCount = 0;
@@ -887,6 +894,8 @@
                     const wObj = currentWordState.wordObj;
 
                     if (isExactMatch) {
+                        if (window.GameSound) GameSound.playCorrect();
+
                         grew = true;
                         wObj.isCorrect = true;
 
@@ -914,6 +923,8 @@
                             if (!isGameOver) setupQueueAt(currentQueueIdx + 1);
                         }, 300);
                     } else {
+                        if (window.GameSound) GameSound.playWrong();
+
                         wrongCount++;
                         wObj.hasFailed = true;
                         wObj.isCorrect = false;

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bong Bóng Từ Vựng - Game 1</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="sound.js"></script>
+    <link rel="icon" href="./favicon.png?v=2">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
         body {
@@ -345,6 +347,8 @@
         }
 
         async function loadLessonList() {
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
+
             const [lessonsRes, wordsRes] = await Promise.all([
                 supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
                 supabaseClient.from('vocab_words').select('*')
@@ -375,10 +379,10 @@
                         <div>
                             <h3>${ls.title}</h3>
                             <p>
-                                • Thời gian làm bài: <b>${dur} phút</b><br>
-                                • Số từ vựng: <b>${tCount} từ</b><br>
-                                • Quy tắc: Đúng <b>+${ls.plus_point}đ</b> | Sai <b>−${ls.minus_point}đ</b><br>
-                                • Thang điểm: <b>${ls.max_score} điểm</b>
+- Thời gian làm bài: <b>${dur} phút</b><br>
+- Số từ vựng: <b>${tCount} từ</b><br>
+- Quy tắc: Đúng <b>+${ls.plus_point}đ</b> | Sai <b>−${ls.minus_point}đ</b><br>
+- Thang điểm: <b>${ls.max_score} điểm</b>
                             </p>
                         </div>
                         <button class="btn-start-lesson" onclick="selectLesson(${idx})">Vào chơi ngay</button>
@@ -432,6 +436,7 @@
             clearBubbles();
             document.getElementById('resultOverlay').classList.add('hidden');
             document.getElementById('lessonScreen').classList.remove('hidden');
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
             loadLessonList();
         }
 
@@ -538,6 +543,8 @@
             if (!currentTarget) return;
 
             if (bubbleObj.word.toLowerCase() === currentTarget.english_word.toLowerCase()) {
+                if (window.GameSound) GameSound.playCorrect();
+
                 correctCount++;
                 currentTarget.isCorrect = true;
                 currentTarget.status = 'Đúng';
@@ -547,6 +554,8 @@
                 currentIndex++;
                 spawnBubblesForCurrentWord();
             } else {
+                if (window.GameSound) GameSound.playWrong();
+
                 wrongClicks++;
                 currentTarget.wrongTries.push(bubbleObj.word);
                 updateScoreDisplay();
@@ -586,6 +595,8 @@
         }
 
         function startNewSession() {
+            if (window.GameSound) GameSound.playBgm('nhacgame1');
+
             isGameOver = false;
             correctCount = 0;
             wrongClicks = 0;

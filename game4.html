@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vịt Sắp Xếp Câu - Sentence Duck</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="sound.js"></script>
+    <link rel="icon" href="./favicon.png?v=2">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
         body {
@@ -170,7 +172,7 @@
             position: relative;
             z-index: 20;
             margin: 2px auto 0;
-            width: min(560px, 94vw);
+            width: min(580px, 94vw);
             background: rgba(255, 255, 255, 0.96);
             border: 3px solid #ffffff;
             outline: 3px solid #0284c7;
@@ -283,7 +285,12 @@
             display: block;
             pointer-events: none;
             filter: drop-shadow(0 5px 8px rgba(0, 40, 80, 0.32));
+            transition: transform 0.18s ease;
         }
+        .duck-actor.facing-left img {
+            transform: scaleX(-1);
+        }
+
         /* Chữ nằm chính giữa tấm bảng gỗ trên lưng vịt */
         .duck-sign-word {
             position: absolute;
@@ -303,6 +310,12 @@
             line-height: 1.05;
             pointer-events: none;
             word-break: break-word;
+            transition: left 0.18s ease, right 0.18s ease, transform 0.18s ease;
+        }
+        .duck-actor.facing-left .duck-sign-word {
+            left: auto;
+            right: 17.5%;
+            transform: rotate(7.5deg);
         }
 
         /* Hàng lá bèo ở đáy hồ */
@@ -335,7 +348,6 @@
             padding-bottom: 8px;
             transition: transform 0.16s, outline 0.16s, background 0.2s;
         }
-        /* Khuyết chữ V đặc trưng của lá bèo */
         .lily-pad::before {
             content: '';
             position: absolute;
@@ -416,7 +428,7 @@
             100% { opacity: 0; transform: translate(-50%, -46px) scale(1.2); }
         }
 
-        /* Bảng hiện đáp án đúng khi trả lời sai (giống Game 3) */
+        /* Bảng hiện đáp án đúng khi trả lời sai */
         .wrong-overlay {
             position: fixed;
             inset: 0;
@@ -615,7 +627,7 @@
             <span id="retryBadge" class="retry-pill hidden">Làm lại (Nửa điểm)</span>
         </div>
         <div class="clue-vietnamese" id="vietnameseClue">Đang tải câu...</div>
-        <div class="clue-hint">Kéo vịt lên lá bèo để ghép câu • Muốn đổi lại chỉ cần kéo vịt trên lá bèo thả xuống nước</div>
+        <div class="clue-hint" id="clueHintText">Kéo vịt lên lá bèo để ghép câu • Muốn đổi lại chỉ cần kéo vịt trên lá bèo thả xuống nước</div>
     </div>
 
     <!-- Khu vực chơi thống nhất (mặt hồ + lá bèo) -->
@@ -695,6 +707,7 @@
         let animFrameId = null;
 
         let sentencesList = [];
+        let lessonDistractors = [];
         let playQueue = [];
         let activeSentenceIndex = 0;
 
@@ -736,11 +749,24 @@
             return `${m}p ${rem < 10 ? '0' + rem : rem}s`;
         }
 
+        function cleanWordToken(wordStr) {
+            return String(wordStr || '')
+                .trim()
+                .replace(/^[.,!?;:"]+|[.,!?;:"]+$/g, '');
+        }
+
         function tokenizeSentence(sentenceStr) {
             return String(sentenceStr || '')
                 .trim()
                 .split(/\s+/)
-                .map(w => w.replace(/^[.,!?;:"]+|[.,!?;:"]+$/g, ''))
+                .map(cleanWordToken)
+                .filter(Boolean);
+        }
+
+        function parseDistractorTokens(rawStr) {
+            return String(rawStr || '')
+                .split(/[,;\n]+/)
+                .map(cleanWordToken)
                 .filter(Boolean);
         }
 
@@ -776,6 +802,8 @@
         }
 
         async function loadLessonList() {
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
+
             const [lessonsRes, wordsRes] = await Promise.all([
                 supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
                 supabaseClient.from('vocab_words').select('*')
@@ -797,7 +825,8 @@
             }
 
             grid.innerHTML = lessonsCache.map((ls, idx) => {
-                const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
+                const lsRows = allWordsCache.filter(w => w.lesson_id === ls.id);
+                const sentenceCount = lsRows.filter(w => (w.meaning || '').trim() !== '').length;
                 const dur = ls.duration || 5;
                 return `
                     <div class="lesson-card">
@@ -805,7 +834,7 @@
                             <h3>${ls.title}</h3>
                             <p>
                                 • Thời gian làm bài: <b>${dur} phút</b><br>
-                                • Số câu tiếng Anh: <b>${lsWords.length} câu</b><br>
+                                • Số câu tiếng Anh: <b>${sentenceCount} câu</b><br>
                                 • Quy tắc: Đúng <b>+${ls.plus_point}đ</b> (làm lại <b>+${roundPoint((ls.plus_point || 0) * 0.5)}đ</b>) | Sai <b>−${ls.minus_point}đ</b><br>
                                 • Thang điểm: <b>${ls.max_score} điểm</b>
                             </p>
@@ -819,8 +848,11 @@
             const ls = lessonsCache[index];
             if (!ls) return;
 
-            const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
-            if (!lsWords.length) {
+            const lsRows = allWordsCache.filter(w => w.lesson_id === ls.id);
+            const sentenceRows = lsRows.filter(w => (w.meaning || '').trim() !== '');
+            const distractorRows = lsRows.filter(w => !(w.meaning || '').trim());
+
+            if (!sentenceRows.length) {
                 alert('Bài học này chưa có câu tiếng Anh nào!');
                 return;
             }
@@ -836,12 +868,28 @@
                 minus_point: Number(ls.minus_point ?? 0.5)
             };
 
-            sentencesList = lsWords.map(w => {
-                const tokens = tokenizeSentence(w.english_word);
+            lessonDistractors = [];
+            distractorRows.forEach(dRow => {
+                parseDistractorTokens(dRow.english_word).forEach(tok => {
+                    if (!lessonDistractors.some(x => x.toLowerCase() === tok.toLowerCase())) {
+                        lessonDistractors.push(tok);
+                    }
+                });
+            });
+
+            sentencesList = sentenceRows.map(w => {
+                const splitParts = String(w.english_word || '').split('||');
+                const mainEnglish = (splitParts[0] || '').trim();
+                const customDistractors = splitParts.length > 1
+                    ? parseDistractorTokens(splitParts.slice(1).join(','))
+                    : [];
+                const tokens = tokenizeSentence(mainEnglish);
+
                 return {
                     meaning: (w.meaning || '').trim(),
-                    fullEnglish: w.english_word.trim(),
+                    fullEnglish: mainEnglish,
                     words: tokens,
+                    customDistractors,
                     isRetry: false,
                     isCorrect: false,
                     isHalfPoint: false,
@@ -861,6 +909,7 @@
             document.getElementById('wrongFeedbackModal').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
             document.getElementById('lessonScreen').classList.remove('hidden');
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
             loadLessonList();
         }
 
@@ -907,6 +956,8 @@
         }
 
         function startNewSession() {
+            if (window.GameSound) GameSound.playBgm('nhacgame4');
+
             isGameOver = false;
             isEvaluating = false;
             fullCorrectCount = 0;
@@ -948,6 +999,48 @@
             setupSentence(activeSentenceIndex);
         }
 
+        function buildDuckWordsForSentence(item) {
+            const targetLowerSet = new Set(item.words.map(w => w.toLowerCase()));
+            const chosenDistractors = [];
+            const seenDistractorLower = new Set();
+
+            for (const w of (item.customDistractors || [])) {
+                const lw = w.toLowerCase();
+                if (!targetLowerSet.has(lw) && !seenDistractorLower.has(lw)) {
+                    seenDistractorLower.add(lw);
+                    chosenDistractors.push(w);
+                }
+            }
+
+            const availableGlobal = shuffleArray(lessonDistractors).filter(w => {
+                const lw = w.toLowerCase();
+                return !targetLowerSet.has(lw) && !seenDistractorLower.has(lw);
+            });
+
+            const maxDistractors = Math.max(chosenDistractors.length, Math.min(6, Math.max(3, item.words.length)));
+            for (const w of availableGlobal) {
+                if (chosenDistractors.length >= maxDistractors) break;
+                const lw = w.toLowerCase();
+                seenDistractorLower.add(lw);
+                chosenDistractors.push(w);
+            }
+
+            const combined = [
+                ...item.words.map(w => ({ word: w, isDistractor: false })),
+                ...chosenDistractors.map(w => ({ word: w, isDistractor: true }))
+            ];
+            return {
+                duckItems: shuffleArray(combined),
+                distractorCount: chosenDistractors.length
+            };
+        }
+
+        function setDuckFacing(duckObj, dir) {
+            if (duckObj.dir === dir) return;
+            duckObj.dir = dir;
+            duckObj.el.classList.toggle('facing-left', dir < 0);
+        }
+
         function setupSentence(index) {
             isEvaluating = false;
             updateHudDisplay();
@@ -964,7 +1057,6 @@
                 retryBadge.classList.add('hidden');
             }
 
-            // Tạo hàng lá bèo
             slotsState = item.words.map((w, idx) => ({
                 index: idx,
                 expected: w,
@@ -972,7 +1064,6 @@
             }));
             renderLilyPads();
 
-            // Xóa các chú vịt cũ trong vùng chơi
             const arena = document.getElementById('gameArena');
             arena.querySelectorAll('.duck-actor').forEach(el => el.remove());
             activeDucks = [];
@@ -983,14 +1074,22 @@
             const duckW = window.innerWidth <= 768 ? 126 : 168;
             const duckH = window.innerWidth <= 768 ? 95 : 126;
 
-            const shuffledWords = shuffleArray(item.words);
-            const assignedSkins = getSkinsForCount(shuffledWords.length);
+            const { duckItems, distractorCount } = buildDuckWordsForSentence(item);
+            const hintEl = document.getElementById('clueHintText');
+            hintEl.textContent = distractorCount > 0
+                ? `Kéo đúng vịt lên lá bèo để ghép câu (có ${distractorCount} vịt gây nhiễu!) • Kéo vịt trên lá bèo thả xuống nước để đổi`
+                : 'Kéo vịt lên lá bèo để ghép câu • Muốn đổi lại chỉ cần kéo vịt trên lá bèo thả xuống nước';
 
-            const minTop = 8;
-            const maxTop = Math.max(minTop + 30, pondH - duckH - 12);
-            const laneCount = Math.min(shuffledWords.length, 4);
+            const assignedSkins = getSkinsForCount(duckItems.length);
 
-            shuffledWords.forEach((wordText, i) => {
+            const minX = 12;
+            const maxX = Math.max(minX + 40, pondW - duckW - 12);
+            const minY = 8;
+            const maxY = Math.max(minY + 30, pondH - duckH - 12);
+            const laneCount = Math.min(duckItems.length, 4);
+
+            duckItems.forEach((entry, i) => {
+                const wordText = entry.word;
                 const el = document.createElement('div');
                 el.className = 'duck-actor';
 
@@ -1010,24 +1109,32 @@
                 arena.appendChild(el);
 
                 const laneRatio = laneCount > 1 ? (i % laneCount) / (laneCount - 1) : 0.45;
-                const baseY = minTop + laneRatio * (maxTop - minTop);
-                const startX = ((pondW + duckW) / shuffledWords.length) * i - duckW * 0.35;
-                const speed = 64 + (i % 3) * 22 + Math.random() * 16;
+                const startY = minY + laneRatio * (maxY - minY);
+                const colRatio = duckItems.length > 1 ? i / (duckItems.length - 1) : 0.5;
+                const startX = minX + colRatio * (maxX - minX);
+
+                const dir = i % 2 === 0 ? 1 : -1;
+                const speedX = (48 + Math.random() * 34) * dir;
+                const speedY = (14 + Math.random() * 18) * (Math.random() < 0.5 ? 1 : -1);
 
                 const duckObj = {
                     id: i,
                     word: wordText,
+                    isDistractor: entry.isDistractor,
                     skin: assignedSkins[i],
                     el,
                     x: startX,
-                    baseY,
-                    y: baseY,
-                    speed,
+                    y: startY,
+                    vx: speedX,
+                    vy: speedY,
+                    dir: 1,
+                    turnTimer: 1.5 + Math.random() * 3.0,
                     phase: Math.random() * Math.PI * 2,
-                    state: 'swimming', // 'swimming' | 'dragging' | 'seated'
+                    state: 'swimming',
                     seatIndex: null
                 };
 
+                setDuckFacing(duckObj, dir);
                 el.style.left = `${duckObj.x}px`;
                 el.style.top = `${duckObj.y}px`;
 
@@ -1056,7 +1163,6 @@
                     </div>`;
             }).join('');
 
-            // Căn lại vịt đang ngồi nếu layout vừa render lại
             requestAnimationFrame(repositionAllSeatedDucks);
         }
 
@@ -1077,6 +1183,7 @@
             duckObj.y = targetY;
             duckObj.state = 'seated';
             duckObj.seatIndex = slotIdx;
+            setDuckFacing(duckObj, 1);
 
             duckObj.el.classList.remove('dragging');
             duckObj.el.classList.add('seated');
@@ -1117,15 +1224,20 @@
             const duckH = duckObj.el.offsetHeight || 110;
 
             const safeX = dropX !== null
-                ? Math.max(-duckW * 0.2, Math.min(pondW - duckW * 0.8, dropX))
+                ? Math.max(8, Math.min(Math.max(20, pondW - duckW - 8), dropX))
                 : duckObj.x;
             const safeY = dropY !== null
                 ? Math.max(8, Math.min(Math.max(24, pondH - duckH - 12), dropY))
-                : Math.min(duckObj.baseY, Math.max(24, pondH - duckH - 12));
+                : Math.min(duckObj.y, Math.max(24, pondH - duckH - 12));
 
             duckObj.x = safeX;
-            duckObj.baseY = safeY;
             duckObj.y = safeY;
+            const randDir = Math.random() < 0.5 ? 1 : -1;
+            duckObj.vx = (48 + Math.random() * 34) * randDir;
+            duckObj.vy = (14 + Math.random() * 18) * (Math.random() < 0.5 ? 1 : -1);
+            duckObj.turnTimer = 1.5 + Math.random() * 2.5;
+            setDuckFacing(duckObj, randDir);
+
             duckObj.el.style.left = `${duckObj.x}px`;
             duckObj.el.style.top = `${duckObj.y}px`;
         }
@@ -1138,7 +1250,6 @@
                 const prevSeat = duckObj.seatIndex;
                 duckObj.prevSeatIndex = prevSeat;
 
-                // Nếu vịt đang ngồi trên lá bèo và người chơi nhấc lên -> giải phóng tạm lá bèo đó
                 if (prevSeat !== null && slotsState[prevSeat] && slotsState[prevSeat].duck === duckObj) {
                     slotsState[prevSeat].duck = null;
                     duckObj.seatIndex = null;
@@ -1178,7 +1289,6 @@
                 const moveDist = Math.hypot(e.clientX - pointerDownStart.x, e.clientY - pointerDownStart.y);
                 const targetPadEl = findPadAtPoint(e.clientX, e.clientY);
 
-                // Nếu vịt vốn đang ngồi trên lá bèo mà chỉ bấm nhẹ (không kéo sang lá khác) -> thả vịt xuống nước lại
                 if (duckObj.prevSeatIndex !== null && moveDist < 8) {
                     returnDuckToPond(duckObj);
                     renderLilyPads();
@@ -1189,7 +1299,6 @@
                     const slotIdx = parseInt(targetPadEl.dataset.slot, 10);
                     placeDuckOnSlot(duckObj, slotIdx);
                 } else {
-                    // Thả ra ngoài lá bèo -> vịt xuống nước bơi tiếp
                     returnDuckToPond(duckObj, duckObj.x, duckObj.y);
                     renderLilyPads();
                 }
@@ -1204,7 +1313,7 @@
             for (const pad of pads) {
                 const r = pad.getBoundingClientRect();
                 const marginX = 12;
-                const marginTop = 28; // Cho phép thả trúng vùng thân vịt phía trên lá bèo
+                const marginTop = 28;
                 const marginBottom = 14;
                 if (
                     clientX >= r.left - marginX &&
@@ -1237,11 +1346,9 @@
             const existingDuck = targetSlot.duck;
             if (existingDuck && existingDuck !== duckObj) {
                 if (duckObj.prevSeatIndex !== null && slotsState[duckObj.prevSeatIndex]) {
-                    // Đổi chỗ 2 chú vịt trên 2 lá bèo
                     slotsState[duckObj.prevSeatIndex].duck = existingDuck;
                     existingDuck.seatIndex = duckObj.prevSeatIndex;
                 } else {
-                    // Đưa chú vịt cũ trên lá bèo xuống nước lại
                     returnDuckToPond(existingDuck);
                 }
             }
@@ -1252,7 +1359,6 @@
             renderLilyPads();
             positionDuckOnPad(duckObj, slotIdx, true);
 
-            // Kiểm tra xem đã xếp đủ vịt lên tất cả lá bèo chưa
             if (slotsState.every(s => s.duck !== null)) {
                 isEvaluating = true;
                 setTimeout(evaluateFullSentence, 260);
@@ -1270,7 +1376,8 @@
             renderLilyPads(evaluationMap);
 
             if (isAllCorrect) {
-                // Đúng toàn bộ câu!
+                if (window.GameSound) GameSound.playCorrect();
+
                 activeDucks.forEach(d => {
                     if (d.state === 'seated') d.el.classList.add('celebrate');
                 });
@@ -1297,7 +1404,8 @@
                     if (!isGameOver) loadNextFromQueue();
                 }, 1100);
             } else {
-                // Sai ít nhất 1 vị trí -> trừ điểm, đẩy câu vào cuối hàng đợi để quay lại tính nửa điểm, hiện bảng đáp án đúng
+                if (window.GameSound) GameSound.playWrong();
+
                 wrongAttemptsCount++;
                 const studentWords = slotsState.map(s => (s.duck ? s.duck.word : '___'));
                 currentSentence.wrongTries.push(studentWords.join(' '));
@@ -1350,18 +1458,54 @@
 
             const pond = document.getElementById('pondStage');
             const pondW = pond.clientWidth || window.innerWidth;
+            const pondH = pond.clientHeight || (window.innerHeight * 0.55);
 
             for (const d of activeDucks) {
                 if (d.state !== 'swimming') continue;
                 const duckW = d.el.offsetWidth || 160;
-                d.x += d.speed * dt;
-                if (d.x > pondW + 10) {
-                    d.x = -duckW - 10;
+                const duckH = d.el.offsetHeight || 120;
+
+                const minX = 6;
+                const maxX = Math.max(minX + 20, pondW - duckW - 6);
+                const minY = 6;
+                const maxY = Math.max(minY + 20, pondH - duckH - 10);
+
+                d.turnTimer -= dt;
+                if (d.turnTimer <= 0) {
+                    d.turnTimer = 2.0 + Math.random() * 3.5;
+                    if (Math.random() < 0.45) {
+                        d.vx = -d.vx;
+                    }
+                    const speedMagX = 45 + Math.random() * 36;
+                    d.vx = (d.vx >= 0 ? 1 : -1) * speedMagX;
+                    d.vy = (12 + Math.random() * 20) * (Math.random() < 0.5 ? 1 : -1);
                 }
+
+                d.x += d.vx * dt;
+                d.y += d.vy * dt;
+
+                if (d.x <= minX) {
+                    d.x = minX;
+                    d.vx = Math.abs(d.vx);
+                } else if (d.x >= maxX) {
+                    d.x = maxX;
+                    d.vx = -Math.abs(d.vx);
+                }
+
+                if (d.y <= minY) {
+                    d.y = minY;
+                    d.vy = Math.abs(d.vy);
+                } else if (d.y >= maxY) {
+                    d.y = maxY;
+                    d.vy = -Math.abs(d.vy);
+                }
+
+                setDuckFacing(d, d.vx >= 0 ? 1 : -1);
+
                 d.phase += dt * 3.2;
-                d.y = d.baseY + Math.sin(d.phase) * 6;
+                const bobOffset = Math.sin(d.phase) * 4;
                 d.el.style.left = `${d.x}px`;
-                d.el.style.top = `${d.y}px`;
+                d.el.style.top = `${d.y + bobOffset}px`;
             }
 
             animFrameId = requestAnimationFrame(animateDucksLoop);
