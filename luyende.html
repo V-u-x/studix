@@ -6,6 +6,7 @@
     <title>Danh Sách Đề Luyện Tập</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
+        
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
         body { background: #f0f2f5; padding: 16px; }
         .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fff; padding: 14px 20px; border-radius: 10px; margin-bottom: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
@@ -26,13 +27,16 @@
         table { width: 100%; border-collapse: collapse; min-width: 500px; }
         th, td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
         th { background: #f8f9fa; }
+
+        .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
     </style>
 </head>
 <body>
     <div class="header">
-        <div class="header-left">
-            <a href="portal.html" class="btn-back">← Đổi khu vực</a>
-            <h2 style="font-size:18px;">KHU VỰC LUYỆN ĐỀ KIỂM TRA</h2>
+        <div class="brand-left">
+            <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+            <h2>HỆ THỐNG HỌC TẬP TRỰC TUYẾN</h2>
         </div>
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
             <span id="studentInfo" style="font-weight:bold; color:#1877f2;"></span>

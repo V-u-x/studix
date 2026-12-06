@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cổng Học Tập Học Sinh</title>
     <style>
+        
+        
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
         body { background: #f0f2f5; min-height: 100vh; padding: 16px; display: flex; flex-direction: column; }
         .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fff; padding: 14px 20px; border-radius: 10px; margin-bottom: 28px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
@@ -21,11 +23,17 @@
         .choice-card p { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 22px; }
         .btn-go { display: block; text-align: center; padding: 13px; border-radius: 8px; background: #1877f2; color: #fff; text-decoration: none; font-weight: bold; font-size: 16px; }
         .choice-card.game .btn-go { background: #28a745; }
+
+        .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h2>HỆ THỐNG HỌC TẬP TRỰC TUYẾN</h2>
+   <div class="header">
+        <div class="brand-left">
+            <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+            <h2>HỆ THỐNG HỌC TẬP TRỰC TUYẾN</h2>
+        </div>
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
             <span id="studentInfo" style="font-weight:bold; color:#1877f2;"></span>
             <button onclick="logout()" style="padding:7px 14px; border:1px solid #ccc; background:#fff; border-radius:6px; cursor:pointer;">Đăng xuất</button>

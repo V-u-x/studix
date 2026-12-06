@@ -14,8 +14,9 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 80px 16px 24px;
+            padding: 82px 20px 24px;
             position: relative;
+            overflow-x: hidden;
         }
 
         .brand-corner {
@@ -28,15 +29,45 @@
             text-decoration: none;
         }
         .brand-corner img {
-            height: 66px;
+            height: 62px;
             width: auto;
             object-fit: contain;
-            mix-blend-mode: multiply;
+            display: block;
+        }
+
+        /* Khung đăng nhập nằm đúng chính giữa màn hình */
+        .login-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 410px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Linh vật neo sát bên trái và đứng thấp hơn khung */
+        .mascot-box {
+            position: absolute;
+            right: calc(100% + 10px);
+            bottom: -18px;
+            width: 295px;
+            pointer-events: none;
+        }
+        .mascot-box img {
+            width: 100%;
+            height: auto;
+            display: block;
+            filter: drop-shadow(0 12px 22px rgba(24, 64, 112, 0.18));
+            animation: floatMascot 3.2s ease-in-out infinite;
+        }
+
+        @keyframes floatMascot {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-9px); }
         }
 
         .login-card {
             width: 100%;
-            max-width: 410px;
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(6px);
             border-radius: 22px;
@@ -104,36 +135,52 @@
             min-height: 20px;
         }
 
-        @media (max-width: 600px) {
-            body { padding-top: 74px; }
+        @media (max-width: 1024px) {
+            .mascot-box { width: 215px; bottom: -10px; }
+        }
+
+        @media (max-width: 860px) {
+            body { padding-top: 68px; }
             .brand-corner { top: 10px; left: 14px; }
-            .brand-corner img { height: 48px; }
+            .brand-corner img { height: 46px; }
+            .login-wrapper { flex-direction: column; }
+            .mascot-box {
+                position: static;
+                width: 175px;
+                margin-bottom: 8px;
+            }
             .login-card { padding: 24px 20px; }
         }
     </style>
 </head>
 <body>
     <a href="index.html" class="brand-corner">
-        <img src="logo.jpg" alt="Studix - Học đa môn, Luyện đề, Trò chơi">
+        <img src="logo.png" alt="Studix - Học đa môn, Luyện đề, Trò chơi">
     </a>
 
-    <div class="login-card">
-        <h1>Chào mừng đến với Studix</h1>
-        <p class="subtitle">Đăng nhập để bắt đầu luyện đề và học qua trò chơi</p>
+    <div class="login-wrapper">
+        <div class="mascot-box">
+            <img src="linhvat.png" alt="Linh vật Studix">
+        </div>
 
-        <form onsubmit="handleLogin(event)">
-            <div class="form-group">
-                <label for="username">Tên đăng nhập</label>
-                <input type="text" id="username" placeholder="Nhập tên đăng nhập..." required autocomplete="username">
-            </div>
-            <div class="form-group">
-                <label for="password">Mật khẩu</label>
-                <input type="password" id="password" placeholder="Nhập mật khẩu..." required autocomplete="current-password">
-            </div>
-            <button type="submit" class="btn-login" id="loginBtn">Đăng nhập</button>
-        </form>
+        <div class="login-card">
+            <h1>Chào mừng đến với Studix</h1>
+            <p class="subtitle">Đăng nhập để bắt đầu luyện đề và học qua trò chơi</p>
 
-        <div class="error-msg" id="errorMsg"></div>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="username">Tên đăng nhập</label>
+                    <input type="text" id="username" placeholder="Nhập tên đăng nhập..." required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Mật khẩu</label>
+                    <input type="password" id="password" placeholder="Nhập mật khẩu..." required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn-login" id="loginBtn">Đăng nhập</button>
+            </form>
+
+            <div class="error-msg" id="errorMsg"></div>
+        </div>
     </div>
 
     <script>

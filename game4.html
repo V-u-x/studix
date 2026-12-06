@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vịt Sắp Xếp Câu - Sentence Duck</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+        body {
+            height: 100dvh;
+            overflow: hidden;
+            background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 22%, #38bdf8 23%, #0284c7 68%, #0369a1 100%);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Bờ cỏ & gợn sóng mặt hồ */
+        .pond-bank {
+            position: absolute;
+            top: 20%;
+            left: 0;
+            right: 0;
+            height: 24px;
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+            border-bottom: 4px solid #15803d;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .pond-ripple {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            animation: ripplePulse 4s ease-in-out infinite;
+        }
+        @keyframes ripplePulse {
+            0%, 100% { transform: scale(1); opacity: 0.28; }
+            50% { transform: scale(1.12); opacity: 0.5; }
+        }
+
+        /* Màn hình chọn bài học */
+        .lesson-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(7, 45, 78, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 18px 16px;
+            overflow-y: auto;
+        }
+        .lesson-screen.hidden { display: none; }
+        .lesson-topbar {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .lesson-topbar h1 {
+            color: #fff;
+            font-size: 22px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        .lesson-grid {
+            width: 100%;
+            max-width: 960px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .lesson-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 3px solid #0284c7;
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+        }
+        .lesson-card h3 { color: #0369a1; font-size: 19px; margin-bottom: 8px; }
+        .lesson-card p { color: #444; font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
+        .btn-start-lesson {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            background: #0284c7;
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-start-lesson:hover { background: #0369a1; }
+
+        /* Thanh HUD trên cùng */
+        .top-hud {
+            position: relative;
+            z-index: 25;
+            width: 100%;
+            padding: 8px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .hud-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .logo-pill {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 3px 10px;
+            border-radius: 14px;
+            border: 2px solid #0369a1;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+        }
+        .logo-pill img {
+            height: 30px;
+            width: auto;
+            display: block;
+        }
+        .btn-exit, .skin-select {
+            background: rgba(255, 255, 255, 0.95);
+            color: #0369a1;
+            border: 2px solid #0369a1;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+            outline: none;
+        }
+        .hud-stats {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .hud-box {
+            background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(224,242,254,0.95) 100%);
+            border: 2.5px solid #0284c7;
+            border-radius: 14px;
+            padding: 5px 14px;
+            font-weight: 900;
+            font-size: 15px;
+            color: #0369a1;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+        }
+        .hud-box span.val-orange { color: #ea580c; }
+        .hud-box span.val-red { color: #dc2626; }
+
+        /* Khung câu tiếng Việt cần sắp xếp */
+        .clue-panel {
+            position: relative;
+            z-index: 20;
+            margin: 2px auto 0;
+            width: min(560px, 94vw);
+            background: rgba(255, 255, 255, 0.96);
+            border: 3px solid #ffffff;
+            outline: 3px solid #0284c7;
+            border-radius: 14px;
+            padding: 8px 16px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+            text-align: center;
+        }
+        .clue-top-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .clue-label {
+            font-size: 12px;
+            font-weight: 800;
+            color: #0284c7;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .retry-pill {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #f59e0b;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+        .retry-pill.hidden { display: none; }
+        .clue-vietnamese {
+            font-size: 19px;
+            font-weight: 800;
+            color: #1e293b;
+            line-height: 1.3;
+            margin-top: 2px;
+        }
+        .clue-hint {
+            margin-top: 3px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* Toàn bộ vùng chơi (chứa cả mặt hồ và hàng lá bèo để kéo thả tự do hai chiều) */
+        .game-arena {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .pond-stage {
+            position: relative;
+            flex: 1;
+            width: 100%;
+        }
+
+        /* Chú vịt chở bảng chữ */
+        .duck-actor {
+            position: absolute;
+            width: 168px;
+            height: 126px;
+            cursor: grab;
+            touch-action: none;
+            z-index: 15;
+            will-change: left, top, transform;
+        }
+        .duck-actor.dragging {
+            cursor: grabbing;
+            z-index: 45;
+            transform: scale(1.1) !important;
+            filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.42));
+            transition: none !important;
+        }
+        /* Trạng thái vịt ngồi trên lá bèo */
+        .duck-actor.seated {
+            z-index: 22;
+            cursor: grab;
+            transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: duckLandAndSit 0.42s ease-out, duckSitBob 2.4s ease-in-out 0.42s infinite;
+        }
+        .duck-actor.seated.celebrate {
+            animation: duckCelebrateJump 0.55s ease-in-out infinite;
+        }
+        @keyframes duckLandAndSit {
+            0% { transform: scale(1.15) translateY(-18px); }
+            55% { transform: scale(0.92, 0.78) translateY(5px); }
+            80% { transform: scale(0.86, 0.9) translateY(-3px); }
+            100% { transform: scale(0.88) translateY(0); }
+        }
+        @keyframes duckSitBob {
+            0%, 100% { transform: scale(0.88) translateY(0px) rotate(0deg); }
+            50% { transform: scale(0.88) translateY(-4px) rotate(-1.5deg); }
+        }
+        @keyframes duckCelebrateJump {
+            0%, 100% { transform: scale(0.9) translateY(0); }
+            50% { transform: scale(0.94) translateY(-14px); }
+        }
+
+        .duck-actor img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+            filter: drop-shadow(0 5px 8px rgba(0, 40, 80, 0.32));
+        }
+        /* Chữ nằm chính giữa tấm bảng gỗ trên lưng vịt */
+        .duck-sign-word {
+            position: absolute;
+            left: 17.5%;
+            top: 8.5%;
+            width: 28.5%;
+            height: 24.5%;
+            transform: rotate(-7.5deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 900;
+            color: #3e1f07;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+            padding: 0 2px;
+            line-height: 1.05;
+            pointer-events: none;
+            word-break: break-word;
+        }
+
+        /* Hàng lá bèo ở đáy hồ */
+        .lilypad-dock {
+            position: relative;
+            z-index: 12;
+            width: 100%;
+            padding: 26px 14px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 14px;
+            background: linear-gradient(180deg, rgba(3, 105, 161, 0) 0%, rgba(2, 62, 102, 0.55) 100%);
+        }
+
+        .lily-pad {
+            position: relative;
+            min-width: 132px;
+            height: 74px;
+            padding: 0 14px;
+            border-radius: 50% 50% 48% 48% / 58% 58% 42% 42%;
+            background: radial-gradient(circle at 38% 35%, #86efac 0%, #22c55e 58%, #15803d 100%);
+            border: 3px solid #14532d;
+            box-shadow: 0 7px 0 #0f3d21, 0 10px 18px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 8px;
+            transition: transform 0.16s, outline 0.16s, background 0.2s;
+        }
+        /* Khuyết chữ V đặc trưng của lá bèo */
+        .lily-pad::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            right: 18px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 15px solid #0284c7;
+        }
+        .lily-pad.drag-over {
+            transform: scale(1.08) translateY(-3px);
+            outline: 4px solid #facc15;
+        }
+        .lily-pad.pad-splash {
+            animation: padWaterDip 0.38s ease;
+        }
+        @keyframes padWaterDip {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.09, 0.88) translateY(5px); }
+            100% { transform: scale(1) translateY(0); }
+        }
+        .lily-pad.pad-correct {
+            outline: 4px solid #4ade80;
+            background: radial-gradient(circle at 38% 35%, #bbf7d0 0%, #22c55e 60%, #15803d 100%);
+        }
+        .lily-pad.pad-wrong {
+            outline: 4px solid #ef4444;
+            animation: padShake 0.42s ease;
+        }
+        @keyframes padShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-7px); }
+            50% { transform: translateX(7px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        .pad-index {
+            font-size: 12px;
+            font-weight: 800;
+            color: #052e16;
+            opacity: 0.8;
+        }
+        .pad-status-badge {
+            position: absolute;
+            bottom: -10px;
+            right: -6px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+            z-index: 26;
+        }
+        .pad-status-badge.ok { background: #16a34a; }
+        .pad-status-badge.err { background: #dc2626; }
+
+        .float-score {
+            position: fixed;
+            left: 50%;
+            top: 40%;
+            z-index: 48;
+            font-size: 26px;
+            font-weight: 900;
+            pointer-events: none;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.55);
+            animation: floatUpFade 0.9s ease-out forwards;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -46px) scale(1.2); }
+        }
+
+        /* Bảng hiện đáp án đúng khi trả lời sai (giống Game 3) */
+        .wrong-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 55;
+            background: rgba(7, 45, 78, 0.72);
+            backdrop-filter: blur(3px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .wrong-overlay.hidden { display: none; }
+        .wrong-card {
+            background: #fff;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 20px;
+            padding: 22px 20px;
+            text-align: center;
+            border: 4px solid #ef4444;
+            box-shadow: 0 14px 32px rgba(0,0,0,0.38);
+            animation: popInCard 0.22s ease-out;
+        }
+        @keyframes popInCard {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .wrong-card h3 {
+            color: #dc2626;
+            font-size: 21px;
+            margin-bottom: 8px;
+        }
+        .wrong-meaning {
+            font-size: 15px;
+            color: #475569;
+            margin-bottom: 12px;
+        }
+        .attempt-pills {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .word-pill {
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .word-pill.ok { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .word-pill.bad { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; text-decoration: line-through; }
+        .correct-answer-box {
+            background: #f0fdf4;
+            border: 2px solid #22c55e;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .correct-answer-box .lbl {
+            font-size: 12px;
+            font-weight: 800;
+            color: #15803d;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .correct-answer-box .ans {
+            font-size: 20px;
+            font-weight: 900;
+            color: #14532d;
+        }
+        .half-point-note {
+            font-size: 13px;
+            color: #b45309;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 7px 10px;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+        .btn-continue-wrong {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: #0284c7;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-continue-wrong:hover { background: #0369a1; }
+
+        /* Bảng kết quả cuối game */
+        .result-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 65;
+            background: rgba(7, 45, 78, 0.78);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .result-overlay.hidden { display: none; }
+        .result-card {
+            background: #fff;
+            width: 100%;
+            max-width: 420px;
+            border-radius: 20px;
+            padding: 24px 22px;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+            border: 4px solid #0284c7;
+        }
+        .result-card h2 { color: #0369a1; font-size: 22px; margin-bottom: 12px; }
+        .stat-box { background: #f0f9ff; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+        .stat-line { font-size: 16px; color: #333; margin: 7px 0; }
+        .stat-highlight { font-size: 26px; font-weight: 900; color: #dc2626; }
+        .result-actions { display: flex; gap: 10px; }
+        .result-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-replay { background: #0284c7; color: #fff; }
+        .btn-lobby { background: #e4e6eb; color: #1c1e21; }
+
+        @media (max-width: 768px) {
+            .clue-vietnamese { font-size: 16px; }
+            .duck-actor { width: 126px; height: 95px; }
+            .lily-pad { min-width: 96px; height: 60px; padding: 0 8px 6px; }
+            .lilypad-dock { gap: 8px; padding-top: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Màn hình chọn bài học -->
+    <div id="lessonScreen" class="lesson-screen">
+        <div class="lesson-topbar">
+            <div class="hud-left">
+                <a href="portal.html" class="logo-pill"><img src="logo.png" alt="Studix"></a>
+                <button class="btn-exit" onclick="window.location.href='sanhgame.html'">← Sảnh game</button>
+            </div>
+            <h1>CHỌN BÀI VỊT SẮP XẾP CÂU</h1>
+            <div style="width: 90px;"></div>
+        </div>
+        <div class="lesson-grid" id="lessonGrid">
+            <p style="color:#fff;">Đang tải danh sách bài học...</p>
+        </div>
+    </div>
+
+    <!-- Cảnh hồ nước -->
+    <div class="pond-bank"></div>
+    <div class="pond-ripple" style="width:140px; height:36px; top:38%; left:14%;"></div>
+    <div class="pond-ripple" style="width:180px; height:42px; top:54%; left:54%; animation-delay:1.5s;"></div>
+    <div class="pond-ripple" style="width:120px; height:30px; top:45%; left:80%; animation-delay:2.6s;"></div>
+
+    <!-- Thanh HUD -->
+    <div class="top-hud">
+        <div class="hud-left">
+            <a href="portal.html" class="logo-pill"><img src="logo.png" alt="Studix"></a>
+            <button class="btn-exit" onclick="backToLessonSelect()">← Đổi bài</button>
+            <select id="skinSelector" class="skin-select" onchange="onSkinSelectChange()" title="Chọn trang phục chú vịt">
+                <option value="random">Skin: Ngẫu nhiên (11 loại)</option>
+                <option value="duck.png">Vịt Vàng Cổ Điển</option>
+                <option value="duck7.png">Vịt Phi Hành Gia</option>
+                <option value="duck11.png">Vịt Phù Thủy</option>
+                <option value="duck10.png">Vịt Hoàng Đế</option>
+                <option value="duck9.png">Vịt Đầu Bếp</option>
+                <option value="duck8.png">Vịt Siêu Anh Hùng</option>
+                <option value="duck6.png">Vịt Cao Bồi</option>
+                <option value="duck5.png">Vịt Hải Tặc</option>
+                <option value="duck4.png">Vịt Quý Ông</option>
+                <option value="duck3.png">Vịt Áo Gấm</option>
+                <option value="duck1.png">Vịt Samurai</option>
+            </select>
+        </div>
+        <div class="hud-stats">
+            <div class="hud-box">CÂU <span class="val-orange" id="sentenceProgress">0/0</span></div>
+            <div class="hud-box">ĐIỂM <span class="val-red" id="scoreDisplay">0</span></div>
+            <div class="hud-box">THỜI GIAN <span id="timerDisplay">05:00</span></div>
+        </div>
+    </div>
+
+    <!-- Khung câu tiếng Việt cần sắp xếp -->
+    <div class="clue-panel">
+        <div class="clue-top-row">
+            <span class="clue-label">Sắp xếp thành câu tiếng Anh:</span>
+            <span id="retryBadge" class="retry-pill hidden">Làm lại (Nửa điểm)</span>
+        </div>
+        <div class="clue-vietnamese" id="vietnameseClue">Đang tải câu...</div>
+        <div class="clue-hint">Kéo vịt lên lá bèo để ghép câu • Muốn đổi lại chỉ cần kéo vịt trên lá bèo thả xuống nước</div>
+    </div>
+
+    <!-- Khu vực chơi thống nhất (mặt hồ + lá bèo) -->
+    <div class="game-arena" id="gameArena">
+        <div class="pond-stage" id="pondStage"></div>
+        <div class="lilypad-dock" id="lilypadDock"></div>
+    </div>
+
+    <!-- Bảng hiển thị đáp án đúng khi trả lời sai -->
+    <div id="wrongFeedbackModal" class="wrong-overlay hidden">
+        <div class="wrong-card">
+            <h3>CHƯA CHÍNH XÁC!</h3>
+            <div class="wrong-meaning" id="wrongMeaningText"></div>
+            <div class="attempt-pills" id="wrongAttemptPills"></div>
+            <div class="correct-answer-box">
+                <div class="lbl">Đáp án đúng là:</div>
+                <div class="ans" id="correctSentenceText"></div>
+            </div>
+            <div class="half-point-note" id="halfPointNoteText">
+                Câu này sẽ quay lại ở phần sau và được tính nửa điểm!
+            </div>
+            <button class="btn-continue-wrong" onclick="acknowledgeWrongAndNext()">Tiếp tục →</button>
+        </div>
+    </div>
+
+    <!-- Bảng tổng kết -->
+    <div id="resultOverlay" class="result-overlay hidden">
+        <div class="result-card">
+            <h2 id="resultHeading">HOÀN THÀNH BÀI HỌC!</h2>
+            <div class="stat-box">
+                <div class="stat-line">Tổng điểm đạt được</div>
+                <div class="stat-highlight" id="finalScoreText">0 / 10</div>
+                <hr style="border:none; border-top:1px dashed #bae6fd; margin:10px 0;">
+                <div class="stat-line">Số câu hoàn thành: <b id="finalCorrectText" style="color:#16a34a;">0/0</b></div>
+                <div class="stat-line">Thời gian hoàn thành: <b id="finalTimeText" style="color:#0284c7;">0p 00s</b></div>
+                <div id="saveStatusText" style="font-size:13px; color:#666; margin-top:6px;">Đang lưu kết quả...</div>
+            </div>
+            <div class="result-actions">
+                <button class="btn-replay" onclick="restartGame()">Chơi lại</button>
+                <button class="btn-lobby" onclick="backToLessonSelect()">Chọn bài khác</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sfxemmslukpximsfpwok.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        const ALL_DUCK_SKINS = [
+            'duck.png',
+            'duck1.png',
+            'duck3.png',
+            'duck4.png',
+            'duck5.png',
+            'duck6.png',
+            'duck7.png',
+            'duck8.png',
+            'duck9.png',
+            'duck10.png',
+            'duck11.png'
+        ];
+
+        let lessonsCache = [];
+        let allWordsCache = [];
+        let activeLesson = null;
+
+        let rules = { start_score: 0, max_score: 10, plus_point: 1, minus_point: 0.5 };
+        let totalDurationSec = 300;
+        let timeLeftSec = 300;
+        let countdownTimer = null;
+        let animFrameId = null;
+
+        let sentencesList = [];
+        let playQueue = [];
+        let activeSentenceIndex = 0;
+
+        let slotsState = [];
+        let activeDucks = [];
+        let draggedDuck = null;
+        let dragOffset = { x: 0, y: 0 };
+        let pointerDownStart = { x: 0, y: 0 };
+
+        let fullCorrectCount = 0;
+        let halfCorrectCount = 0;
+        let wrongAttemptsCount = 0;
+        let isGameOver = true;
+        let isEvaluating = false;
+
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClass = (studentClassStr || '').trim().toLowerCase();
+            return stuClass !== '' && allowed.includes(stuClass);
+        }
+
+        function roundPoint(val) {
+            return Math.round(val * 100) / 100;
+        }
+
+        function formatClock(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m < 10 ? '0' + m : m}:${rem < 10 ? '0' + rem : rem}`;
+        }
+
+        function formatDurationText(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m}p ${rem < 10 ? '0' + rem : rem}s`;
+        }
+
+        function tokenizeSentence(sentenceStr) {
+            return String(sentenceStr || '')
+                .trim()
+                .split(/\s+/)
+                .map(w => w.replace(/^[.,!?;:"]+|[.,!?;:"]+$/g, ''))
+                .filter(Boolean);
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getSkinsForCount(count) {
+            const selected = document.getElementById('skinSelector').value;
+            if (selected !== 'random') {
+                return Array.from({ length: count }, () => selected);
+            }
+            const res = [];
+            while (res.length < count) {
+                res.push(...shuffleArray(ALL_DUCK_SKINS));
+            }
+            return res.slice(0, count);
+        }
+
+        function onSkinSelectChange() {
+            if (!activeDucks.length) return;
+            const skins = getSkinsForCount(activeDucks.length);
+            activeDucks.forEach((d, idx) => {
+                d.skin = skins[idx];
+                const img = d.el.querySelector('img');
+                if (img) img.src = d.skin;
+            });
+        }
+
+        async function loadLessonList() {
+            const [lessonsRes, wordsRes] = await Promise.all([
+                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
+                supabaseClient.from('vocab_words').select('*')
+            ]);
+
+            const rawLessons = (lessonsRes.data || []).filter(ls => ls.game_type === 'game4');
+            allWordsCache = wordsRes.data || [];
+
+            const byTeacher = currentUser.teacher_username
+                ? rawLessons.filter(ls => ls.teacher_username === currentUser.teacher_username)
+                : rawLessons.filter(ls => !ls.teacher_username);
+
+            lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+
+            const grid = document.getElementById('lessonGrid');
+            if (!lessonsCache.length) {
+                grid.innerHTML = '<p style="color:#fff; font-size:16px;">Giáo viên phụ trách chưa giao bài Vịt Sắp Xếp Câu nào cho lớp của bạn.</p>';
+                return;
+            }
+
+            grid.innerHTML = lessonsCache.map((ls, idx) => {
+                const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
+                const dur = ls.duration || 5;
+                return `
+                    <div class="lesson-card">
+                        <div>
+                            <h3>${ls.title}</h3>
+                            <p>
+                                • Thời gian làm bài: <b>${dur} phút</b><br>
+                                • Số câu tiếng Anh: <b>${lsWords.length} câu</b><br>
+                                • Quy tắc: Đúng <b>+${ls.plus_point}đ</b> (làm lại <b>+${roundPoint((ls.plus_point || 0) * 0.5)}đ</b>) | Sai <b>−${ls.minus_point}đ</b><br>
+                                • Thang điểm: <b>${ls.max_score} điểm</b>
+                            </p>
+                        </div>
+                        <button class="btn-start-lesson" onclick="selectLesson(${idx})">Vào chơi ngay</button>
+                    </div>`;
+            }).join('');
+        }
+
+        function selectLesson(index) {
+            const ls = lessonsCache[index];
+            if (!ls) return;
+
+            const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
+            if (!lsWords.length) {
+                alert('Bài học này chưa có câu tiếng Anh nào!');
+                return;
+            }
+
+            activeLesson = ls;
+            const durMinutes = Number(ls.duration) > 0 ? Number(ls.duration) : 5;
+            totalDurationSec = durMinutes * 60;
+
+            rules = {
+                start_score: Number(ls.start_score ?? 0),
+                max_score: Number(ls.max_score ?? 10),
+                plus_point: Number(ls.plus_point ?? 1),
+                minus_point: Number(ls.minus_point ?? 0.5)
+            };
+
+            sentencesList = lsWords.map(w => {
+                const tokens = tokenizeSentence(w.english_word);
+                return {
+                    meaning: (w.meaning || '').trim(),
+                    fullEnglish: w.english_word.trim(),
+                    words: tokens,
+                    isRetry: false,
+                    isCorrect: false,
+                    isHalfPoint: false,
+                    wrongTries: [],
+                    status: 'Chưa hoàn thành'
+                };
+            }).filter(item => item.words.length > 0);
+
+            document.getElementById('lessonScreen').classList.add('hidden');
+            startNewSession();
+        }
+
+        function backToLessonSelect() {
+            isGameOver = true;
+            if (countdownTimer) clearInterval(countdownTimer);
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            document.getElementById('wrongFeedbackModal').classList.add('hidden');
+            document.getElementById('resultOverlay').classList.add('hidden');
+            document.getElementById('lessonScreen').classList.remove('hidden');
+            loadLessonList();
+        }
+
+        function computeCurrentScore() {
+            const earned = (fullCorrectCount * rules.plus_point) + (halfCorrectCount * rules.plus_point * 0.5);
+            let raw = rules.start_score + earned - (wrongAttemptsCount * rules.minus_point);
+            if (raw < 0) raw = 0;
+            if (rules.max_score > 0 && raw > rules.max_score) raw = rules.max_score;
+            return roundPoint(raw);
+        }
+
+        function updateHudDisplay() {
+            document.getElementById('scoreDisplay').textContent = computeCurrentScore();
+            const doneCount = fullCorrectCount + halfCorrectCount;
+            document.getElementById('sentenceProgress').textContent = `${doneCount}/${sentencesList.length}`;
+        }
+
+        function showFloatingFeedback(text, isPositive) {
+            const badge = document.createElement('div');
+            badge.className = 'float-score';
+            badge.textContent = text;
+            badge.style.color = isPositive ? '#86efac' : '#fca5a5';
+            document.body.appendChild(badge);
+            setTimeout(() => badge.remove(), 900);
+        }
+
+        function startCountdown() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            timeLeftSec = totalDurationSec;
+            const timerEl = document.getElementById('timerDisplay');
+            timerEl.textContent = formatClock(timeLeftSec);
+            timerEl.style.color = '#0369a1';
+
+            countdownTimer = setInterval(() => {
+                if (isGameOver) return;
+                timeLeftSec--;
+                timerEl.textContent = formatClock(timeLeftSec);
+                if (timeLeftSec <= 15) timerEl.style.color = '#dc2626';
+                if (timeLeftSec <= 0) {
+                    clearInterval(countdownTimer);
+                    endGame('HẾT THỜI GIAN LÀM BÀI!');
+                }
+            }, 1000);
+        }
+
+        function startNewSession() {
+            isGameOver = false;
+            isEvaluating = false;
+            fullCorrectCount = 0;
+            halfCorrectCount = 0;
+            wrongAttemptsCount = 0;
+
+            sentencesList.forEach(s => {
+                s.isRetry = false;
+                s.isCorrect = false;
+                s.isHalfPoint = false;
+                s.wrongTries = [];
+                s.status = 'Chưa hoàn thành';
+            });
+
+            playQueue = sentencesList.map((_, idx) => idx);
+
+            document.getElementById('wrongFeedbackModal').classList.add('hidden');
+            document.getElementById('resultOverlay').classList.add('hidden');
+            updateHudDisplay();
+            loadNextFromQueue();
+            startCountdown();
+
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            lastFrameTime = performance.now();
+            animFrameId = requestAnimationFrame(animateDucksLoop);
+        }
+
+        function restartGame() {
+            startNewSession();
+        }
+
+        function loadNextFromQueue() {
+            if (isGameOver) return;
+            if (playQueue.length === 0) {
+                endGame('HOÀN THÀNH BÀI HỌC!');
+                return;
+            }
+            activeSentenceIndex = playQueue.shift();
+            setupSentence(activeSentenceIndex);
+        }
+
+        function setupSentence(index) {
+            isEvaluating = false;
+            updateHudDisplay();
+
+            const item = sentencesList[index];
+            document.getElementById('vietnameseClue').textContent = item.meaning || '(Sắp xếp các từ thành câu hoàn chỉnh)';
+
+            const retryBadge = document.getElementById('retryBadge');
+            if (item.isRetry) {
+                const halfPt = roundPoint(rules.plus_point * 0.5);
+                retryBadge.textContent = `Làm lại (Nửa điểm: +${halfPt}đ)`;
+                retryBadge.classList.remove('hidden');
+            } else {
+                retryBadge.classList.add('hidden');
+            }
+
+            // Tạo hàng lá bèo
+            slotsState = item.words.map((w, idx) => ({
+                index: idx,
+                expected: w,
+                duck: null
+            }));
+            renderLilyPads();
+
+            // Xóa các chú vịt cũ trong vùng chơi
+            const arena = document.getElementById('gameArena');
+            arena.querySelectorAll('.duck-actor').forEach(el => el.remove());
+            activeDucks = [];
+
+            const pond = document.getElementById('pondStage');
+            const pondW = pond.clientWidth || window.innerWidth;
+            const pondH = pond.clientHeight || (window.innerHeight * 0.58);
+            const duckW = window.innerWidth <= 768 ? 126 : 168;
+            const duckH = window.innerWidth <= 768 ? 95 : 126;
+
+            const shuffledWords = shuffleArray(item.words);
+            const assignedSkins = getSkinsForCount(shuffledWords.length);
+
+            const minTop = 8;
+            const maxTop = Math.max(minTop + 30, pondH - duckH - 12);
+            const laneCount = Math.min(shuffledWords.length, 4);
+
+            shuffledWords.forEach((wordText, i) => {
+                const el = document.createElement('div');
+                el.className = 'duck-actor';
+
+                const img = document.createElement('img');
+                img.src = assignedSkins[i];
+                img.alt = wordText;
+
+                const label = document.createElement('span');
+                label.className = 'duck-sign-word';
+                label.textContent = wordText;
+                if (wordText.length >= 10) label.style.fontSize = '10px';
+                else if (wordText.length >= 7) label.style.fontSize = '12px';
+                else label.style.fontSize = window.innerWidth <= 768 ? '12px' : '14px';
+
+                el.appendChild(img);
+                el.appendChild(label);
+                arena.appendChild(el);
+
+                const laneRatio = laneCount > 1 ? (i % laneCount) / (laneCount - 1) : 0.45;
+                const baseY = minTop + laneRatio * (maxTop - minTop);
+                const startX = ((pondW + duckW) / shuffledWords.length) * i - duckW * 0.35;
+                const speed = 64 + (i % 3) * 22 + Math.random() * 16;
+
+                const duckObj = {
+                    id: i,
+                    word: wordText,
+                    skin: assignedSkins[i],
+                    el,
+                    x: startX,
+                    baseY,
+                    y: baseY,
+                    speed,
+                    phase: Math.random() * Math.PI * 2,
+                    state: 'swimming', // 'swimming' | 'dragging' | 'seated'
+                    seatIndex: null
+                };
+
+                el.style.left = `${duckObj.x}px`;
+                el.style.top = `${duckObj.y}px`;
+
+                attachDuckPointerEvents(duckObj);
+                activeDucks.push(duckObj);
+            });
+        }
+
+        function renderLilyPads(evaluationMap = null) {
+            const dock = document.getElementById('lilypadDock');
+            dock.innerHTML = slotsState.map(slot => {
+                let extraClass = '';
+                let badgeHtml = '';
+                if (evaluationMap) {
+                    const isSlotOk = evaluationMap[slot.index];
+                    extraClass = isSlotOk ? 'pad-correct' : 'pad-wrong';
+                    badgeHtml = isSlotOk
+                        ? '<div class="pad-status-badge ok">✓</div>'
+                        : '<div class="pad-status-badge err">✗</div>';
+                }
+                const labelHtml = slot.duck ? '' : `<span class="pad-index">Từ ${slot.index + 1}</span>`;
+                return `
+                    <div class="lily-pad ${extraClass}" data-slot="${slot.index}">
+                        ${labelHtml}
+                        ${badgeHtml}
+                    </div>`;
+            }).join('');
+
+            // Căn lại vịt đang ngồi nếu layout vừa render lại
+            requestAnimationFrame(repositionAllSeatedDucks);
+        }
+
+        function positionDuckOnPad(duckObj, slotIdx, triggerSplash = false) {
+            const padEl = document.querySelector(`.lily-pad[data-slot="${slotIdx}"]`);
+            const arenaEl = document.getElementById('gameArena');
+            if (!padEl || !arenaEl) return;
+
+            const padRect = padEl.getBoundingClientRect();
+            const arenaRect = arenaEl.getBoundingClientRect();
+            const duckW = duckObj.el.offsetWidth || (window.innerWidth <= 768 ? 126 : 168);
+            const duckH = duckObj.el.offsetHeight || (window.innerWidth <= 768 ? 95 : 126);
+
+            const targetX = (padRect.left - arenaRect.left) + (padRect.width - duckW) / 2;
+            const targetY = (padRect.top - arenaRect.top) + (padRect.height * 0.56) - duckH;
+
+            duckObj.x = targetX;
+            duckObj.y = targetY;
+            duckObj.state = 'seated';
+            duckObj.seatIndex = slotIdx;
+
+            duckObj.el.classList.remove('dragging');
+            duckObj.el.classList.add('seated');
+            duckObj.el.style.left = `${targetX}px`;
+            duckObj.el.style.top = `${targetY}px`;
+
+            if (triggerSplash) {
+                padEl.classList.remove('pad-splash');
+                void padEl.offsetWidth;
+                padEl.classList.add('pad-splash');
+            }
+        }
+
+        function repositionAllSeatedDucks() {
+            for (const slot of slotsState) {
+                if (slot.duck && slot.duck.state === 'seated') {
+                    positionDuckOnPad(slot.duck, slot.index, false);
+                }
+            }
+        }
+
+        window.addEventListener('resize', repositionAllSeatedDucks);
+
+        function returnDuckToPond(duckObj, dropX = null, dropY = null) {
+            if (duckObj.seatIndex !== null && slotsState[duckObj.seatIndex]) {
+                if (slotsState[duckObj.seatIndex].duck === duckObj) {
+                    slotsState[duckObj.seatIndex].duck = null;
+                }
+            }
+            duckObj.seatIndex = null;
+            duckObj.state = 'swimming';
+            duckObj.el.classList.remove('dragging', 'seated', 'celebrate');
+
+            const pond = document.getElementById('pondStage');
+            const pondW = pond.clientWidth || window.innerWidth;
+            const pondH = pond.clientHeight || (window.innerHeight * 0.55);
+            const duckW = duckObj.el.offsetWidth || 150;
+            const duckH = duckObj.el.offsetHeight || 110;
+
+            const safeX = dropX !== null
+                ? Math.max(-duckW * 0.2, Math.min(pondW - duckW * 0.8, dropX))
+                : duckObj.x;
+            const safeY = dropY !== null
+                ? Math.max(8, Math.min(Math.max(24, pondH - duckH - 12), dropY))
+                : Math.min(duckObj.baseY, Math.max(24, pondH - duckH - 12));
+
+            duckObj.x = safeX;
+            duckObj.baseY = safeY;
+            duckObj.y = safeY;
+            duckObj.el.style.left = `${duckObj.x}px`;
+            duckObj.el.style.top = `${duckObj.y}px`;
+        }
+
+        function attachDuckPointerEvents(duckObj) {
+            duckObj.el.addEventListener('pointerdown', (e) => {
+                if (isGameOver || isEvaluating) return;
+                e.preventDefault();
+
+                const prevSeat = duckObj.seatIndex;
+                duckObj.prevSeatIndex = prevSeat;
+
+                // Nếu vịt đang ngồi trên lá bèo và người chơi nhấc lên -> giải phóng tạm lá bèo đó
+                if (prevSeat !== null && slotsState[prevSeat] && slotsState[prevSeat].duck === duckObj) {
+                    slotsState[prevSeat].duck = null;
+                    duckObj.seatIndex = null;
+                    renderLilyPads();
+                }
+
+                duckObj.state = 'dragging';
+                draggedDuck = duckObj;
+                duckObj.el.classList.remove('seated', 'celebrate');
+                duckObj.el.classList.add('dragging');
+                duckObj.el.setPointerCapture(e.pointerId);
+
+                const rect = duckObj.el.getBoundingClientRect();
+                dragOffset.x = e.clientX - rect.left;
+                dragOffset.y = e.clientY - rect.top;
+                pointerDownStart.x = e.clientX;
+                pointerDownStart.y = e.clientY;
+            });
+
+            duckObj.el.addEventListener('pointermove', (e) => {
+                if (duckObj.state !== 'dragging') return;
+                const arenaRect = document.getElementById('gameArena').getBoundingClientRect();
+                duckObj.x = e.clientX - arenaRect.left - dragOffset.x;
+                duckObj.y = e.clientY - arenaRect.top - dragOffset.y;
+                duckObj.el.style.left = `${duckObj.x}px`;
+                duckObj.el.style.top = `${duckObj.y}px`;
+
+                highlightHoveredPad(e.clientX, e.clientY);
+            });
+
+            const finishDrag = (e) => {
+                if (duckObj.state !== 'dragging') return;
+                duckObj.el.classList.remove('dragging');
+                draggedDuck = null;
+                clearPadHighlights();
+
+                const moveDist = Math.hypot(e.clientX - pointerDownStart.x, e.clientY - pointerDownStart.y);
+                const targetPadEl = findPadAtPoint(e.clientX, e.clientY);
+
+                // Nếu vịt vốn đang ngồi trên lá bèo mà chỉ bấm nhẹ (không kéo sang lá khác) -> thả vịt xuống nước lại
+                if (duckObj.prevSeatIndex !== null && moveDist < 8) {
+                    returnDuckToPond(duckObj);
+                    renderLilyPads();
+                    return;
+                }
+
+                if (targetPadEl) {
+                    const slotIdx = parseInt(targetPadEl.dataset.slot, 10);
+                    placeDuckOnSlot(duckObj, slotIdx);
+                } else {
+                    // Thả ra ngoài lá bèo -> vịt xuống nước bơi tiếp
+                    returnDuckToPond(duckObj, duckObj.x, duckObj.y);
+                    renderLilyPads();
+                }
+            };
+
+            duckObj.el.addEventListener('pointerup', finishDrag);
+            duckObj.el.addEventListener('pointercancel', finishDrag);
+        }
+
+        function findPadAtPoint(clientX, clientY) {
+            const pads = document.querySelectorAll('.lily-pad');
+            for (const pad of pads) {
+                const r = pad.getBoundingClientRect();
+                const marginX = 12;
+                const marginTop = 28; // Cho phép thả trúng vùng thân vịt phía trên lá bèo
+                const marginBottom = 14;
+                if (
+                    clientX >= r.left - marginX &&
+                    clientX <= r.right + marginX &&
+                    clientY >= r.top - marginTop &&
+                    clientY <= r.bottom + marginBottom
+                ) {
+                    return pad;
+                }
+            }
+            return null;
+        }
+
+        function highlightHoveredPad(clientX, clientY) {
+            document.querySelectorAll('.lily-pad').forEach(p => p.classList.remove('drag-over'));
+            const hovered = findPadAtPoint(clientX, clientY);
+            if (hovered) {
+                hovered.classList.add('drag-over');
+            }
+        }
+
+        function clearPadHighlights() {
+            document.querySelectorAll('.lily-pad').forEach(p => p.classList.remove('drag-over'));
+        }
+
+        function placeDuckOnSlot(duckObj, slotIdx) {
+            const targetSlot = slotsState[slotIdx];
+            if (!targetSlot) return;
+
+            const existingDuck = targetSlot.duck;
+            if (existingDuck && existingDuck !== duckObj) {
+                if (duckObj.prevSeatIndex !== null && slotsState[duckObj.prevSeatIndex]) {
+                    // Đổi chỗ 2 chú vịt trên 2 lá bèo
+                    slotsState[duckObj.prevSeatIndex].duck = existingDuck;
+                    existingDuck.seatIndex = duckObj.prevSeatIndex;
+                } else {
+                    // Đưa chú vịt cũ trên lá bèo xuống nước lại
+                    returnDuckToPond(existingDuck);
+                }
+            }
+
+            targetSlot.duck = duckObj;
+            duckObj.seatIndex = slotIdx;
+            duckObj.state = 'seated';
+            renderLilyPads();
+            positionDuckOnPad(duckObj, slotIdx, true);
+
+            // Kiểm tra xem đã xếp đủ vịt lên tất cả lá bèo chưa
+            if (slotsState.every(s => s.duck !== null)) {
+                isEvaluating = true;
+                setTimeout(evaluateFullSentence, 260);
+            }
+        }
+
+        function evaluateFullSentence() {
+            if (isGameOver) return;
+            const currentSentence = sentencesList[activeSentenceIndex];
+            const evaluationMap = slotsState.map(slot =>
+                slot.duck && slot.duck.word.toLowerCase() === slot.expected.toLowerCase()
+            );
+            const isAllCorrect = evaluationMap.every(Boolean);
+
+            renderLilyPads(evaluationMap);
+
+            if (isAllCorrect) {
+                // Đúng toàn bộ câu!
+                activeDucks.forEach(d => {
+                    if (d.state === 'seated') d.el.classList.add('celebrate');
+                });
+
+                let gained = 0;
+                if (currentSentence.isRetry) {
+                    halfCorrectCount++;
+                    currentSentence.isCorrect = true;
+                    currentSentence.isHalfPoint = true;
+                    currentSentence.status = 'Hoàn thành (nửa điểm)';
+                    gained = roundPoint(rules.plus_point * 0.5);
+                    showFloatingFeedback(`+${gained}đ (Nửa điểm)`, true);
+                } else {
+                    fullCorrectCount++;
+                    currentSentence.isCorrect = true;
+                    currentSentence.isHalfPoint = false;
+                    currentSentence.status = 'Hoàn thành';
+                    gained = roundPoint(rules.plus_point);
+                    showFloatingFeedback(`+${gained}đ`, true);
+                }
+
+                updateHudDisplay();
+                setTimeout(() => {
+                    if (!isGameOver) loadNextFromQueue();
+                }, 1100);
+            } else {
+                // Sai ít nhất 1 vị trí -> trừ điểm, đẩy câu vào cuối hàng đợi để quay lại tính nửa điểm, hiện bảng đáp án đúng
+                wrongAttemptsCount++;
+                const studentWords = slotsState.map(s => (s.duck ? s.duck.word : '___'));
+                currentSentence.wrongTries.push(studentWords.join(' '));
+                currentSentence.isRetry = true;
+                playQueue.push(activeSentenceIndex);
+
+                updateHudDisplay();
+                if (rules.minus_point > 0) {
+                    showFloatingFeedback(`−${rules.minus_point}đ`, false);
+                }
+
+                setTimeout(() => {
+                    if (!isGameOver) {
+                        showWrongAnswerModal(currentSentence, studentWords, evaluationMap);
+                    }
+                }, 650);
+            }
+        }
+
+        function showWrongAnswerModal(sentenceObj, studentWords, evaluationMap) {
+            document.getElementById('wrongMeaningText').innerHTML = `Nghĩa tiếng Việt: <b>${sentenceObj.meaning || '—'}</b>`;
+
+            const pillsHtml = studentWords.map((w, idx) => {
+                const ok = evaluationMap[idx];
+                return `<span class="word-pill ${ok ? 'ok' : 'bad'}">${w}</span>`;
+            }).join('');
+            document.getElementById('wrongAttemptPills').innerHTML = pillsHtml;
+
+            document.getElementById('correctSentenceText').textContent = sentenceObj.fullEnglish;
+
+            const halfPt = roundPoint(rules.plus_point * 0.5);
+            document.getElementById('halfPointNoteText').textContent =
+                `Câu này sẽ quay lại ở phần sau và được tính nửa điểm (+${halfPt}đ)!`;
+
+            document.getElementById('wrongFeedbackModal').classList.remove('hidden');
+        }
+
+        function acknowledgeWrongAndNext() {
+            document.getElementById('wrongFeedbackModal').classList.add('hidden');
+            if (!isGameOver) {
+                loadNextFromQueue();
+            }
+        }
+
+        let lastFrameTime = performance.now();
+        function animateDucksLoop(now) {
+            if (isGameOver) return;
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            const pond = document.getElementById('pondStage');
+            const pondW = pond.clientWidth || window.innerWidth;
+
+            for (const d of activeDucks) {
+                if (d.state !== 'swimming') continue;
+                const duckW = d.el.offsetWidth || 160;
+                d.x += d.speed * dt;
+                if (d.x > pondW + 10) {
+                    d.x = -duckW - 10;
+                }
+                d.phase += dt * 3.2;
+                d.y = d.baseY + Math.sin(d.phase) * 6;
+                d.el.style.left = `${d.x}px`;
+                d.el.style.top = `${d.y}px`;
+            }
+
+            animFrameId = requestAnimationFrame(animateDucksLoop);
+        }
+
+        async function endGame(headingTitle) {
+            if (isGameOver) return;
+            isGameOver = true;
+            if (countdownTimer) clearInterval(countdownTimer);
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            document.getElementById('wrongFeedbackModal').classList.add('hidden');
+
+            const timeSpentSec = Math.max(1, totalDurationSec - Math.max(0, timeLeftSec));
+            const finalScore = computeCurrentScore();
+            const totalDone = fullCorrectCount + halfCorrectCount;
+            const maxText = rules.max_score > 0 ? ` / ${rules.max_score}` : '';
+            const scoreDisplayStr = `${finalScore}${maxText}`;
+
+            const detailLogs = sentencesList.map(s => ({
+                meaning: s.meaning || s.fullEnglish,
+                correct: s.fullEnglish,
+                wrongTries: s.wrongTries,
+                isCorrect: s.isCorrect,
+                isHalfPoint: s.isHalfPoint,
+                status: s.status
+            }));
+
+            document.getElementById('resultHeading').textContent = headingTitle || 'HOÀN THÀNH BÀI HỌC!';
+            document.getElementById('finalScoreText').textContent = `${scoreDisplayStr} điểm`;
+            document.getElementById('finalCorrectText').textContent = `${totalDone} / ${sentencesList.length} câu`;
+            document.getElementById('finalTimeText').textContent = formatDurationText(timeSpentSec);
+
+            const statusEl = document.getElementById('saveStatusText');
+            statusEl.textContent = 'Đang lưu kết quả lên hệ thống...';
+            statusEl.style.color = '#666';
+            document.getElementById('resultOverlay').classList.remove('hidden');
+
+            const { error } = await supabaseClient.from('game_submissions').insert([{
+                username: currentUser.username,
+                student_name: currentUser.full_name,
+                teacher_username: currentUser.teacher_username || activeLesson.teacher_username || '',
+                game_name: 'Vịt Sắp Xếp Câu (Sentence Duck)',
+                lesson_title: activeLesson.title,
+                correct_count: totalDone,
+                total_questions: sentencesList.length,
+                score: scoreDisplayStr,
+                time_spent: timeSpentSec,
+                details: JSON.stringify(detailLogs)
+            }]);
+
+            if (error) {
+                statusEl.textContent = 'Lỗi lưu lịch sử: ' + error.message;
+                statusEl.style.color = '#dc2626';
+            } else {
+                statusEl.textContent = 'Đã lưu lịch sử làm bài thành công!';
+                statusEl.style.color = '#16a34a';
+            }
+        }
+
+        loadLessonList();
+    </script>
+</body>
+</html>

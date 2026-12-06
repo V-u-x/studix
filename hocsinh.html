@@ -7,6 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
+        
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
         body { background-color: #f0f2f5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
         .header { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; padding: 10px 14px; border-bottom: 1px solid #ddd; }
@@ -46,11 +47,17 @@
             .sidebar { flex: none; height: 46%; padding: 8px 10px; }
             #studentTag { display: none; }
         }
+
+        .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
     </style>
 </head>
 <body oncontextmenu="return false;">
     <header class="header">
-        <h2 id="examTitle">Đang tải đề...</h2>
+       <div class="brand-left">
+            <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+            <h2 id="examTitle">Đang tải đề...</h2>
+        </div>
         <div class="actions">
             <span id="studentTag" style="font-weight: 500; color: #333; font-size: 14px;"></span>
             <span class="timer" id="timer">--:--</span>

@@ -3,104 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sảnh Trò Chơi Từ Vựng</title>
+    <title>Sảnh Trò Chơi Học Tập - Studix</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
-        body {
-            min-height: 100dvh;
-            background: linear-gradient(135deg, #0077b6 0%, #00b4d8 55%, #90e0ef 100%);
-            padding: 18px 14px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
+        body { background: #f0f2f5; padding: 14px; }
         .topbar {
-            width: 100%;
-            max-width: 1020px;
-            background: rgba(255, 255, 255, 0.96);
-            padding: 14px 20px;
-            border-radius: 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 24px;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
-        }
-        .topbar h2 { font-size: 18px; color: #023e8a; }
-        .btn-back {
-            padding: 8px 16px;
-            border: 2px solid #0077b6;
             background: #fff;
-            color: #0077b6;
-            border-radius: 20px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
+        .topbar h2 { font-size: 18px; color: #1c1e21; }
+        .btn-back {
+            padding: 8px 14px;
+            border: 1px solid #1877f2;
+            background: #e7f3ff;
+            color: #1877f2;
+            border-radius: 6px;
             font-weight: bold;
             cursor: pointer;
         }
-        .btn-back:hover { background: #0077b6; color: #fff; }
-
         .page-title {
-            color: #fff;
-            font-size: 26px;
-            font-weight: 900;
             text-align: center;
-            margin-bottom: 22px;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+            font-size: 22px;
+            font-weight: 800;
+            color: #1c1e21;
+            margin-bottom: 18px;
         }
-
         .game-grid {
-            width: 100%;
-            max-width: 1020px;
+            max-width: 1040px;
+            margin: 0 auto;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 18px;
         }
         .game-card {
             background: #fff;
-            border-radius: 18px;
-            padding: 24px 20px;
-            text-align: center;
-            cursor: pointer;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-top: 5px solid #1877f2;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            border: 3px solid transparent;
+            cursor: pointer;
+            transition: transform 0.16s, box-shadow 0.16s;
         }
-        .game-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
-        }
-        .game-card.g1 { border-color: #0096c7; }
-        .game-card.g2 { border-color: #d97706; }
-        .game-card.g3 { border-color: #2d6a4f; }
-
-        .game-icon { font-size: 54px; margin-bottom: 12px; }
-        .game-card h3 { font-size: 20px; color: #1c1e21; margin-bottom: 8px; }
+        .game-card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+        .game-card.g2 { border-top-color: #f59e0b; }
+        .game-card.g3 { border-top-color: #16a34a; }
+        .game-card.g4 { border-top-color: #0284c7; }
+        .game-icon { font-size: 38px; margin-bottom: 10px; }
+        .game-card h3 { font-size: 18px; color: #1c1e21; margin-bottom: 8px; }
         .game-card p { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 16px; }
         .badge-count {
             display: inline-block;
-            padding: 6px 14px;
+            padding: 4px 10px;
             border-radius: 20px;
+            background: #e7f3ff;
+            color: #1877f2;
             font-size: 13px;
             font-weight: bold;
-            background: #e7f3ff;
-            color: #0077b6;
         }
-        .g2 .badge-count { background: #fff3cd; color: #856404; }
-        .g3 .badge-count { background: #d4edda; color: #155724; }
+        .g2 .badge-count { background: #fef3c7; color: #b45309; }
+        .g3 .badge-count { background: #dcfce7; color: #15803d; }
+        .g4 .badge-count { background: #e0f2fe; color: #0369a1; }
     </style>
 </head>
 <body>
     <div class="topbar">
-        <h2>HỌC SINH: <span id="studentInfo" style="color:#0077b6;"></span></h2>
+        <div class="brand-left">
+            <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+            <h2>HỌC SINH: <span id="studentInfo" style="color:#0077b6;"></span></h2>
+        </div>
         <button class="btn-back" onclick="window.location.href='portal.html'">← Chọn khu vực học tập</button>
     </div>
 
-    <div class="page-title">CHỌN TRÒ CHƠI HỌC TỪ VỰNG</div>
+    <div class="page-title">CHỌN TRÒ CHƠI HỌC TẬP</div>
 
     <div class="game-grid">
         <div class="game-card g1" onclick="window.location.href='game1.html'">
@@ -116,7 +104,7 @@
             <div>
                 <div class="game-icon">🍯</div>
                 <h3>Game 2: Tìm Từ Ẩn</h3>
-                <p>Dịch nghĩa tiếng Việt sang tiếng Anh và khoanh nối các chữ cái ẩn trong bảng mật ong.</p>
+                <p>Tìm và nối các chữ cái ẩn trong bảng ô chữ theo nghĩa tiếng Việt gợi ý.</p>
             </div>
             <div><span class="badge-count" id="game2Count">Đang tải...</span></div>
         </div>
@@ -125,9 +113,18 @@
             <div>
                 <div class="game-icon">🐍</div>
                 <h3>Game 3: Rắn Săn Chữ</h3>
-                <p>Điều khiển rắn nhặt các chữ cái còn thiếu theo đúng thứ tự để hoàn thiện từ vựng tiếng Anh.</p>
+                <p>Điều khiển chú rắn nhặt đúng thứ tự các chữ cái còn thiếu để hoàn thành từ vựng.</p>
             </div>
             <div><span class="badge-count" id="game3Count">Đang tải...</span></div>
+        </div>
+
+        <div class="game-card g4" onclick="window.location.href='game4.html'">
+            <div>
+                <div class="game-icon">🦆</div>
+                <h3>Game 4: Vịt Sắp Xếp Câu</h3>
+                <p>Kéo những chú vịt chở từ tiếng Anh thả vào lá bèo theo đúng thứ tự câu tiếng Việt.</p>
+            </div>
+            <div><span class="badge-count" id="game4Count">Đang tải...</span></div>
         </div>
     </div>
 
@@ -140,7 +137,7 @@
         if (!currentUser) {
             window.location.href = 'index.html';
         } else {
-            const clsText = currentUser.class_name ? ` - Lớp ${currentUser.class_name}` : '';
+            const clsText = currentUser.class_name ? ` (Lớp ${currentUser.class_name})` : '';
             document.getElementById('studentInfo').textContent = `${currentUser.full_name}${clsText}`;
         }
 
@@ -152,26 +149,26 @@
             return stuClass !== '' && allowed.includes(stuClass);
         }
 
-        async function loadLessonCounts() {
-            const { data } = await supabaseClient.from('vocab_lessons').select('id, teacher_username, class_name, game_type');
-            const allLessons = data || [];
-
+        async function countAssignedLessons() {
+            const { data } = await supabaseClient.from('vocab_lessons').select('*');
+            const raw = data || [];
             const byTeacher = currentUser.teacher_username
-                ? allLessons.filter(ls => ls.teacher_username === currentUser.teacher_username)
-                : allLessons.filter(ls => !ls.teacher_username);
+                ? raw.filter(ls => ls.teacher_username === currentUser.teacher_username)
+                : raw.filter(ls => !ls.teacher_username);
+            const assigned = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
 
-            const myLessons = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+            const g1 = assigned.filter(ls => !ls.game_type || ls.game_type === 'game1').length;
+            const g2 = assigned.filter(ls => ls.game_type === 'game2').length;
+            const g3 = assigned.filter(ls => ls.game_type === 'game3').length;
+            const g4 = assigned.filter(ls => ls.game_type === 'game4').length;
 
-            const g1Count = myLessons.filter(ls => !ls.game_type || ls.game_type === 'game1').length;
-            const g2Count = myLessons.filter(ls => ls.game_type === 'game2').length;
-            const g3Count = myLessons.filter(ls => ls.game_type === 'game3').length;
-
-            document.getElementById('game1Count').textContent = `${g1Count} bài học sẵn sàng`;
-            document.getElementById('game2Count').textContent = `${g2Count} bài học sẵn sàng`;
-            document.getElementById('game3Count').textContent = `${g3Count} bài học sẵn sàng`;
+            document.getElementById('game1Count').textContent = `${g1} bài học`;
+            document.getElementById('game2Count').textContent = `${g2} bài học`;
+            document.getElementById('game3Count').textContent = `${g3} bài học`;
+            document.getElementById('game4Count').textContent = `${g4} bài học`;
         }
 
-        loadLessonCounts();
+        countAssignedLessons();
     </script>
 </body>
 </html>

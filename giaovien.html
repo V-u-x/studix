@@ -9,6 +9,8 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
         body { background: #f0f2f5; padding: 14px; }
         .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fff; padding: 14px 18px; border-radius: 8px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
         .header h2 { font-size: 18px; color: #1c1e21; }
 
         .tab-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -51,6 +53,7 @@
         .badge { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #e7f3ff; color: #1877f2; margin-top: 4px; }
         .badge-ws { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #fff3cd; color: #856404; font-weight: bold; margin-top: 4px; }
         .badge-snake { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #d4edda; color: #155724; font-weight: bold; margin-top: 4px; }
+        .badge-duck { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #e0f2fe; color: #0369a1; font-weight: bold; margin-top: 4px; }
         .badge-rule { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #f1f3f5; color: #495057; margin-top: 4px; }
         .badge-class { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #d4edda; color: #155724; font-weight: bold; margin-top: 4px; margin-left: 4px; }
         .badge-target { background: #e7f3ff; color: #1877f2; padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: bold; }
@@ -83,7 +86,10 @@
 </head>
 <body>
     <div class="header">
-        <h2>GIÁO VIÊN: <span id="teacherHeaderName" style="color:#1877f2;"></span></h2>
+        <div class="brand-left">
+            <img src="logo.png" alt="Studix" class="brand-logo">
+            <h2>GIÁO VIÊN: <span id="teacherHeaderName" style="color:#1877f2;"></span></h2>
+        </div>
         <button onclick="logout()" style="padding: 8px 14px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer;">Đăng xuất</button>
     </div>
 
@@ -224,6 +230,7 @@
                     <option value="game1">Game 1: Bong Bóng Từ Vựng</option>
                     <option value="game2">Game 2: Tìm Từ Ẩn (Word Search)</option>
                     <option value="game3">Game 3: Rắn Săn Chữ (Word Snake)</option>
+                    <option value="game4">Game 4: Vịt Sắp Xếp Câu (Sentence Duck)</option>
                 </select>
 
                 <div class="row-2">
@@ -296,12 +303,19 @@
                     <textarea id="snakeWordsInput" placeholder="Xin chào - Hello&#10;Tạm biệt - Goodbye&#10;Cảm ơn - Thank you"></textarea>
                 </div>
 
+                <!-- Khu vực nhập riêng cho Game 4 (Vịt Sắp Xếp Câu) -->
+                <div id="game4Fields" class="hidden">
+                    <label>Danh sách câu cần sắp xếp (Mỗi dòng: <b>Nghĩa tiếng Việt - Câu tiếng Anh</b>):</label>
+                    <p style="font-size:12px; color:#555; margin-bottom:4px;">Hệ thống tự tách câu tiếng Anh thành từng từ trên lưng các chú vịt bơi qua màn hình để học sinh kéo thả vào lá bèo.</p>
+                    <textarea id="duckSentencesInput" placeholder="Tôi là giáo viên - I am a teacher&#10;Cô ấy thích đọc sách - She likes reading books"></textarea>
+                </div>
+
                 <button class="btn btn-green" id="createLessonBtn" onclick="createLesson()">Tạo bài học trò chơi</button>
             </div>
 
             <div class="card">
                 <h3>Bài học trò chơi của bạn (<span id="lessonCount">0</span>)</h3>
-                <p style="font-size:12px; color:#666; margin-bottom:8px;">Bấm <b>Sửa tính điểm</b> để đổi thang điểm, điểm cộng/trừ, thời gian hoặc bấm <b>Sửa từ</b> để cập nhật từ vựng.</p>
+                <p style="font-size:12px; color:#666; margin-bottom:8px;">Bấm <b>Sửa tính điểm</b> để đổi thang điểm, điểm cộng/trừ, thời gian hoặc bấm <b>Sửa từ / câu</b> để cập nhật nội dung.</p>
                 <div class="scroll-box" id="lessonList">Đang tải danh sách bài...</div>
             </div>
         </div>
@@ -497,7 +511,7 @@
         </div>
     </div>
 
-    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2 & 3) -->
+    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2, 3 & 4) -->
     <div id="editLessonRuleModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditLessonRuleModal()">
         <div class="modal-box" style="max-width: 580px;">
             <div class="modal-header">
@@ -583,7 +597,7 @@
         </div>
     </div>
 
-    <!-- Modal 2: Sửa từ vựng trong bài học trò chơi (Cả Game 1, 2 & 3) -->
+    <!-- Modal 2: Sửa từ vựng / câu trong bài học trò chơi (Cả Game 1, 2, 3 & 4) -->
     <div id="lessonModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLessonModal()">
         <div class="modal-box">
             <div class="modal-header">
@@ -605,11 +619,11 @@
                     </div>
                 </div>
 
-                <!-- Khu vực thêm từ cho Game 2 & Game 3 -->
+                <!-- Khu vực thêm từ / câu cho Game 2, Game 3 & Game 4 -->
                 <div id="modalGame2AddArea" class="hidden" style="margin-bottom:12px;">
-                    <label id="modalGame2SizeLabel">Thêm từ mới (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):</label>
+                    <label id="modalGame2SizeLabel">Thêm nội dung mới (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):</label>
                     <textarea id="modalAddWsWords" style="height:65px;" placeholder="Con gấu - Bear&#10;Con hươu - Deer"></textarea>
-                    <button class="btn btn-orange" style="padding:8px;" onclick="appendWordsToLesson('ws')">+ Thêm từ vào bài</button>
+                    <button class="btn btn-orange" style="padding:8px;" onclick="appendWordsToLesson('ws')">+ Thêm vào bài</button>
                 </div>
 
                 <div class="table-wrap">
@@ -618,7 +632,7 @@
                             <tr>
                                 <th>Loại</th>
                                 <th>Nghĩa tiếng Việt</th>
-                                <th>Từ tiếng Anh</th>
+                                <th>Từ / Câu tiếng Anh</th>
                                 <th>Xóa</th>
                             </tr>
                         </thead>
@@ -641,7 +655,7 @@
             </div>
             <div class="modal-toolbar">
                 <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
-                    <input type="checkbox" id="gameOnlyWrongCheck" onchange="renderGameDetailBody()"> Chỉ hiển thị các từ làm sai / chưa xong
+                    <input type="checkbox" id="gameOnlyWrongCheck" onchange="renderGameDetailBody()"> Chỉ hiển thị các từ/câu làm sai / chưa xong
                 </label>
                 <span id="gameDetailStats" style="font-size:13px; font-weight:bold; color:#d9534f;"></span>
             </div>
@@ -1250,12 +1264,13 @@
             loadAllTeacherData();
         }
 
-        // --- FORM TRÒ CHƠI (GAME 1, GAME 2 & GAME 3) ---
+        // --- FORM TRÒ CHƠI (GAME 1, GAME 2, GAME 3 & GAME 4) ---
         function toggleLessonGameForm() {
             const gType = document.getElementById('lessonGameType').value;
             document.getElementById('game1Fields').classList.toggle('hidden', gType !== 'game1');
             document.getElementById('game2Fields').classList.toggle('hidden', gType !== 'game2');
             document.getElementById('game3Fields').classList.toggle('hidden', gType !== 'game3');
+            document.getElementById('game4Fields').classList.toggle('hidden', gType !== 'game4');
         }
 
         function parseTargetLines(rawText) {
@@ -1390,6 +1405,13 @@
                     }
                 }
                 allWordRows = snakeRows;
+            } else if (game_type === 'game4') {
+                const duckRows = parseTargetLines(document.getElementById('duckSentencesInput').value);
+                if (!duckRows.length) {
+                    alert('Vui lòng nhập ít nhất 1 câu theo mẫu: Nghĩa tiếng Việt - Câu tiếng Anh');
+                    return;
+                }
+                allWordRows = duckRows;
             }
 
             const btn = document.getElementById('createLessonBtn');
@@ -1423,7 +1445,7 @@
             const payload = allWordRows.map(item => ({ ...item, lesson_id: lessonData.id }));
             const { error: wordErr } = await supabaseClient.from('vocab_words').insert(payload);
             if (wordErr) {
-                alert('Đã tạo bài nhưng lỗi lưu từ: ' + wordErr.message);
+                alert('Đã tạo bài nhưng lỗi lưu nội dung: ' + wordErr.message);
             } else {
                 alert(`Đã tạo "${title}" thành công!`);
                 document.getElementById('lessonTitle').value = '';
@@ -1431,6 +1453,7 @@
                 document.getElementById('newDistractors').value = '';
                 document.getElementById('wsWordsInput').value = '';
                 document.getElementById('snakeWordsInput').value = '';
+                document.getElementById('duckSentencesInput').value = '';
                 loadAllTeacherData();
             }
 
@@ -1592,7 +1615,7 @@
         }
 
         async function deleteLesson(id) {
-            if (!confirm('Xóa bài học này và toàn bộ từ vựng bên trong?')) return;
+            if (!confirm('Xóa bài học này và toàn bộ nội dung bên trong?')) return;
             await supabaseClient.from('vocab_words').delete().eq('lesson_id', id);
             await supabaseClient.from('vocab_lessons').delete().eq('id', id);
             loadAllTeacherData();
@@ -1843,11 +1866,15 @@
                     const lsWords = allLessonWordsCache.filter(w => w.lesson_id === ls.id);
                     const safeClass = (ls.class_name || '').replace(/"/g, '&quot;');
                     let infoBadge = '';
+                    let editBtnText = 'Sửa từ';
                     if (ls.game_type === 'game2') {
                         const sz = ls.grid_size || 10;
                         infoBadge = `<span class="badge-ws">Game 2: Tìm Từ Ẩn (${sz}×${sz}) | ${ls.duration || 5} phút | ${lsWords.length} từ</span>`;
                     } else if (ls.game_type === 'game3') {
                         infoBadge = `<span class="badge-snake">Game 3: Rắn Săn Chữ | ${ls.duration || 5} phút | ${lsWords.length} từ</span>`;
+                    } else if (ls.game_type === 'game4') {
+                        infoBadge = `<span class="badge-duck">Game 4: Vịt Sắp Xếp Câu | ${ls.duration || 5} phút | ${lsWords.length} câu</span>`;
+                        editBtnText = 'Sửa câu';
                     } else {
                         const tCount = lsWords.filter(w => w.meaning && w.meaning.trim() !== '').length;
                         const dCount = lsWords.length - tCount;
@@ -1864,7 +1891,7 @@
                             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                 <input type="text" class="inline-class-input" data-id="${ls.id}" value="${safeClass}" placeholder="Tất cả lớp" title="Nhập tên lớp được giao" onchange="updateLessonClass(this)">
                                 <button class="btn-sm btn-score" onclick="openEditLessonRuleModal(${idx})">Sửa tính điểm</button>
-                                <button class="btn-sm btn-edit" onclick="openLessonModal(${idx})">Sửa từ</button>
+                                <button class="btn-sm btn-edit" onclick="openLessonModal(${idx})">${editBtnText}</button>
                                 <button class="btn-sm btn-del" onclick="deleteLesson(${ls.id})">Xóa</button>
                             </div>
                         </div>`;
@@ -1953,7 +1980,7 @@
                         <td><b>${sub.student_name}</b><br><span style="font-size:12px; color:#666;">${sub.username}</span></td>
                         <td><span class="badge-class" style="margin:0;">${cls}</span></td>
                         <td><b>${sub.lesson_title}</b><br><span style="font-size:12px; color:#666;">${sub.game_name || 'Bong Bóng Từ Vựng'}</span></td>
-                        <td>${sub.correct_count}/${sub.total_questions} từ</td>
+                        <td>${sub.correct_count}/${sub.total_questions}</td>
                         <td style="color:#d9534f; font-weight:bold;">${sub.score}</td>
                         <td>${formatSeconds(sub.time_spent)}</td>
                         <td>${new Date(sub.created_at).toLocaleString('vi-VN')}</td>
@@ -2087,7 +2114,7 @@
             loadAllTeacherData();
         }
 
-        // --- MODAL SỬA TỪ (CẢ GAME 1, GAME 2 VÀ GAME 3) ---
+        // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1, GAME 2, GAME 3 VÀ GAME 4) ---
         let modalWordsCache = [];
 
         async function openLessonModal(index) {
@@ -2095,13 +2122,19 @@
             if (!ls) return;
             activeLessonObj = ls;
             const isGame1 = !ls.game_type || ls.game_type === 'game1';
-            document.getElementById('modalLessonTitle').textContent = `Từ vựng trong: ${ls.title}`;
+            document.getElementById('modalLessonTitle').textContent = `Nội dung trong: ${ls.title}`;
             document.getElementById('modalGame1AddArea').classList.toggle('hidden', !isGame1);
             document.getElementById('modalGame2AddArea').classList.toggle('hidden', isGame1);
+            const wsInputEl = document.getElementById('modalAddWsWords');
             if (ls.game_type === 'game2') {
                 document.getElementById('modalGame2SizeLabel').innerHTML = `Thêm từ mới vào bảng Word Search ${ls.grid_size || 10}×${ls.grid_size || 10} (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):`;
+                wsInputEl.placeholder = 'Con gấu - Bear\nCon hươu - Deer';
             } else if (ls.game_type === 'game3') {
                 document.getElementById('modalGame2SizeLabel').innerHTML = `Thêm từ mới vào bài Rắn Săn Chữ (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):`;
+                wsInputEl.placeholder = 'Con gấu - Bear\nCon hươu - Deer';
+            } else if (ls.game_type === 'game4') {
+                document.getElementById('modalGame2SizeLabel').innerHTML = `Thêm câu mới vào bài Vịt Sắp Xếp Câu (Mỗi dòng: <b>Nghĩa tiếng Việt - Câu tiếng Anh</b>):`;
+                wsInputEl.placeholder = 'Tôi là giáo viên - I am a teacher\nCô ấy thích đọc sách - She likes reading books';
             }
             document.getElementById('lessonModal').classList.remove('hidden');
             await loadModalWords();
@@ -2119,7 +2152,7 @@
             modalWordsCache = data || [];
             const tbody = document.getElementById('modalWordList');
             if (!modalWordsCache.length) {
-                tbody.innerHTML = '<tr><td colspan="4" style="color:#666;">Bài này chưa có từ nào.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="color:#666;">Bài này chưa có nội dung nào.</td></tr>';
                 return;
             }
             const gType = activeLessonObj.game_type || 'game1';
@@ -2130,6 +2163,8 @@
                     badge = '<span class="badge-ws">Từ ẩn</span>';
                 } else if (gType === 'game3') {
                     badge = '<span class="badge-snake">Từ vựng</span>';
+                } else if (gType === 'game4') {
+                    badge = '<span class="badge-duck">Câu sắp xếp</span>';
                 } else {
                     badge = hasMeaning ? '<span class="badge-target">Từ mới</span>' : '<span class="badge-distractor">Gây nhiễu</span>';
                 }
@@ -2155,14 +2190,16 @@
             } else if (type === 'ws') {
                 rows = parseWordSearchInput(document.getElementById('modalAddWsWords').value);
                 if (!rows.length) {
-                    alert('Vui lòng nhập ít nhất 1 cặp từ theo mẫu: Nghĩa tiếng Việt - Tiếng Anh');
+                    alert('Vui lòng nhập ít nhất 1 dòng theo mẫu: Nghĩa tiếng Việt - Tiếng Anh');
                     return;
                 }
-                for (const r of rows) {
-                    const cw = cleanEnglishLetters(r.english_word);
-                    if (cw.length < 2) {
-                        alert(`Từ "${r.english_word}" cần ít nhất 2 chữ cái tiếng Anh (A-Z)!`);
-                        return;
+                if (activeLessonObj.game_type === 'game2' || activeLessonObj.game_type === 'game3') {
+                    for (const r of rows) {
+                        const cw = cleanEnglishLetters(r.english_word);
+                        if (cw.length < 2) {
+                            alert(`Từ "${r.english_word}" cần ít nhất 2 chữ cái tiếng Anh (A-Z)!`);
+                            return;
+                        }
                     }
                 }
                 if (activeLessonObj.game_type === 'game2') {
@@ -2228,10 +2265,10 @@
             const items = JSON.parse(activeGameSub.details);
             const wrongItems = items.filter(it => !it.isCorrect);
             const list = onlyWrong ? wrongItems : items;
-            statsEl.textContent = `Số từ làm sai / chưa xong: ${wrongItems.length} / ${items.length}`;
+            statsEl.textContent = `Số từ/câu làm sai / chưa xong: ${wrongItems.length} / ${items.length}`;
 
             if (!list.length) {
-                body.innerHTML = '<p style="color:#155724; font-weight:bold;">Học sinh làm đúng toàn bộ các từ!</p>';
+                body.innerHTML = '<p style="color:#155724; font-weight:bold;">Học sinh làm đúng toàn bộ các từ/câu!</p>';
                 return;
             }
 
