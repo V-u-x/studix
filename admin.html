@@ -652,6 +652,8 @@
                 if (ls.game_type === 'game2') gBadge = `<span class="badge-warn">Game 2: Tìm Từ Ẩn (${ls.grid_size || 10}×${ls.grid_size || 10})</span>`;
                 else if (ls.game_type === 'game3') gBadge = '<span class="badge-green">Game 3: Rắn Săn Chữ</span>';
                 else if (ls.game_type === 'game4') gBadge = '<span class="badge">Game 4: Vịt Sắp Xếp Câu</span>';
+                else if (ls.game_type === 'game5') gBadge = '<span class="badge">Game 5: Mèo Câu Cá Tri Thức</span>';
+
                 const safeClass = (ls.class_name || '').replace(/"/g, '&quot;');
                 const safeTitle = (ls.title || '').replace(/'/g, "\\'");
                 return `
