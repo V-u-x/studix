@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mèo Câu Cá Tri Thức - Game 5</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="sound.js"></script>
+    <link rel="icon" href="./favicon.png?v=2">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #082f49;
+        }
+
+        /* Màn hình chọn bài học */
+        .lesson-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(3, 37, 65, 0.82);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 16px;
+            overflow-y: auto;
+        }
+        .lesson-screen.hidden { display: none; }
+        .lesson-topbar {
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .lesson-topbar h1 {
+            color: #fff;
+            font-size: 22px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+        }
+        .lesson-grid {
+            width: 100%;
+            max-width: 1040px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .lesson-card {
+            background: rgba(255, 255, 255, 0.97);
+            border: 3px solid #0284c7;
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+        }
+        .lesson-card h3 { color: #0369a1; font-size: 19px; margin-bottom: 8px; }
+        .lesson-card p { color: #444; font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
+        .btn-start-lesson {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            background: #0284c7;
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-start-lesson:hover { background: #0369a1; }
+
+        /* Thanh HUD nổi trên cùng */
+        .top-hud {
+            position: fixed;
+            top: 10px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            z-index: 20;
+            pointer-events: none;
+        }
+        .hud-left, .hud-title, .right-hud {
+            pointer-events: auto;
+        }
+        .hud-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo-pill {
+            background: rgba(255, 255, 255, 0.94);
+            padding: 3px 10px;
+            border-radius: 14px;
+            border: 2px solid #0369a1;
+            display: inline-flex;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        .logo-pill img {
+            height: 30px;
+            width: auto;
+            display: block;
+        }
+        .btn-exit {
+            background: rgba(255, 255, 255, 0.96);
+            color: #0369a1;
+            border: 2px solid #0369a1;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        .hud-title {
+            background: rgba(255, 255, 255, 0.96);
+            border: 2px solid #0369a1;
+            padding: 5px 16px;
+            border-radius: 20px;
+            font-weight: 800;
+            color: #0369a1;
+            font-size: 15px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        .right-hud { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .hud-pill {
+            background: rgba(255, 255, 255, 0.96);
+            border: 2px solid #0369a1;
+            padding: 5px 13px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 14px;
+            color: #0369a1;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        .hud-pill.basket { color: #b45309; border-color: #d97706; background: #fffbeb; }
+        .hud-pill.score { color: #d9534f; border-color: #d9534f; }
+        .btn-fullscreen {
+            background: rgba(255, 255, 255, 0.96);
+            border: 2px solid #0369a1;
+            color: #0369a1;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-weight: 900;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+        }
+        .btn-fullscreen:hover { background: #e0f2fe; }
+
+        /* Khung Canvas Hồ Câu Cá Toàn Màn Hình */
+        .stage-wrap {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: #082f49;
+            overflow: hidden;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .cast-hint {
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            pointer-events: none;
+            white-space: nowrap;
+            background: rgba(255, 255, 255, 0.88);
+            color: #0369a1;
+            padding: 5px 16px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        @media (max-width: 640px) {
+            .hud-title { display: none; }
+            .cast-hint { font-size: 11.5px; padding: 4px 12px; }
+        }
+
+        /* Điểm bay nổi */
+        .float-score {
+            position: fixed;
+            left: 50%;
+            top: 26%;
+            z-index: 60;
+            font-size: 28px;
+            font-weight: 900;
+            pointer-events: none;
+            text-shadow: 0 3px 10px rgba(0,0,0,0.55);
+            animation: floatUpFade 0.95s ease-out forwards;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -48px) scale(1.2); }
+        }
+
+        /* Overlay chung */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(4, 18, 38, 0.82);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-overlay.hidden { display: none; }
+
+        /* Giao diện câu hỏi kiểu AI LÀ TRIỆU PHÚ */
+        .millionaire-box {
+            width: 100%;
+            max-width: 740px;
+            background: linear-gradient(180deg, #0b1938 0%, #102a5c 50%, #091530 100%);
+            border: 3px solid #f59e0b;
+            border-radius: 22px;
+            padding: 22px 20px;
+            box-shadow: 0 0 35px rgba(245, 158, 11, 0.42), inset 0 0 20px rgba(56, 189, 248, 0.25);
+            color: #fff;
+            text-align: center;
+        }
+        .mil-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .mil-badge {
+            background: linear-gradient(90deg, #d97706, #f59e0b);
+            color: #111827;
+            font-weight: 900;
+            font-size: 13px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            letter-spacing: 0.4px;
+        }
+        .mil-retry-pill {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1.5px solid #f59e0b;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+        .mil-retry-pill.hidden { display: none; }
+
+        .mil-question-panel {
+            background: linear-gradient(180deg, #132f6b 0%, #0a1b42 100%);
+            border: 2.5px solid #38bdf8;
+            border-radius: 16px;
+            padding: 18px 20px;
+            margin-bottom: 18px;
+            box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.35);
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.45;
+            color: #f8fafc;
+        }
+        .mil-options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 600px) {
+            .mil-options-grid { grid-template-columns: 1fr; }
+            .mil-question-panel { font-size: 17px; padding: 14px; }
+        }
+        .mil-option-btn {
+            background: linear-gradient(180deg, #153475 0%, #0c1f4a 100%);
+            border: 2px solid #38bdf8;
+            border-radius: 30px;
+            padding: 13px 18px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+        .mil-option-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+            border-color: #fbbf24;
+            transform: translateY(-1px);
+        }
+        .mil-option-btn:disabled { cursor: default; }
+        .mil-opt-letter {
+            color: #fbbf24;
+            font-weight: 900;
+            font-size: 17px;
+            min-width: 24px;
+        }
+        .mil-option-btn.selected-wait {
+            background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+            border-color: #fef08a;
+            color: #fff;
+        }
+        .mil-option-btn.ans-correct {
+            background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important;
+            border-color: #86efac !important;
+            color: #fff !important;
+        }
+        .mil-option-btn.ans-wrong {
+            background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%) !important;
+            border-color: #fca5a5 !important;
+            color: #fff !important;
+        }
+
+        /* Bảng thông báo trả lời sai & thả cá */
+        .result-card {
+            background: #fff;
+            width: 100%;
+            max-width: 440px;
+            border-radius: 20px;
+            padding: 24px 22px;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+            border: 4px solid #0284c7;
+        }
+        .result-card.wrong-card { border-color: #d9534f; }
+        .result-card h2 { color: #0369a1; font-size: 22px; margin-bottom: 12px; }
+        .result-card.wrong-card h2 { color: #d9534f; }
+        .wrong-box {
+            background: #fff5f5;
+            border: 1px solid #f5c2c7;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+        .stat-box {
+            background: #f0f9ff;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+        .stat-line { font-size: 15px; color: #333; margin: 6px 0; }
+        .stat-highlight { font-size: 26px; font-weight: 900; color: #d9534f; }
+        .wrong-chosen {
+            font-size: 16px;
+            font-weight: 800;
+            color: #d9534f;
+            text-decoration: line-through;
+            margin: 4px 0 8px;
+        }
+        .right-answer-text {
+            font-size: 18px;
+            font-weight: 900;
+            color: #15803d;
+            background: #dcfce7;
+            border: 1.5px solid #86efac;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-top: 4px;
+        }
+        .release-notice {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .result-actions { display: flex; gap: 10px; }
+        .result-actions button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-replay { background: #0284c7; color: #fff; }
+        .btn-replay:hover { background: #0369a1; }
+        .btn-lobby { background: #e4e6eb; color: #1c1e21; }
+    </style>
+</head>
+<body>
+    <!-- Màn hình chọn bài học -->
+    <div id="lessonScreen" class="lesson-screen">
+        <div class="lesson-topbar">
+            <div class="hud-left">
+                <a href="portal.html" class="logo-pill"><img src="logo.png" alt="Studix"></a>
+                <button class="btn-exit" onclick="window.location.href='sanhgame.html'">← Sảnh game</button>
+            </div>
+            <h1>CHỌN BÀI MÈO CÂU CÁ TRI THỨC</h1>
+            <div style="width: 90px;"></div>
+        </div>
+        <div class="lesson-grid" id="lessonGrid">
+            <p style="color:#fff;">Đang tải danh sách bài học...</p>
+        </div>
+    </div>
+
+    <!-- Thanh HUD -->
+    <div class="top-hud">
+        <div class="hud-left">
+            <a href="portal.html" class="logo-pill"><img src="logo.png" alt="Studix"></a>
+            <button class="btn-exit" onclick="backToLessonSelect()">← Đổi bài</button>
+        </div>
+        <div class="hud-title" id="lessonBadge">MÈO CÂU CÁ TRI THỨC</div>
+        <div class="right-hud">
+            <div class="hud-pill basket">🧺 Rổ cá: <span id="basketDisplay">0/0</span></div>
+            <div class="hud-pill" id="timerDisplay">05:00</div>
+            <div class="hud-pill score">Điểm: <span id="scoreDisplay">0</span></div>
+            <button class="btn-fullscreen" id="btnFullscreen" title="Toàn màn hình" onclick="toggleBrowserFullscreen()">⛶</button>
+        </div>
+    </div>
+
+    <!-- Sân chơi câu cá tràn viền -->
+    <div class="stage-wrap">
+        <canvas id="fishingCanvas"></canvas>
+    </div>
+    <div class="cast-hint">Chạm vào mặt hồ hoặc nhấn phím <b>Space / ↓</b> để thả lưỡi câu bắt cá!</div>
+
+    <!-- Bảng câu hỏi kiểu AI LÀ TRIỆU PHÚ -->
+    <div id="quizOverlay" class="modal-overlay hidden">
+        <div class="millionaire-box">
+            <div class="mil-header">
+                <span class="mil-badge" id="milFishLabel">🐟 CÂU HỎI SỐ 1</span>
+                <span class="mil-retry-pill hidden" id="milRetryBadge">🔄 Cá thả lại — Tính nửa điểm</span>
+            </div>
+            <div class="mil-question-panel" id="milQuestionText">
+                Nội dung câu hỏi sẽ hiển thị tại đây?
+            </div>
+            <div class="mil-options-grid" id="milOptionsGrid"></div>
+        </div>
+    </div>
+
+    <!-- Bảng báo sai & Mèo thả cá -->
+    <div id="wrongOverlay" class="modal-overlay hidden">
+        <div class="result-card wrong-card">
+            <h2 id="wrongHeading">TRẢ LỜI SAI RỒI!</h2>
+            <div class="wrong-box">
+                <div class="stat-line" style="font-size:14px; color:#555;">Câu hỏi: <b id="wrongQuestionText" style="color:#111;"></b></div>
+                <hr style="border:none; border-top:1px dashed #f5c2c7; margin:8px 0;">
+                <div class="stat-line" style="font-size:13px; color:#666;">Bạn đã chọn:</div>
+                <div class="wrong-chosen" id="wrongUserChoiceText">Đáp án sai</div>
+                <div class="stat-line" style="font-size:13px; color:#666;">Đáp án đúng là:</div>
+                <div class="right-answer-text" id="wrongCorrectChoiceText">Đáp án đúng</div>
+                <div class="release-notice" id="wrongReleaseNotice">
+                    🐱 Chú mèo sẽ thả con cá này lại xuống nước. Câu lại lần sau tính nửa điểm!
+                </div>
+            </div>
+            <div class="result-actions">
+                <button class="btn-replay" onclick="confirmReleaseFish()">Thả cá & Chơi tiếp →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng kết quả tổng kết -->
+    <div id="resultOverlay" class="modal-overlay hidden">
+        <div class="result-card">
+            <h2 id="resultHeading">HOÀN THÀNH CHUYẾN ĐI CÂU!</h2>
+            <div class="stat-box">
+                <div class="stat-line">Tổng điểm đạt được</div>
+                <div class="stat-highlight" id="finalScoreText">0 / 10</div>
+                <hr style="border:none; border-top:1px dashed #bae6fd; margin:10px 0;">
+                <div class="stat-line">Số cá thu vào rổ: <b id="finalCorrectText" style="color:#16a34a;">0/0</b></div>
+                <div id="finalHalfNote" style="font-size:13px; color:#92400e; margin-bottom:4px;"></div>
+                <div class="stat-line">Thời gian hoàn thành: <b id="finalTimeText" style="color:#0284c7;">0p 00s</b></div>
+                <div id="saveStatusText" style="font-size:13px; color:#666; margin-top:6px;">Đang lưu kết quả...</div>
+            </div>
+            <div class="result-actions">
+                <button class="btn-replay" onclick="restartGame()">Câu lại từ đầu</button>
+                <button class="btn-lobby" onclick="backToLessonSelect()">Chọn bài khác</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sfxemmslukpximsfpwok.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        const canvas = document.getElementById('fishingCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Hệ tọa độ động khớp 100% tỉ lệ toàn màn hình
+        let W = 1280;
+        let H = 660;
+        const WATER_Y = 178;
+        let BOAT_X = 640;
+        const BOAT_Y = WATER_Y - 10;
+        let ROD_TIP_X = BOAT_X + 48;
+        const ROD_TIP_Y = BOAT_Y - 48;
+        const HOOK_MIN_LEN = 38;
+        let HOOK_MAX_LEN = 680;
+
+        let lessonsCache = [];
+        let allWordsCache = [];
+        let activeLesson = null;
+
+        let rules = { start_score: 0, max_score: 10, plus_point: 1, minus_point: 0.5 };
+        let totalDurationSec = 300;
+        let timeLeftSec = 300;
+        let countdownTimer = null;
+        let rafId = null;
+
+        let questionItems = [];
+        let activeFishes = [];
+        let bubbles = [];
+        let splashes = [];
+        let releasingFishAnim = null;
+
+        function resizeCanvas() {
+            const vw = Math.max(320, window.innerWidth);
+            const vh = Math.max(320, window.innerHeight);
+            H = 660;
+            W = Math.max(460, Math.round(H * (vw / vh)));
+
+            canvas.width = W;
+            canvas.height = H;
+
+            BOAT_X = Math.round(W / 2);
+            ROD_TIP_X = BOAT_X + 48;
+            HOOK_MAX_LEN = Math.hypot(W / 2, H - ROD_TIP_Y);
+
+            for (const f of activeFishes) {
+                f.x = Math.max(55, Math.min(W - 55, f.x));
+            }
+            for (const b of bubbles) {
+                b.x = Math.max(30, Math.min(W - 30, b.x));
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function toggleBrowserFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        }
+
+        // Nạp sẵn bộ ảnh cá trong thư mục cagame5 (nếu có), tự động vẽ cá vector nếu chưa khớp tên file
+        const fishSprites = [];
+        for (let i = 1; i <= 10; i++) {
+            const img = new Image();
+            img.src = `cagame5/ca${i}.png`;
+            img.onerror = () => {
+                if (!img.dataset.triedAlt) {
+                    img.dataset.triedAlt = '1';
+                    img.src = `cagame5/fish${i}.png`;
+                }
+            };
+            fishSprites.push(img);
+        }
+
+        const FISH_PALETTES = [
+            { body: '#fb923c', fin: '#ea580c', stripe: '#fed7aa' },
+            { body: '#38bdf8', fin: '#0284c7', stripe: '#bae6fd' },
+            { body: '#f472b6', fin: '#db2777', stripe: '#fbcfe8' },
+            { body: '#a78bfa', fin: '#7c3aed', stripe: '#ddd6fe' },
+            { body: '#34d399', fin: '#059669', stripe: '#a7f3d0' },
+            { body: '#facc15', fin: '#ca8a04', stripe: '#fef08a' },
+            { body: '#f87171', fin: '#dc2626', stripe: '#fecaca' },
+            { body: '#2dd4bf', fin: '#0d9488', stripe: '#99f6e4' }
+        ];
+
+        // Trạng thái cần câu: 'swing' | 'extend' | 'retract_empty' | 'retract_fish' | 'modal'
+        let hookState = 'swing';
+        let hookAngle = 0;
+        let hookAngleDir = 1;
+        let hookLen = HOOK_MIN_LEN;
+        let caughtFish = null;
+        let isAnsweringLocked = false;
+
+        // Biểu cảm chú mèo: 'normal' | 'happy' | 'sad'
+        let catMood = 'normal';
+        let catMoodTimeout = null;
+
+        let fullCorrectCount = 0;
+        let halfCorrectCount = 0;
+        let wrongCount = 0;
+        let isGameOver = true;
+        let isPausedModal = false;
+
+        function setCatMood(mood, durationMs = 2200) {
+            catMood = mood;
+            if (catMoodTimeout) clearTimeout(catMoodTimeout);
+            if (mood !== 'normal' && durationMs > 0) {
+                catMoodTimeout = setTimeout(() => {
+                    catMood = 'normal';
+                }, durationMs);
+            }
+        }
+
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClass = (studentClassStr || '').trim().toLowerCase();
+            return stuClass !== '' && allowed.includes(stuClass);
+        }
+
+        function roundPoint(val) {
+            return Math.round(val * 100) / 100;
+        }
+
+        function formatClock(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m < 10 ? '0' + m : m}:${rem < 10 ? '0' + rem : rem}`;
+        }
+
+        function formatDurationText(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m}p ${rem < 10 ? '0' + rem : rem}s`;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function parseQuizRecord(row, idx) {
+            const questionText = String(row.english_word || row.question || '').trim();
+            if (!questionText) return null;
+
+            let options = [];
+            let correctAnswer = '';
+
+            if (row.option_a || row.option_b) {
+                options = [row.option_a, row.option_b, row.option_c, row.option_d]
+                    .map(v => String(v || '').trim())
+                    .filter(Boolean);
+                const corrKey = String(row.correct_option || 'A').trim().toUpperCase();
+                const mapIdx = { A: 0, B: 1, C: 2, D: 3 };
+                correctAnswer = options[mapIdx[corrKey] ?? 0] || options[0] || '';
+            } else {
+                const rawMeaning = String(row.meaning || '').trim();
+                if (rawMeaning.startsWith('{')) {
+                    try {
+                        const parsed = JSON.parse(rawMeaning);
+                        if (Array.isArray(parsed.options)) {
+                            options = parsed.options.map(v => String(v || '').trim()).filter(Boolean);
+                            if (typeof parsed.answer === 'number') {
+                                correctAnswer = options[parsed.answer] || options[0] || '';
+                            } else {
+                                correctAnswer = String(parsed.answer || options[0] || '').trim();
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                if (!options.length && rawMeaning.includes('|')) {
+                    const parts = rawMeaning.split('|').map(s => s.trim()).filter(Boolean);
+                    const starred = parts.find(p => p.startsWith('*'));
+                    if (starred) {
+                        correctAnswer = starred.replace(/^\*+/, '').trim();
+                        options = parts.map(p => p.replace(/^\*+/, '').trim());
+                    } else {
+                        correctAnswer = parts[0];
+                        options = parts;
+                    }
+                } else if (!options.length && rawMeaning) {
+                    correctAnswer = rawMeaning;
+                    options = [rawMeaning];
+                }
+            }
+
+            if (!options.length || !correctAnswer) return null;
+
+            return {
+                index: idx + 1,
+                question: questionText,
+                options,
+                correctAnswer,
+                hasFailed: false,
+                isCaughtInBasket: false,
+                isHalfPoint: false,
+                wrongTries: [],
+                status: 'Chưa câu được'
+            };
+        }
+
+        async function loadLessonList() {
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
+
+            const [lessonsRes, wordsRes] = await Promise.all([
+                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
+                supabaseClient.from('vocab_words').select('*')
+            ]);
+
+            const rawLessons = (lessonsRes.data || []).filter(ls => ls.game_type === 'game5');
+            allWordsCache = wordsRes.data || [];
+
+            const byTeacher = currentUser.teacher_username
+                ? rawLessons.filter(ls => ls.teacher_username === currentUser.teacher_username)
+                : rawLessons.filter(ls => !ls.teacher_username);
+
+            lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+
+            const grid = document.getElementById('lessonGrid');
+            if (!lessonsCache.length) {
+                grid.innerHTML = '<p style="color:#fff; font-size:16px;">Giáo viên phụ trách chưa giao bài Mèo Câu Cá Tri Thức nào cho lớp của bạn.</p>';
+                return;
+            }
+
+            grid.innerHTML = lessonsCache.map((ls, idx) => {
+                const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
+                const dur = ls.duration || 5;
+                return `
+                    <div class="lesson-card">
+                        <div>
+                            <h3>${ls.title}</h3>
+                            <p>
+                                • Thời gian đi câu: <b>${dur} phút</b><br>
+                                • Số cá câu hỏi: <b>${lsWords.length} con cá</b><br>
+                                • Quy tắc: Đúng <b>+${ls.plus_point}đ</b> | Sai <b>−${ls.minus_point}đ</b> (thả cá câu lại tính 1/2 điểm)<br>
+                                • Thang điểm: <b>${ls.max_score} điểm</b>
+                            </p>
+                        </div>
+                        <button class="btn-start-lesson" onclick="selectLesson(${idx})">Ra khơi ngay</button>
+                    </div>`;
+            }).join('');
+        }
+
+        function selectLesson(index) {
+            const ls = lessonsCache[index];
+            if (!ls) return;
+
+            const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
+            const parsedList = lsWords.map((w, i) => parseQuizRecord(w, i)).filter(Boolean);
+
+            if (!parsedList.length) {
+                alert('Bài học này chưa có câu hỏi hợp lệ nào!');
+                return;
+            }
+
+            activeLesson = ls;
+            const durMinutes = Number(ls.duration) > 0 ? Number(ls.duration) : 5;
+            totalDurationSec = durMinutes * 60;
+
+            rules = {
+                start_score: Number(ls.start_score ?? 0),
+                max_score: Number(ls.max_score ?? 10),
+                plus_point: Number(ls.plus_point ?? 1),
+                minus_point: Number(ls.minus_point ?? 0.5)
+            };
+
+            questionItems = parsedList;
+            document.getElementById('lessonBadge').textContent = ls.title;
+            document.getElementById('lessonScreen').classList.add('hidden');
+            startNewSession();
+        }
+
+        function backToLessonSelect() {
+            isGameOver = true;
+            isPausedModal = false;
+            if (countdownTimer) clearInterval(countdownTimer);
+            if (rafId) cancelAnimationFrame(rafId);
+            document.getElementById('quizOverlay').classList.add('hidden');
+            document.getElementById('wrongOverlay').classList.add('hidden');
+            document.getElementById('resultOverlay').classList.add('hidden');
+            document.getElementById('lessonScreen').classList.remove('hidden');
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
+            loadLessonList();
+        }
+
+        function spawnAllFishes() {
+            activeFishes = [];
+            const count = questionItems.length;
+            const minSwimY = WATER_Y + 68;
+            const maxSwimY = H - 78;
+            const bandH = (maxSwimY - minSwimY) / Math.max(1, count);
+
+            questionItems.forEach((qItem, i) => {
+                const dir = i % 2 === 0 ? 1 : -1;
+                const baseY = minSwimY + bandH * i + bandH * 0.5;
+                activeFishes.push({
+                    qItem,
+                    spriteIdx: i % fishSprites.length,
+                    palette: FISH_PALETTES[i % FISH_PALETTES.length],
+                    x: 90 + Math.random() * Math.max(120, W - 180),
+                    y: Math.max(minSwimY, Math.min(maxSwimY, baseY)),
+                    baseY: Math.max(minSwimY, Math.min(maxSwimY, baseY)),
+                    vx: dir * (1.15 + (i % 4) * 0.28),
+                    w: 88,
+                    h: 58,
+                    phase: Math.random() * Math.PI * 2
+                });
+            });
+        }
+
+        function initAmbientBubbles() {
+            bubbles = [];
+            for (let i = 0; i < 24; i++) {
+                bubbles.push({
+                    x: 40 + Math.random() * Math.max(100, W - 80),
+                    y: WATER_Y + 30 + Math.random() * (H - WATER_Y - 40),
+                    r: 3 + Math.random() * 5,
+                    vy: 0.45 + Math.random() * 0.65
+                });
+            }
+        }
+
+        function createWaterSplash(x, y) {
+            for (let i = 0; i < 14; i++) {
+                const ang = -Math.PI + Math.random() * Math.PI;
+                const spd = 2 + Math.random() * 4.5;
+                splashes.push({
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 1.5,
+                    life: 1
+                });
+            }
+        }
+
+        function computeCurrentScore() {
+            const earned = (fullCorrectCount * rules.plus_point) + (halfCorrectCount * rules.plus_point * 0.5);
+            let raw = rules.start_score + earned - (wrongCount * rules.minus_point);
+            if (raw < 0) raw = 0;
+            if (rules.max_score > 0 && raw > rules.max_score) raw = rules.max_score;
+            return roundPoint(raw);
+        }
+
+        function updateHud() {
+            const inBasket = questionItems.filter(q => q.isCaughtInBasket).length;
+            document.getElementById('basketDisplay').textContent = `${inBasket}/${questionItems.length}`;
+            document.getElementById('scoreDisplay').textContent = computeCurrentScore();
+        }
+
+        function showFloatingFeedback(text, isPositive) {
+            const badge = document.createElement('div');
+            badge.className = 'float-score';
+            badge.textContent = text;
+            badge.style.color = isPositive ? '#86efac' : '#fca5a5';
+            document.body.appendChild(badge);
+            setTimeout(() => badge.remove(), 950);
+        }
+
+        function startCountdown() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            timeLeftSec = totalDurationSec;
+            const timerEl = document.getElementById('timerDisplay');
+            timerEl.textContent = formatClock(timeLeftSec);
+            timerEl.style.color = '#0369a1';
+
+            countdownTimer = setInterval(() => {
+                if (isGameOver || isPausedModal) return;
+                timeLeftSec--;
+                timerEl.textContent = formatClock(timeLeftSec);
+                if (timeLeftSec <= 15) timerEl.style.color = '#d9534f';
+                if (timeLeftSec <= 0) {
+                    clearInterval(countdownTimer);
+                    endGame('HẾT THỜI GIAN ĐI CÂU!');
+                }
+            }, 1000);
+        }
+
+        function startNewSession() {
+            if (window.GameSound) GameSound.playBgm('nhacgame5');
+
+            resizeCanvas();
+            isGameOver = false;
+            isPausedModal = false;
+            isAnsweringLocked = false;
+            fullCorrectCount = 0;
+            halfCorrectCount = 0;
+            wrongCount = 0;
+            hookState = 'swing';
+            hookAngle = 0;
+            hookAngleDir = 1;
+            hookLen = HOOK_MIN_LEN;
+            caughtFish = null;
+            releasingFishAnim = null;
+            splashes = [];
+            setCatMood('normal', 0);
+
+            questionItems.forEach(q => {
+                q.hasFailed = false;
+                q.isCaughtInBasket = false;
+                q.isHalfPoint = false;
+                q.wrongTries = [];
+                q.status = 'Chưa câu được';
+            });
+
+            spawnAllFishes();
+            initAmbientBubbles();
+
+            document.getElementById('quizOverlay').classList.add('hidden');
+            document.getElementById('wrongOverlay').classList.add('hidden');
+            document.getElementById('resultOverlay').classList.add('hidden');
+
+            updateHud();
+            startCountdown();
+
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(gameLoop);
+        }
+
+        function restartGame() {
+            startNewSession();
+        }
+
+        function castHook() {
+            if (isGameOver || isPausedModal || releasingFishAnim) return;
+            if (hookState === 'swing') {
+                hookState = 'extend';
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            castHook();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (isGameOver) return;
+            if (!document.getElementById('wrongOverlay').classList.contains('hidden')) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    confirmReleaseFish();
+                }
+                return;
+            }
+            if (!document.getElementById('quizOverlay').classList.contains('hidden')) {
+                const keyMap = { '1': 0, 'a': 0, 'A': 0, '2': 1, 'b': 1, 'B': 1, '3': 2, 'c': 2, 'C': 2, '4': 3, 'd': 3, 'D': 3 };
+                if (e.key in keyMap) {
+                    const btns = document.querySelectorAll('#milOptionsGrid .mil-option-btn');
+                    if (btns[keyMap[e.key]] && !btns[keyMap[e.key]].disabled) {
+                        btns[keyMap[e.key]].click();
+                    }
+                }
+                return;
+            }
+            if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                e.preventDefault();
+                castHook();
+            }
+        });
+
+        function openMillionaireQuiz(fishObj) {
+            hookState = 'modal';
+            isPausedModal = true;
+            isAnsweringLocked = false;
+
+            const qItem = fishObj.qItem;
+            const halfPt = roundPoint(rules.plus_point * 0.5);
+
+            document.getElementById('milFishLabel').textContent = `🐟 CÁ CÂU HỎI #${qItem.index}`;
+            const retryEl = document.getElementById('milRetryBadge');
+            if (qItem.hasFailed) {
+                retryEl.textContent = `🔄 Cá thả lại — Đúng tính nửa điểm (+${halfPt}đ)`;
+                retryEl.classList.remove('hidden');
+            } else {
+                retryEl.classList.add('hidden');
+            }
+
+            document.getElementById('milQuestionText').textContent = qItem.question;
+
+            let optionPool = [...qItem.options];
+            if (optionPool.length === 1) {
+                const others = shuffleArray(
+                    questionItems.map(x => x.correctAnswer).filter(ans => ans !== qItem.correctAnswer)
+                ).slice(0, 3);
+                optionPool = [qItem.correctAnswer, ...others];
+            }
+            const displayOptions = shuffleArray(optionPool);
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+            const gridEl = document.getElementById('milOptionsGrid');
+            gridEl.innerHTML = '';
+
+            displayOptions.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'mil-option-btn';
+                btn.innerHTML = `<span class="mil-opt-letter">${letters[idx] || (idx + 1)}:</span><span>${optText}</span>`;
+                btn.addEventListener('click', () => handleAnswerSelected(btn, optText, displayOptions));
+                gridEl.appendChild(btn);
+            });
+
+            document.getElementById('quizOverlay').classList.remove('hidden');
+        }
+
+        function handleAnswerSelected(clickedBtn, chosenText, allShownOptions) {
+            if (isAnsweringLocked || !caughtFish) return;
+            isAnsweringLocked = true;
+
+            const allBtns = document.querySelectorAll('#milOptionsGrid .mil-option-btn');
+            allBtns.forEach(b => b.disabled = true);
+            clickedBtn.classList.add('selected-wait');
+
+            const qItem = caughtFish.qItem;
+            const isRight = chosenText.trim().toLowerCase() === qItem.correctAnswer.trim().toLowerCase();
+
+            setTimeout(() => {
+                clickedBtn.classList.remove('selected-wait');
+
+                if (isRight) {
+                    clickedBtn.classList.add('ans-correct');
+                    if (window.GameSound) GameSound.playCorrect();
+                    setCatMood('happy', 2600);
+
+                    qItem.isCaughtInBasket = true;
+                    if (qItem.hasFailed) {
+                        halfCorrectCount++;
+                        qItem.isHalfPoint = true;
+                        qItem.status = 'Đúng (nửa điểm)';
+                        const halfPt = roundPoint(rules.plus_point * 0.5);
+                        showFloatingFeedback(`+${halfPt}đ (Thu cá vào rổ - Nửa điểm)`, true);
+                    } else {
+                        fullCorrectCount++;
+                        qItem.isHalfPoint = false;
+                        qItem.status = 'Đúng';
+                        showFloatingFeedback(`+${rules.plus_point}đ (Thu cá vào rổ)`, true);
+                    }
+
+                    updateHud();
+
+                    setTimeout(() => {
+                        document.getElementById('quizOverlay').classList.add('hidden');
+                        caughtFish = null;
+                        hookLen = HOOK_MIN_LEN;
+                        hookState = 'swing';
+                        isPausedModal = false;
+
+                        if (activeFishes.length === 0) {
+                            endGame('ĐÃ CÂU ĐẦY RỔ CÁ!');
+                        }
+                    }, 700);
+                } else {
+                    clickedBtn.classList.add('ans-wrong');
+                    allBtns.forEach((b, idx) => {
+                        if (allShownOptions[idx] && allShownOptions[idx].trim().toLowerCase() === qItem.correctAnswer.trim().toLowerCase()) {
+                            b.classList.add('ans-correct');
+                        }
+                    });
+                    if (window.GameSound) GameSound.playWrong();
+                    setCatMood('sad', 2600);
+
+                    wrongCount++;
+                    qItem.hasFailed = true;
+                    qItem.isCaughtInBasket = false;
+                    qItem.wrongTries.push(chosenText);
+                    qItem.status = `Chọn nhầm: ${chosenText}`;
+                    updateHud();
+
+                    setTimeout(() => {
+                        document.getElementById('quizOverlay').classList.add('hidden');
+                        openWrongReviewModal(qItem, chosenText);
+                    }, 750);
+                }
+            }, 420);
+        }
+
+        function openWrongReviewModal(qItem, chosenText) {
+            const halfPt = roundPoint(rules.plus_point * 0.5);
+            document.getElementById('wrongHeading').textContent = `TRẢ LỜI SAI! (−${rules.minus_point} điểm)`;
+            document.getElementById('wrongQuestionText').textContent = qItem.question;
+            document.getElementById('wrongUserChoiceText').textContent = chosenText;
+            document.getElementById('wrongCorrectChoiceText').textContent = qItem.correctAnswer;
+            document.getElementById('wrongReleaseNotice').textContent =
+                `🐱 Chú mèo sẽ thả con cá này lại xuống nước. Câu lại lần sau tính nửa điểm (+${halfPt}đ).`;
+            document.getElementById('wrongOverlay').classList.remove('hidden');
+        }
+
+        function confirmReleaseFish() {
+            document.getElementById('wrongOverlay').classList.add('hidden');
+
+            if (caughtFish) {
+                const fishToRelease = caughtFish;
+                caughtFish = null;
+                hookLen = HOOK_MIN_LEN;
+                hookState = 'swing';
+
+                const forwardDir = fishToRelease.vx >= 0 ? 1 : -1;
+                const speedMag = Math.max(1.15, Math.abs(fishToRelease.vx));
+                fishToRelease.vx = forwardDir * speedMag;
+
+                releasingFishAnim = {
+                    fish: fishToRelease,
+                    startX: BOAT_X + 26,
+                    startY: BOAT_Y - 12,
+                    targetX: Math.max(90, Math.min(W - 90, BOAT_X + forwardDir * (140 + Math.random() * 180))),
+                    targetY: fishToRelease.baseY,
+                    progress: 0
+                };
+            }
+            isPausedModal = false;
+        }
+
+        function updateSimulation(t) {
+            for (const b of bubbles) {
+                b.y -= b.vy;
+                if (b.y < WATER_Y + 8) {
+                    b.y = H - 20;
+                    b.x = 40 + Math.random() * Math.max(100, W - 80);
+                }
+            }
+
+            for (let i = splashes.length - 1; i >= 0; i--) {
+                const s = splashes[i];
+                s.x += s.vx;
+                s.y += s.vy;
+                s.vy += 0.25;
+                s.life -= 0.035;
+                if (s.life <= 0) splashes.splice(i, 1);
+            }
+
+            if (releasingFishAnim) {
+                releasingFishAnim.progress += 0.032;
+                const p = Math.min(1, releasingFishAnim.progress);
+                const f = releasingFishAnim.fish;
+                f.x = releasingFishAnim.startX + (releasingFishAnim.targetX - releasingFishAnim.startX) * p;
+                const linearY = releasingFishAnim.startY + (releasingFishAnim.targetY - releasingFishAnim.startY) * p;
+                const arcOffset = -Math.sin(p * Math.PI) * 75;
+                f.y = linearY + arcOffset;
+
+                if (p >= 0.35 && !releasingFishAnim.splashed) {
+                    releasingFishAnim.splashed = true;
+                    createWaterSplash(f.x, WATER_Y);
+                }
+
+                if (p >= 1) {
+                    f.y = f.baseY;
+                    activeFishes.push(f);
+                    releasingFishAnim = null;
+                }
+            }
+
+            for (const f of activeFishes) {
+                const speed = Math.abs(f.vx);
+                const dir = f.vx >= 0 ? 1 : -1;
+                f.x += dir * speed;
+                f.y = f.baseY + Math.sin(t * 0.0032 + f.phase) * 8;
+
+                if (f.x >= W - 55) {
+                    f.x = W - 55;
+                    f.vx = -speed;
+                } else if (f.x <= 55) {
+                    f.x = 55;
+                    f.vx = speed;
+                }
+            }
+
+            if (isPausedModal) return;
+
+            if (hookState === 'swing') {
+                hookAngle += 0.012 * hookAngleDir;
+                if (hookAngle > 1.18) {
+                    hookAngle = 1.18;
+                    hookAngleDir = -1;
+                } else if (hookAngle < -1.18) {
+                    hookAngle = -1.18;
+                    hookAngleDir = 1;
+                }
+            } else if (hookState === 'extend') {
+                hookLen += 9.2;
+                const hx = ROD_TIP_X + Math.sin(hookAngle) * hookLen;
+                const hy = ROD_TIP_Y + Math.cos(hookAngle) * hookLen;
+
+                const hitIdx = activeFishes.findIndex(f => {
+                    const dx = (hx - f.x) / (f.w * 0.48);
+                    const dy = (hy - f.y) / (f.h * 0.52);
+                    return (dx * dx + dy * dy) <= 1;
+                });
+
+                if (hitIdx !== -1) {
+                    caughtFish = activeFishes.splice(hitIdx, 1)[0];
+                    hookState = 'retract_fish';
+                    createWaterSplash(hx, WATER_Y);
+                } else if (hy >= H - 18 || hx <= 18 || hx >= W - 18 || hookLen >= HOOK_MAX_LEN) {
+                    hookState = 'retract_empty';
+                }
+            } else if (hookState === 'retract_empty') {
+                hookLen -= 10.5;
+                if (hookLen <= HOOK_MIN_LEN) {
+                    hookLen = HOOK_MIN_LEN;
+                    hookState = 'swing';
+                }
+            } else if (hookState === 'retract_fish') {
+                hookLen -= 8.0;
+                const hx = ROD_TIP_X + Math.sin(hookAngle) * hookLen;
+                const hy = ROD_TIP_Y + Math.cos(hookAngle) * hookLen;
+                if (caughtFish) {
+                    caughtFish.x = hx;
+                    caughtFish.y = hy + 20;
+                }
+                if (hookLen <= HOOK_MIN_LEN) {
+                    hookLen = HOOK_MIN_LEN;
+                    if (caughtFish) {
+                        openMillionaireQuiz(caughtFish);
+                    } else {
+                        hookState = 'swing';
+                    }
+                }
+            }
+        }
+
+        function drawBackgroundAndScenery(t) {
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, WATER_Y);
+            skyGrad.addColorStop(0, '#bae6fd');
+            skyGrad.addColorStop(1, '#f0f9ff');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, WATER_Y);
+
+            // Đám mây co giãn theo chiều rộng màn hình
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            const c1 = Math.round(W * 0.14);
+            const c2 = Math.round(W * 0.82);
+            [[c1, 66, 34], [c1 + 35, 62, 42], [c1 + 72, 68, 30], [c2, 58, 30], [c2 + 35, 54, 38], [c2 + 70, 60, 28]].forEach(([cx, cy, r]) => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Đảo hải đăng bên phải
+            const islandX = Math.max(BOAT_X + 185, W - 165);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.ellipse(islandX, WATER_Y + 4, 82, 24, 0, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(islandX, WATER_Y, 64, 18, 0, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(islandX + 3, WATER_Y - 42, 12, 30);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(islandX + 3, WATER_Y - 34, 12, 7);
+            ctx.beginPath();
+            ctx.moveTo(islandX, WATER_Y - 42);
+            ctx.lineTo(islandX + 9, WATER_Y - 52);
+            ctx.lineTo(islandX + 18, WATER_Y - 42);
+            ctx.fill();
+
+            // Mặt nước biển
+            const seaGrad = ctx.createLinearGradient(0, WATER_Y, 0, H);
+            seaGrad.addColorStop(0, '#38bdf8');
+            seaGrad.addColorStop(0.45, '#0284c7');
+            seaGrad.addColorStop(1, '#0c4a6e');
+            ctx.fillStyle = seaGrad;
+            ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+
+            // Tia nắng xuyên nước trải đều toàn màn hình
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            const rayCount = Math.max(4, Math.floor(W / 210));
+            for (let i = 0; i < rayCount; i++) {
+                const rx = (W / (rayCount + 1)) * (i + 1);
+                ctx.beginPath();
+                ctx.moveTo(rx - 30, WATER_Y);
+                ctx.lineTo(rx + 40, WATER_Y);
+                ctx.lineTo(rx - 60, H);
+                ctx.lineTo(rx - 160, H);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Đáy cát vàng trải hết chiều rộng
+            ctx.fillStyle = '#eab308';
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            ctx.lineTo(0, H - 30);
+            ctx.quadraticCurveTo(W * 0.26, H - 52, W * 0.52, H - 28);
+            ctx.quadraticCurveTo(W * 0.78, H - 10, W, H - 34);
+            ctx.lineTo(W, H);
+            ctx.closePath();
+            ctx.fill();
+
+            // Rong biển hai bên đáy hồ
+            const sway = Math.sin(t * 0.0025) * 8;
+            ctx.strokeStyle = '#15803d';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            [70, 105, W - 110, W - 70].forEach((wx, idx) => {
+                ctx.beginPath();
+                ctx.moveTo(wx, H - 26);
+                ctx.quadraticCurveTo(wx + sway * (idx % 2 === 0 ? 1 : -1), H - 72, wx - sway * 0.6, H - 115);
+                ctx.stroke();
+            });
+
+            // Sóng mặt nước
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            for (let x = 0; x <= W; x += 20) {
+                const wy = WATER_Y + Math.sin(x * 0.04 + t * 0.004) * 3;
+                if (x === 0) ctx.moveTo(x, wy);
+                else ctx.lineTo(x, wy);
+            }
+            ctx.stroke();
+
+            // Bong bóng nước
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+            for (const b of bubbles) {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawCatAndBoat(t) {
+            const bobY = Math.sin(t * 0.004) * 3;
+            const bx = BOAT_X;
+            const by = BOAT_Y + bobY;
+            const tailWag = Math.sin(t * 0.0075) * 0.32;
+            const earTwitch = Math.sin(t * 0.0055) * 0.08;
+            const isBlinking = (t % 3800) > 3650 && catMood === 'normal';
+
+            // Cái rổ đựng cá trên mũi thuyền bên trái
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath();
+            ctx.roundRect(bx - 66, by - 26, 38, 26, 7);
+            ctx.fill();
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            const caughtCount = questionItems.filter(q => q.isCaughtInBasket).length;
+            if (caughtCount > 0) {
+                ctx.fillStyle = '#fb923c';
+                ctx.beginPath();
+                ctx.moveTo(bx - 52, by - 26);
+                ctx.lineTo(bx - 62, by - 39);
+                ctx.lineTo(bx - 42, by - 36);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Đuôi mèo ve vẩy đáng yêu
+            ctx.save();
+            ctx.translate(bx - 22, by - 16);
+            ctx.rotate(tailWag);
+            ctx.strokeStyle = '#fb923c';
+            ctx.lineWidth = 7.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-18, -10, -24, -30, -10, -38);
+            ctx.stroke();
+            ctx.strokeStyle = '#fff7ed';
+            ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(-14, -35);
+            ctx.lineTo(-10, -38);
+            ctx.stroke();
+            ctx.restore();
+
+            // Thân mèo mũm mĩm + yếm xanh thủy thủ
+            ctx.fillStyle = '#fff7ed';
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(bx - 7, by - 22, 21, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Khăn yếm xanh bầu trời
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(bx - 21, by - 34);
+            ctx.lineTo(bx + 7, by - 34);
+            ctx.lineTo(bx - 7, by - 16);
+            ctx.closePath();
+            ctx.fill();
+
+            // Chuông vàng nhỏ xinh trên cổ
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(bx - 7, by - 22, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Đầu mèo chibi tròn bầu
+            const headX = bx - 7;
+            const headY = by - 51;
+
+            // Tai trái
+            ctx.save();
+            ctx.translate(headX - 15, headY - 14);
+            ctx.rotate(-0.2 + earTwitch);
+            ctx.fillStyle = '#fb923c';
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-8, 8);
+            ctx.quadraticCurveTo(-3, -15, 3, -14);
+            ctx.quadraticCurveTo(9, -11, 9, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fda4af';
+            ctx.beginPath();
+            ctx.moveTo(-4, 5);
+            ctx.quadraticCurveTo(-1, -9, 2, -9);
+            ctx.quadraticCurveTo(5, -7, 5, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Tai phải
+            ctx.save();
+            ctx.translate(headX + 15, headY - 14);
+            ctx.rotate(0.2 - earTwitch);
+            ctx.fillStyle = '#fff7ed';
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-9, 8);
+            ctx.quadraticCurveTo(-9, -11, -3, -14);
+            ctx.quadraticCurveTo(3, -15, 8, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fda4af';
+            ctx.beginPath();
+            ctx.moveTo(-5, 5);
+            ctx.quadraticCurveTo(-5, -7, -2, -9);
+            ctx.quadraticCurveTo(1, -9, 4, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Mặt mèo tròn
+            ctx.fillStyle = '#fff7ed';
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(headX, headY, 24, 20.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mảng lông cam nhạt đáng yêu trên trán trái
+            ctx.fillStyle = '#fdba74';
+            ctx.beginPath();
+            ctx.ellipse(headX - 13, headY - 10, 9, 7, -0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Má hồng hai bên
+            ctx.fillStyle = catMood === 'happy' ? 'rgba(244, 63, 94, 0.5)' : 'rgba(251, 113, 133, 0.38)';
+            ctx.beginPath();
+            ctx.ellipse(headX - 14, headY + 4, 5.5, 3.3, 0, 0, Math.PI * 2);
+            ctx.ellipse(headX + 14, headY + 4, 5.5, 3.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mắt mèo theo biểu cảm
+            if (catMood === 'happy') {
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(headX - 9, headY, 4.5, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(headX + 9, headY, 4.5, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.stroke();
+            } else if (catMood === 'sad') {
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(headX - 12, headY - 3);
+                ctx.lineTo(headX - 7, headY);
+                ctx.lineTo(headX - 12, headY + 3);
+                ctx.moveTo(headX + 12, headY - 3);
+                ctx.lineTo(headX + 7, headY);
+                ctx.lineTo(headX + 12, headY + 3);
+                ctx.stroke();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(headX + 20, headY - 8, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (isBlinking) {
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(headX - 13, headY);
+                ctx.lineTo(headX - 5, headY);
+                ctx.moveTo(headX + 5, headY);
+                ctx.lineTo(headX + 13, headY);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.arc(headX - 9, headY - 1, 4.4, 0, Math.PI * 2);
+                ctx.arc(headX + 9, headY - 1, 4.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(headX - 10.4, headY - 2.4, 1.7, 0, Math.PI * 2);
+                ctx.arc(headX + 7.6, headY - 2.4, 1.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Mũi hồng & miệng mèo chữ ω
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath();
+            ctx.arc(headX, headY + 4, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(headX - 2.8, headY + 6.5, 2.8, 0, Math.PI * 0.85);
+            ctx.moveTo(headX, headY + 6.5);
+            ctx.arc(headX + 2.8, headY + 6.5, 2.8, Math.PI * 0.15, Math.PI);
+            ctx.stroke();
+
+            // Ria mèo
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(headX - 19, headY + 2);
+            ctx.lineTo(headX - 27, headY + 1);
+            ctx.moveTo(headX - 19, headY + 5);
+            ctx.lineTo(headX - 26, headY + 7);
+            ctx.moveTo(headX + 19, headY + 2);
+            ctx.lineTo(headX + 27, headY + 1);
+            ctx.moveTo(headX + 19, headY + 5);
+            ctx.lineTo(headX + 26, headY + 7);
+            ctx.stroke();
+
+            // Thân thuyền gỗ
+            ctx.fillStyle = '#9a3412';
+            ctx.beginPath();
+            ctx.moveTo(bx - 82, by - 8);
+            ctx.lineTo(bx + 82, by - 8);
+            ctx.lineTo(bx + 58, by + 22);
+            ctx.lineTo(bx - 58, by + 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#431407';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#c2410c';
+            ctx.fillRect(bx - 85, by - 12, 170, 7);
+
+            // Cần câu tre & 2 tay mèo cầm cần
+            const tipX = ROD_TIP_X;
+            const tipY = ROD_TIP_Y + bobY;
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(bx + 8, by - 26);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff7ed';
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(bx + 10, by - 26, 4.5, 0, Math.PI * 2);
+            ctx.arc(bx + 18, by - 31, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Đường ngắm mờ khi đang lắc lư
+            if (hookState === 'swing' && !isPausedModal && !releasingFishAnim) {
+                ctx.save();
+                ctx.setLineDash([6, 6]);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(tipX, tipY);
+                ctx.lineTo(tipX + Math.sin(hookAngle) * 380, tipY + Math.cos(hookAngle) * 380);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Dây câu và lưỡi câu
+            const hx = tipX + Math.sin(hookAngle) * hookLen;
+            const hy = tipY + Math.cos(hookAngle) * hookLen;
+
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(hx, hy);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(hx, hy + 4, 6, 0, Math.PI, false);
+            ctx.stroke();
+        }
+
+        function drawSingleFish(f, t) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+
+            const facingRight = f.vx >= 0;
+            const swimWave = Math.sin(t * 0.013 + f.phase);
+            const bodyPitch = Math.cos(t * 0.005 + f.phase) * 0.09;
+            const stretchX = 1 + swimWave * 0.04;
+            const stretchY = 1 - swimWave * 0.035;
+
+            const sprite = fishSprites[f.spriteIdx];
+            const hasSprite = sprite && sprite.complete && sprite.naturalWidth > 0;
+
+            ctx.save();
+            ctx.scale(facingRight ? stretchX : -stretchX, stretchY);
+            ctx.rotate(bodyPitch);
+
+            if (hasSprite) {
+                ctx.drawImage(sprite, -f.w / 2, -f.h / 2, f.w, f.h);
+            } else {
+                const tailWag = swimWave * 6;
+                ctx.fillStyle = f.palette.fin;
+                ctx.beginPath();
+                ctx.moveTo(-26, 0);
+                ctx.lineTo(-47, -17 + tailWag);
+                ctx.lineTo(-47, 17 + tailWag);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                ctx.fillStyle = f.palette.fin;
+                ctx.beginPath();
+                ctx.moveTo(-6, -18);
+                ctx.quadraticCurveTo(2, -29 - swimWave * 2, 11, -17);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = f.palette.body;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 31, 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = f.palette.stripe;
+                ctx.beginPath();
+                ctx.ellipse(-4, 0, 7, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(17, -4, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(18.5, -4, 2.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            const label = f.qItem.hasFailed ? `#${f.qItem.index} (½đ)` : `#${f.qItem.index}`;
+            ctx.font = 'bold 13px Segoe UI, Arial';
+            const textW = ctx.measureText(label).width + 14;
+            ctx.fillStyle = f.qItem.hasFailed ? '#fef08a' : 'rgba(255, 255, 255, 0.92)';
+            ctx.beginPath();
+            ctx.roundRect(-textW / 2, -f.h / 2 - 20, textW, 18, 9);
+            ctx.fill();
+            ctx.strokeStyle = f.qItem.hasFailed ? '#ca8a04' : '#0369a1';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = f.qItem.hasFailed ? '#854d0e' : '#0369a1';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, 0, -f.h / 2 - 11);
+
+            ctx.restore();
+        }
+
+        function drawSplashes() {
+            ctx.fillStyle = '#e0f2fe';
+            for (const s of splashes) {
+                ctx.globalAlpha = Math.max(0, s.life);
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function gameLoop(t) {
+            if (isGameOver) return;
+            updateSimulation(t);
+
+            ctx.clearRect(0, 0, W, H);
+            drawBackgroundAndScenery(t);
+            for (const f of activeFishes) {
+                drawSingleFish(f, t);
+            }
+            if (caughtFish) {
+                drawSingleFish(caughtFish, t);
+            }
+            if (releasingFishAnim) {
+                drawSingleFish(releasingFishAnim.fish, t);
+            }
+            drawCatAndBoat(t);
+            drawSplashes();
+
+            rafId = requestAnimationFrame(gameLoop);
+        }
+
+        async function endGame(headingTitle) {
+            if (isGameOver) return;
+            isGameOver = true;
+            isPausedModal = false;
+            if (countdownTimer) clearInterval(countdownTimer);
+            if (rafId) cancelAnimationFrame(rafId);
+
+            document.getElementById('quizOverlay').classList.add('hidden');
+            document.getElementById('wrongOverlay').classList.add('hidden');
+
+            const timeSpentSec = Math.max(1, totalDurationSec - Math.max(0, timeLeftSec));
+            const finalScore = computeCurrentScore();
+            const maxText = rules.max_score > 0 ? ` / ${rules.max_score}` : '';
+            const scoreDisplayStr = `${finalScore}${maxText}`;
+            const basketCount = questionItems.filter(q => q.isCaughtInBasket).length;
+
+            const detailLogs = questionItems.map(q => ({
+                meaning: q.question,
+                correct: q.correctAnswer,
+                wrongTries: q.wrongTries,
+                isCorrect: q.isCaughtInBasket,
+                isHalfPoint: q.isHalfPoint,
+                status: q.status
+            }));
+
+            document.getElementById('resultHeading').textContent = headingTitle || 'HOÀN THÀNH CHUYẾN ĐI CÂU!';
+            document.getElementById('finalScoreText').textContent = `${scoreDisplayStr} điểm`;
+            document.getElementById('finalCorrectText').textContent = `${basketCount} / ${questionItems.length} con cá`;
+            document.getElementById('finalHalfNote').textContent = halfCorrectCount > 0
+                ? `(Trong đó có ${halfCorrectCount} con cá câu lại tính nửa điểm)`
+                : '';
+            document.getElementById('finalTimeText').textContent = formatDurationText(timeSpentSec);
+
+            const statusEl = document.getElementById('saveStatusText');
+            statusEl.textContent = 'Đang lưu kết quả lên hệ thống...';
+            statusEl.style.color = '#666';
+            document.getElementById('resultOverlay').classList.remove('hidden');
+
+            const { error } = await supabaseClient.from('game_submissions').insert([{
+                username: currentUser.username,
+                student_name: currentUser.full_name,
+                teacher_username: currentUser.teacher_username || activeLesson.teacher_username || '',
+                game_name: 'Mèo Câu Cá Tri Thức',
+                lesson_title: activeLesson.title,
+                correct_count: basketCount,
+                total_questions: questionItems.length,
+                score: scoreDisplayStr,
+                time_spent: timeSpentSec,
+                details: JSON.stringify(detailLogs)
+            }]);
+
+            if (error) {
+                statusEl.textContent = 'Lỗi lưu lịch sử: ' + error.message;
+                statusEl.style.color = '#d9534f';
+            } else {
+                statusEl.textContent = 'Đã lưu lịch sử làm bài thành công!';
+                statusEl.style.color = '#16a34a';
+            }
+        }
+
+        loadLessonList();
+    </script>
+</body>
+</html>

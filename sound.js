@@ -4,7 +4,8 @@
         nhacgame1: 'nhacgame1.mp3',
         nhacgame2: 'nhacgame2.mp3',
         nhacgame3: 'nhacgame3.mp3',
-        nhacgame4: 'nhacgame4.mp3'
+        nhacgame4: 'nhacgame4.mp3',
+        nhacgame5: 'nhacgame5.mp3',
     };
 
     const STATE_KEY = 'studix_bgm_state';

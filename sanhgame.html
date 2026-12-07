@@ -64,6 +64,7 @@
         .game-card.g2 { border-top-color: #f59e0b; }
         .game-card.g3 { border-top-color: #16a34a; }
         .game-card.g4 { border-top-color: #0284c7; }
+        .game-card.g5 { border-top-color: #0e7490; }
         .game-icon { font-size: 38px; margin-bottom: 10px; }
         .game-card h3 { font-size: 18px; color: #1c1e21; margin-bottom: 8px; }
         .game-card p { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 16px; }
@@ -79,6 +80,7 @@
         .g2 .badge-count { background: #fef3c7; color: #b45309; }
         .g3 .badge-count { background: #dcfce7; color: #15803d; }
         .g4 .badge-count { background: #e0f2fe; color: #0369a1; }
+        .g5 .badge-count { background: #cffafe; color: #0e7490; }
     </style>
 </head>
 <body>
@@ -128,6 +130,15 @@
             </div>
             <div><span class="badge-count" id="game4Count">Đang tải...</span></div>
         </div>
+
+        <div class="game-card g5" onclick="window.location.href='game5.html'">
+            <div>
+                <div class="game-icon">🎣</div>
+                <h3>Game 5: Mèo Câu Cá Tri Thức</h3>
+                <p>Cùng chú mèo thả cần câu cá và trả lời đúng câu hỏi trắc nghiệm để thu cá vào giỏ.</p>
+            </div>
+            <div><span class="badge-count" id="game5Count">Đang tải...</span></div>
+        </div>
     </div>
 
     <script>
@@ -163,16 +174,18 @@
             const g2 = assigned.filter(ls => ls.game_type === 'game2').length;
             const g3 = assigned.filter(ls => ls.game_type === 'game3').length;
             const g4 = assigned.filter(ls => ls.game_type === 'game4').length;
+            const g5 = assigned.filter(ls => ls.game_type === 'game5').length;
 
             document.getElementById('game1Count').textContent = `${g1} bài học`;
             document.getElementById('game2Count').textContent = `${g2} bài học`;
             document.getElementById('game3Count').textContent = `${g3} bài học`;
             document.getElementById('game4Count').textContent = `${g4} bài học`;
+            document.getElementById('game5Count').textContent = `${g5} bài học`;
         }
 
         countAssignedLessons();
     </script>
     <script src="sound.js"></script>
-<script>GameSound.playBgm('nhacsanh1');</script>
+    <script>GameSound.playBgm('nhacsanh1');</script>
 </body>
 </html>

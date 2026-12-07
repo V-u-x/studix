@@ -55,11 +55,23 @@
         .badge-ws { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #fff3cd; color: #856404; font-weight: bold; margin-top: 4px; }
         .badge-snake { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #d4edda; color: #155724; font-weight: bold; margin-top: 4px; }
         .badge-duck { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #e0f2fe; color: #0369a1; font-weight: bold; margin-top: 4px; }
+        .badge-fish { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #cffafe; color: #0e7490; font-weight: bold; margin-top: 4px; }
         .badge-rule { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #f1f3f5; color: #495057; margin-top: 4px; }
         .badge-class { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #d4edda; color: #155724; font-weight: bold; margin-top: 4px; margin-left: 4px; }
         .badge-target { background: #e7f3ff; color: #1877f2; padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: bold; }
         .badge-distractor { background: #fff3cd; color: #856404; padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: bold; }
         .inline-class-input { width: 115px !important; padding: 5px 8px !important; margin: 0 !important; font-size: 13px !important; display: inline-block; }
+
+        /* Thẻ nhập câu hỏi & nhiều đáp án cho Game 5 */
+        .g5-q-card { background: #f8fafc; border: 1.5px solid #bae6fd; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+        .g5-q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #0369a1; font-weight: bold; }
+        .g5-opt-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+        .g5-opt-row input[type="radio"] { width: 17px; height: 17px; accent-color: #16a34a; cursor: pointer; flex-shrink: 0; }
+        .g5-opt-letter { font-weight: bold; font-size: 13px; color: #0369a1; min-width: 18px; }
+        .g5-opt-row input[type="text"] { margin: 0; padding: 6px 9px; font-size: 14px; }
+        .btn-mini-add { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .btn-mini-add:hover { background: #bae6fd; }
+        .btn-mini-del { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 4px 8px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
 
         .table-wrap { width: 100%; overflow-x: auto; margin-top: 10px; }
         table { width: 100%; border-collapse: collapse; min-width: 450px; }
@@ -232,6 +244,7 @@
                     <option value="game2">Game 2: Tìm Từ Ẩn (Word Search)</option>
                     <option value="game3">Game 3: Rắn Săn Chữ (Word Snake)</option>
                     <option value="game4">Game 4: Vịt Sắp Xếp Câu (Sentence Duck)</option>
+                    <option value="game5">Game 5: Mèo Câu Cá Tri Thức</option>
                 </select>
 
                 <div class="row-2">
@@ -307,11 +320,24 @@
                 <!-- Khu vực nhập riêng cho Game 4 (Vịt Sắp Xếp Câu) -->
                 <div id="game4Fields" class="hidden">
                     <label>Danh sách câu cần sắp xếp (Mỗi dòng: <b>Nghĩa tiếng Việt - Câu tiếng Anh</b>):</label>
-                    <p style="font-size:12px; color:#555; margin-bottom:4px;">Hệ thống tự tách câu tiếng Anh thành từng từ trên lưng các chú vịt bơi loanh quanh để học sinh kéo thả vào lá sen. (Có thể thêm từ nhiễu riêng cuối dòng sau dấu <b>||</b>).</p>
-                    <textarea id="duckSentencesInput" placeholder="Tôi là giáo viên - I am a teacher&#10;Cô ấy thích đọc sách - She likes reading books || read, book"></textarea>
+                    <p style="font-size:12px; color:#555; margin-bottom:4px;">Hệ thống tự tách câu tiếng Anh thành từng từ trên lưng các chú vịt bơi loanh quanh để học sinh kéo thả vào lá sen.</p>
+                    <textarea id="duckSentencesInput" placeholder="Tôi là giáo viên - I am a teacher&#10;Cô ấy thích đọc sách - She likes reading books"></textarea>
 
                     <label>Danh sách từ gây nhiễu chung cho các chú vịt (cách nhau dấu phẩy hoặc xuống dòng, tùy chọn):</label>
                     <textarea id="duckDistractorsInput" style="height:65px;" placeholder="is, are, has, have, do, does, very, quickly"></textarea>
+                </div>
+
+                <!-- Khu vực nhập riêng cho Game 5 (Mèo Câu Cá Tri Thức) -->
+                <div id="game5Fields" class="hidden">
+                    <label>Danh sách câu hỏi gắn với từng con cá (Tích chọn ô tròn bên trái để đánh dấu <b>Đáp án đúng</b>, có thể thêm nhiều hơn 4 đáp án):</label>
+                    <div id="g5QuestionsList" style="margin-top:6px;"></div>
+                    <button type="button" class="btn-mini-add" style="margin-bottom:10px;" onclick="addG5QuestionCard('g5QuestionsList')">+ Thêm câu hỏi mới</button>
+
+                    <details class="bulk-box" style="margin-top:6px; margin-bottom:10px;">
+                        <summary>Hoặc dán nhanh nhiều câu hỏi cùng lúc (không giới hạn số đáp án)</summary>
+                        <p style="font-size:12px; color:#555; margin-bottom:4px;">Mỗi dòng 1 câu theo mẫu: <b>Câu hỏi || *Đáp án đúng | Đáp án sai 1 | Đáp án sai 2 | Đáp án sai 3 | Đáp án sai 4...</b> (nếu không đặt dấu <b>*</b>, hệ thống lấy đáp án đầu tiên làm đáp án đúng).</p>
+                        <textarea id="g5BulkInput" style="height:95px;" placeholder="What does a cow eat in the field? || *Grass | Meat | Fish | Rocks | Plastic&#10;Thủ đô của Việt Nam là gì? || *Hà Nội | Đà Nẵng | Huế | Cần Thơ | Hải Phòng | Nha Trang"></textarea>
+                    </details>
                 </div>
 
                 <button class="btn btn-green" id="createLessonBtn" onclick="createLesson()">Tạo bài học trò chơi</button>
@@ -515,7 +541,7 @@
         </div>
     </div>
 
-    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2, 3 & 4) -->
+    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2, 3, 4 & 5) -->
     <div id="editLessonRuleModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditLessonRuleModal()">
         <div class="modal-box" style="max-width: 580px;">
             <div class="modal-header">
@@ -601,7 +627,7 @@
         </div>
     </div>
 
-    <!-- Modal 2: Sửa từ vựng / câu trong bài học trò chơi (Cả Game 1, 2, 3 & 4) -->
+    <!-- Modal 2: Sửa từ vựng / câu trong bài học trò chơi (Cả Game 1, 2, 3, 4 & 5) -->
     <div id="lessonModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLessonModal()">
         <div class="modal-box">
             <div class="modal-header">
@@ -644,13 +670,27 @@
                     <button class="btn btn-orange" style="padding:8px;" onclick="appendWordsToLesson('ws')">+ Thêm vào bài</button>
                 </div>
 
+                <!-- Khu vực thêm câu hỏi cho Game 5 -->
+                <div id="modalGame5AddArea" class="hidden" style="margin-bottom:12px;">
+                    <label>Thêm câu hỏi mới cho Game 5 (Tích chọn ô tròn làm đáp án đúng, có thể thêm nhiều hơn 4 đáp án):</label>
+                    <div id="modalG5QuestionsList" style="margin-top:6px;"></div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                        <button type="button" class="btn-mini-add" onclick="addG5QuestionCard('modalG5QuestionsList')">+ Thêm khung câu hỏi</button>
+                    </div>
+                    <details class="bulk-box" style="margin-top:4px; margin-bottom:8px;">
+                        <summary>Hoặc dán nhanh nhiều câu: Câu hỏi || *Đáp án đúng | Sai 1 | Sai 2 | Sai 3 | Sai 4...</summary>
+                        <textarea id="modalG5BulkInput" style="height:65px;" placeholder="Câu hỏi mới || *Đáp án đúng | Đáp án sai 1 | Đáp án sai 2 | Đáp án sai 3 | Đáp án sai 4"></textarea>
+                    </details>
+                    <button class="btn btn-green" style="padding:8px;" onclick="appendWordsToLesson('game5')">+ Lưu câu hỏi vào bài</button>
+                </div>
+
                 <div class="table-wrap">
                     <table>
                         <thead>
                             <tr>
                                 <th>Loại</th>
-                                <th>Nghĩa tiếng Việt</th>
-                                <th>Từ / Câu tiếng Anh</th>
+                                <th id="modalCol2Header">Nghĩa tiếng Việt</th>
+                                <th id="modalCol3Header">Từ / Câu tiếng Anh</th>
                                 <th>Xóa</th>
                             </tr>
                         </thead>
@@ -1282,13 +1322,198 @@
             loadAllTeacherData();
         }
 
-        // --- FORM TRÒ CHƠI (GAME 1, GAME 2, GAME 3 & GAME 4) ---
+        // --- FORM TRÒ CHƠI (GAME 1, 2, 3, 4 & 5) ---
         function toggleLessonGameForm() {
             const gType = document.getElementById('lessonGameType').value;
             document.getElementById('game1Fields').classList.toggle('hidden', gType !== 'game1');
             document.getElementById('game2Fields').classList.toggle('hidden', gType !== 'game2');
             document.getElementById('game3Fields').classList.toggle('hidden', gType !== 'game3');
             document.getElementById('game4Fields').classList.toggle('hidden', gType !== 'game4');
+            document.getElementById('game5Fields').classList.toggle('hidden', gType !== 'game5');
+        }
+
+        // Trình dựng câu hỏi nhiều đáp án (không giới hạn số đáp án) cho Game 5
+        let g5CardCounter = 0;
+
+        function refreshG5CardLabels(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const cards = container.querySelectorAll('.g5-q-card');
+            cards.forEach((card, qIdx) => {
+                const titleSpan = card.querySelector('.g5-q-title');
+                if (titleSpan) titleSpan.textContent = `🐟 Cá câu hỏi #${qIdx + 1}`;
+                const optRows = card.querySelectorAll('.g5-opt-row');
+                optRows.forEach((row, oIdx) => {
+                    const letterSpan = row.querySelector('.g5-opt-letter');
+                    if (letterSpan) letterSpan.textContent = `${String.fromCharCode(65 + oIdx)}.`;
+                });
+            });
+        }
+
+        function addG5OptionRow(btnEl, presetText = '', isChecked = false) {
+            const card = btnEl.closest('.g5-q-card');
+            const optsWrap = card.querySelector('.g5-opts-wrap');
+            const radioGroupName = card.dataset.group;
+            const optIdx = optsWrap.querySelectorAll('.g5-opt-row').length;
+
+            const row = document.createElement('div');
+            row.className = 'g5-opt-row';
+            row.innerHTML = `
+                <input type="radio" name="${radioGroupName}" ${isChecked ? 'checked' : ''} title="Chọn làm đáp án đúng">
+                <span class="g5-opt-letter">${String.fromCharCode(65 + optIdx)}.</span>
+                <input type="text" class="g5-opt-input" placeholder="Nhập đáp án ${String.fromCharCode(65 + optIdx)}..." value="${presetText.replace(/"/g, '&quot;')}">
+                <button type="button" class="btn-mini-del" title="Xóa đáp án này" onclick="removeG5OptionRow(this)">×</button>
+            `;
+            optsWrap.appendChild(row);
+            refreshG5CardLabels(card.parentElement.id);
+        }
+
+        function removeG5OptionRow(delBtn) {
+            const card = delBtn.closest('.g5-q-card');
+            const optsWrap = card.querySelector('.g5-opts-wrap');
+            const rows = optsWrap.querySelectorAll('.g5-opt-row');
+            if (rows.length <= 2) {
+                alert('Mỗi câu hỏi cần có ít nhất 2 đáp án!');
+                return;
+            }
+            const wasChecked = delBtn.closest('.g5-opt-row').querySelector('input[type="radio"]').checked;
+            delBtn.closest('.g5-opt-row').remove();
+            if (wasChecked) {
+                const firstRadio = optsWrap.querySelector('input[type="radio"]');
+                if (firstRadio) firstRadio.checked = true;
+            }
+            refreshG5CardLabels(card.parentElement.id);
+        }
+
+        function addG5QuestionCard(containerId, defaultOptionCount = 4) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            g5CardCounter++;
+            const groupName = `g5_ans_${g5CardCounter}_${Date.now()}`;
+
+            const card = document.createElement('div');
+            card.className = 'g5-q-card';
+            card.dataset.group = groupName;
+            card.innerHTML = `
+                <div class="g5-q-head">
+                    <span class="g5-q-title">🐟 Cá câu hỏi</span>
+                    <button type="button" class="btn-mini-del" onclick="removeG5QuestionCard(this)">Xóa câu</button>
+                </div>
+                <input type="text" class="g5-q-text" placeholder="Nhập nội dung câu hỏi..." style="margin-top:0; margin-bottom:8px; font-weight:600;">
+                <div class="g5-opts-wrap"></div>
+                <button type="button" class="btn-mini-add" style="margin-top:2px;" onclick="addG5OptionRow(this)">+ Thêm đáp án</button>
+            `;
+            container.appendChild(card);
+
+            const addOptBtn = card.querySelector('.btn-mini-add');
+            for (let i = 0; i < defaultOptionCount; i++) {
+                addG5OptionRow(addOptBtn, '', i === 0);
+            }
+            refreshG5CardLabels(containerId);
+        }
+
+        function removeG5QuestionCard(btnEl) {
+            const card = btnEl.closest('.g5-q-card');
+            const container = card.parentElement;
+            if (container.querySelectorAll('.g5-q-card').length <= 1) {
+                card.querySelector('.g5-q-text').value = '';
+                card.querySelectorAll('.g5-opt-input').forEach(inp => inp.value = '');
+                const firstRadio = card.querySelector('input[type="radio"]');
+                if (firstRadio) firstRadio.checked = true;
+                return;
+            }
+            card.remove();
+            refreshG5CardLabels(container.id);
+        }
+
+        function collectG5QuestionsFromContainer(containerId) {
+            const container = document.getElementById(containerId);
+            const cards = container ? container.querySelectorAll('.g5-q-card') : [];
+            const results = [];
+
+            for (let i = 0; i < cards.length; i++) {
+                const card = cards[i];
+                const qText = card.querySelector('.g5-q-text').value.trim();
+                const optRows = [...card.querySelectorAll('.g5-opt-row')];
+
+                const filledOpts = [];
+                let selectedAnswerIdx = 0;
+                let hasAnyText = qText.length > 0;
+
+                optRows.forEach((row) => {
+                    const val = row.querySelector('.g5-opt-input').value.trim();
+                    const isChecked = row.querySelector('input[type="radio"]').checked;
+                    if (val) {
+                        hasAnyText = true;
+                        if (isChecked) selectedAnswerIdx = filledOpts.length;
+                        filledOpts.push(val);
+                    }
+                });
+
+                if (!hasAnyText) continue;
+
+                if (!qText) {
+                    return { error: `Câu hỏi số ${i + 1} đang để trống nội dung câu hỏi!` };
+                }
+                if (filledOpts.length < 2) {
+                    return { error: `Câu hỏi "${qText}" cần có ít nhất 2 đáp án không trống!` };
+                }
+
+                results.push({
+                    english_word: qText,
+                    meaning: JSON.stringify({
+                        options: filledOpts,
+                        answer: selectedAnswerIdx
+                    })
+                });
+            }
+            return { rows: results };
+        }
+
+        function parseG5BulkLines(rawText) {
+            const rows = [];
+            const lines = String(rawText || '').split('\n').map(l => l.trim()).filter(Boolean);
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                let qPart = '';
+                let optsPart = '';
+
+                if (line.includes('||')) {
+                    const idx = line.indexOf('||');
+                    qPart = line.slice(0, idx).trim();
+                    optsPart = line.slice(idx + 2).trim();
+                } else if (line.includes('-')) {
+                    const idx = line.indexOf('-');
+                    qPart = line.slice(0, idx).trim();
+                    optsPart = line.slice(idx + 1).trim();
+                } else {
+                    return { error: `Dòng ${i + 1} sai định dạng (cần dùng dấu || giữa câu hỏi và các đáp án):\n"${line}"` };
+                }
+
+                const rawOpts = optsPart.split('|').map(s => s.trim()).filter(Boolean);
+                if (!qPart || rawOpts.length < 2) {
+                    return { error: `Dòng ${i + 1} cần có câu hỏi và ít nhất 2 đáp án ngăn cách bởi dấu |:\n"${line}"` };
+                }
+
+                let answerIdx = 0;
+                const cleanOpts = rawOpts.map((opt, idx) => {
+                    if (opt.startsWith('*')) {
+                        answerIdx = idx;
+                        return opt.replace(/^\*+/, '').trim();
+                    }
+                    return opt;
+                });
+
+                rows.push({
+                    english_word: qPart,
+                    meaning: JSON.stringify({
+                        options: cleanOpts,
+                        answer: answerIdx
+                    })
+                });
+            }
+            return { rows };
         }
 
         function parseTargetLines(rawText) {
@@ -1431,6 +1656,22 @@
                     return;
                 }
                 allWordRows = [...duckRows, ...duckDistractors];
+            } else if (game_type === 'game5') {
+                const cardRes = collectG5QuestionsFromContainer('g5QuestionsList');
+                if (cardRes.error) {
+                    alert(cardRes.error);
+                    return;
+                }
+                const bulkRes = parseG5BulkLines(document.getElementById('g5BulkInput').value);
+                if (bulkRes.error) {
+                    alert(bulkRes.error);
+                    return;
+                }
+                allWordRows = [...cardRes.rows, ...bulkRes.rows];
+                if (!allWordRows.length) {
+                    alert('Vui lòng nhập ít nhất 1 câu hỏi kèm từ 2 đáp án trở lên cho Game 5!');
+                    return;
+                }
             }
 
             const btn = document.getElementById('createLessonBtn');
@@ -1474,6 +1715,9 @@
                 document.getElementById('snakeWordsInput').value = '';
                 document.getElementById('duckSentencesInput').value = '';
                 document.getElementById('duckDistractorsInput').value = '';
+                document.getElementById('g5BulkInput').value = '';
+                document.getElementById('g5QuestionsList').innerHTML = '';
+                addG5QuestionCard('g5QuestionsList');
                 loadAllTeacherData();
             }
 
@@ -1897,6 +2141,9 @@
                         const dCount = lsWords.length - sCount;
                         infoBadge = `<span class="badge-duck">Game 4: Vịt Sắp Xếp Câu | ${ls.duration || 5} phút | ${sCount} câu | ${dCount} vịt gây nhiễu</span>`;
                         editBtnText = 'Sửa câu';
+                    } else if (ls.game_type === 'game5') {
+                        infoBadge = `<span class="badge-fish">Game 5: Mèo Câu Cá | ${ls.duration || 5} phút | ${lsWords.length} câu hỏi</span>`;
+                        editBtnText = 'Sửa câu hỏi';
                     } else {
                         const tCount = lsWords.filter(w => w.meaning && w.meaning.trim() !== '').length;
                         const dCount = lsWords.length - tCount;
@@ -2136,7 +2383,7 @@
             loadAllTeacherData();
         }
 
-        // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1, GAME 2, GAME 3 VÀ GAME 4) ---
+        // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1, 2, 3, 4 VÀ 5) ---
         let modalWordsCache = [];
 
         async function openLessonModal(index) {
@@ -2148,6 +2395,10 @@
             document.getElementById('modalGame1AddArea').classList.toggle('hidden', gType !== 'game1');
             document.getElementById('modalGame4AddArea').classList.toggle('hidden', gType !== 'game4');
             document.getElementById('modalGame2AddArea').classList.toggle('hidden', gType !== 'game2' && gType !== 'game3');
+            document.getElementById('modalGame5AddArea').classList.toggle('hidden', gType !== 'game5');
+
+            document.getElementById('modalCol2Header').textContent = gType === 'game5' ? 'Nội dung câu hỏi' : 'Nghĩa tiếng Việt';
+            document.getElementById('modalCol3Header').textContent = gType === 'game5' ? 'Các đáp án (✓ = Đáp án đúng)' : 'Từ / Câu tiếng Anh';
 
             const wsInputEl = document.getElementById('modalAddWsWords');
             if (gType === 'game2') {
@@ -2156,6 +2407,10 @@
             } else if (gType === 'game3') {
                 document.getElementById('modalGame2SizeLabel').innerHTML = `Thêm từ mới vào bài Rắn Săn Chữ (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):`;
                 wsInputEl.placeholder = 'Con gấu - Bear\nCon hổ - Tiger';
+            } else if (gType === 'game5') {
+                document.getElementById('modalG5QuestionsList').innerHTML = '';
+                document.getElementById('modalG5BulkInput').value = '';
+                addG5QuestionCard('modalG5QuestionsList');
             }
             document.getElementById('lessonModal').classList.remove('hidden');
             await loadModalWords();
@@ -2178,6 +2433,30 @@
             }
             const gType = activeLessonObj.game_type || 'game1';
             tbody.innerHTML = modalWordsCache.map(w => {
+                if (gType === 'game5') {
+                    let optsHtml = w.meaning || '';
+                    try {
+                        const parsed = JSON.parse(w.meaning);
+                        if (Array.isArray(parsed.options)) {
+                            const ansIdx = Number(parsed.answer) || 0;
+                            optsHtml = parsed.options.map((opt, idx) => {
+                                const letter = String.fromCharCode(65 + idx);
+                                if (idx === ansIdx) {
+                                    return `<span style="display:inline-block; background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:2px 7px; border-radius:4px; margin:2px 3px; font-weight:bold;">✓ ${letter}: ${opt}</span>`;
+                                }
+                                return `<span style="display:inline-block; background:#f1f5f9; color:#334155; padding:2px 7px; border-radius:4px; margin:2px 3px;">${letter}: ${opt}</span>`;
+                            }).join('');
+                        }
+                    } catch (e) {}
+                    return `
+                        <tr>
+                            <td><span class="badge-fish">Cá câu hỏi</span></td>
+                            <td><b>${w.english_word}</b></td>
+                            <td>${optsHtml}</td>
+                            <td><button class="btn-sm btn-del" onclick="deleteSingleWord(${w.id})">Xóa</button></td>
+                        </tr>`;
+                }
+
                 const hasMeaning = w.meaning && w.meaning.trim() !== '';
                 let badge = '';
                 if (gType === 'game2') {
@@ -2224,6 +2503,25 @@
                     return;
                 }
                 document.getElementById('modalAddDuckDistractors').value = '';
+            } else if (type === 'game5') {
+                const cardRes = collectG5QuestionsFromContainer('modalG5QuestionsList');
+                if (cardRes.error) {
+                    alert(cardRes.error);
+                    return;
+                }
+                const bulkRes = parseG5BulkLines(document.getElementById('modalG5BulkInput').value);
+                if (bulkRes.error) {
+                    alert(bulkRes.error);
+                    return;
+                }
+                rows = [...cardRes.rows, ...bulkRes.rows];
+                if (!rows.length) {
+                    alert('Vui lòng nhập ít nhất 1 câu hỏi kèm từ 2 đáp án trở lên!');
+                    return;
+                }
+                document.getElementById('modalG5QuestionsList').innerHTML = '';
+                document.getElementById('modalG5BulkInput').value = '';
+                addG5QuestionCard('modalG5QuestionsList');
             } else if (type === 'ws') {
                 rows = parseWordSearchInput(document.getElementById('modalAddWsWords').value);
                 if (!rows.length) {
@@ -2311,7 +2609,7 @@
 
             body.innerHTML = `
                 <table>
-                    <thead><tr><th>Từ vựng / Nghĩa</th><th>Đáp án đúng</th><th>Chọn nhầm</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Từ vựng / Câu hỏi</th><th>Đáp án đúng</th><th>Chọn nhầm</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                         ${list.map(it => `
                             <tr class="${it.isCorrect ? '' : 'row-err'}">
@@ -2333,6 +2631,7 @@
 
         renderP2Inputs();
         renderP3Inputs();
+        addG5QuestionCard('g5QuestionsList');
         loadAllTeacherData();
     </script>
     <script src="sound.js"></script>
