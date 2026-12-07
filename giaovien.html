@@ -45,6 +45,7 @@
         .btn:disabled { background: #9cb4d8; cursor: not-allowed; }
         .btn-green { background: #28a745; }
         .btn-orange { background: #e67e22; }
+        .btn-purple { background: #7c3aed; }
         .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 4px; border: none; color: #fff; cursor: pointer; white-space: nowrap; }
         .btn-del { background: #dc3545; }
         .btn-edit { background: #1877f2; }
@@ -56,6 +57,7 @@
         .badge-snake { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #d4edda; color: #155724; font-weight: bold; margin-top: 4px; }
         .badge-duck { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #e0f2fe; color: #0369a1; font-weight: bold; margin-top: 4px; }
         .badge-fish { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #cffafe; color: #0e7490; font-weight: bold; margin-top: 4px; }
+        .badge-magic { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #ede9fe; color: #5b21b6; font-weight: bold; margin-top: 4px; }
         .badge-rule { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #f1f3f5; color: #495057; margin-top: 4px; }
         .badge-class { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #d4edda; color: #155724; font-weight: bold; margin-top: 4px; margin-left: 4px; }
         .badge-target { background: #e7f3ff; color: #1877f2; padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: bold; }
@@ -72,6 +74,18 @@
         .btn-mini-add { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
         .btn-mini-add:hover { background: #bae6fd; }
         .btn-mini-del { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 4px 8px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+
+        /* Khu vực thiết kế Game 6: Ô Chữ Phép Thuật */
+        .g6-magic-box { background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+        .g6-magic-box h4 { font-size: 15px; color: #5b21b6; margin-bottom: 6px; }
+        .g6-row-item { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; background: #fff; padding: 7px 9px; border-radius: 6px; border: 1px solid #ddd6fe; }
+        .g6-row-num { font-weight: bold; font-size: 13px; color: #6d28d9; min-width: 24px; }
+        .g6-row-item input { margin: 0; padding: 7px 9px; font-size: 14px; }
+        .g6-preview-box { margin-top: 8px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+        .g6-preview-ok { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+        .g6-preview-err { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .g6-mini-row { font-family: Consolas, monospace; font-size: 14px; letter-spacing: 2px; margin-top: 3px; }
+        .g6-mini-kw { background: #10b981; color: #fff; font-weight: bold; padding: 1px 4px; border-radius: 3px; }
 
         .table-wrap { width: 100%; overflow-x: auto; margin-top: 10px; }
         table { width: 100%; border-collapse: collapse; min-width: 450px; }
@@ -94,7 +108,7 @@
         .row-err { background: #fff5f5; }
         .detail-section-title { font-weight: bold; color: #1877f2; margin: 14px 0 6px; font-size: 15px; }
 
-        @media (max-width: 768px) { .grid, .row-2 { flex-direction: column; gap: 0; } }
+        @media (max-width: 768px) { .grid, .row-2, .g6-row-item { flex-direction: column; gap: 6px; align-items: stretch; } }
     </style>
 </head>
 <body>
@@ -245,6 +259,7 @@
                     <option value="game3">Game 3: Rắn Săn Chữ (Word Snake)</option>
                     <option value="game4">Game 4: Vịt Sắp Xếp Câu (Sentence Duck)</option>
                     <option value="game5">Game 5: Mèo Câu Cá Tri Thức</option>
+                    <option value="game6">Game 6: Ô Chữ Phép Thuật</option>
                 </select>
 
                 <div class="row-2">
@@ -274,7 +289,7 @@
                 </div>
                 <div class="row-2">
                     <div>
-                        <label>Mỗi câu đúng (+ điểm):</label>
+                        <label>Mỗi câu/hàng đúng (+ điểm):</label>
                         <input type="number" id="plusPoint" value="1" step="0.1" min="0">
                     </div>
                     <div>
@@ -338,6 +353,51 @@
                         <p style="font-size:12px; color:#555; margin-bottom:4px;">Mỗi dòng 1 câu theo mẫu: <b>Câu hỏi || *Đáp án đúng | Đáp án sai 1 | Đáp án sai 2 | Đáp án sai 3 | Đáp án sai 4...</b> (nếu không đặt dấu <b>*</b>, hệ thống lấy đáp án đầu tiên làm đáp án đúng).</p>
                         <textarea id="g5BulkInput" style="height:95px;" placeholder="What does a cow eat in the field? || *Grass | Meat | Fish | Rocks | Plastic&#10;Thủ đô của Việt Nam là gì? || *Hà Nội | Đà Nẵng | Huế | Cần Thơ | Hải Phòng | Nha Trang"></textarea>
                     </details>
+                </div>
+
+                <!-- Khu vực nhập riêng cho Game 6 (Ô Chữ Phép Thuật) -->
+                <div id="game6Fields" class="hidden">
+                    <div class="g6-magic-box">
+                        <h4>🔮 Thiết lập Từ khóa chính & Điểm thưởng cột dọc</h4>
+                        <div class="row-2">
+                            <div>
+                                <label>Từ khóa chính (cột dọc):</label>
+                                <input type="text" id="g6MainKeyword" class="upper-text" placeholder="VD: OE hoặc MAGIC" oninput="previewGame6Create()">
+                            </div>
+                            <div>
+                                <label>Gợi ý từ khóa (tùy chọn):</label>
+                                <input type="text" id="g6KeywordHint" placeholder="VD: Từ gồm 2 chữ cái...">
+                            </div>
+                        </div>
+                        <div class="row-2">
+                            <div>
+                                <label>Giải đúng Từ khóa chính (+ điểm):</label>
+                                <input type="number" id="g6KeywordPlus" value="3" step="0.1" min="0">
+                            </div>
+                            <div>
+                                <label>Đoán sai Từ khóa chính (− điểm):</label>
+                                <input type="number" id="g6KeywordMinus" value="1" step="0.1" min="0">
+                            </div>
+                        </div>
+                        <p style="font-size:12px; color:#4c1d95;">
+                            * Hệ thống tự sắp xếp các đáp án hàng ngang để tạo thành cột dọc <b>Từ khóa chính</b>. Nếu các đáp án hàng ngang không đủ chữ cái ghép thành từ khóa chính, hệ thống sẽ không cho đăng tải.
+                        </p>
+                    </div>
+
+                    <label>Danh sách câu hỏi phụ & đáp án hàng ngang:</label>
+                    <div id="g6RowsList" style="margin-top:6px;"></div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                        <button type="button" class="btn-mini-add" onclick="addG6RowCard('g6RowsList')">+ Thêm câu hỏi hàng ngang</button>
+                        <button type="button" class="btn-mini-add" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="previewGame6Create(true)">✨ Kiểm tra khớp từ khóa</button>
+                    </div>
+
+                    <details class="bulk-box" style="margin-top:6px; margin-bottom:8px;">
+                        <summary>Hoặc dán nhanh danh sách: Câu hỏi - Đáp án hàng ngang</summary>
+                        <p style="font-size:12px; color:#555; margin-bottom:4px;">Mỗi dòng 1 câu theo mẫu: <b>Câu hỏi phụ - Đáp án</b> (VD: <i>Xin chào là gì - hello</i>).</p>
+                        <textarea id="g6BulkInput" style="height:80px;" placeholder="Xin chào là gì - hello&#10;Tạm biệt là gì - bye" oninput="previewGame6Create()"></textarea>
+                    </details>
+
+                    <div id="g6CreatePreview" class="g6-preview-box hidden"></div>
                 </div>
 
                 <button class="btn btn-green" id="createLessonBtn" onclick="createLesson()">Tạo bài học trò chơi</button>
@@ -541,7 +601,7 @@
         </div>
     </div>
 
-    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2, 3, 4 & 5) -->
+    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2, 3, 4, 5 & 6) -->
     <div id="editLessonRuleModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditLessonRuleModal()">
         <div class="modal-box" style="max-width: 580px;">
             <div class="modal-header">
@@ -572,7 +632,7 @@
                 </div>
 
                 <div class="part-box" style="margin-top:6px;">
-                    <h4>Cơ chế tính điểm</h4>
+                    <h4>Cơ chế tính điểm hàng ngang / câu lẻ</h4>
                     <div class="row-2">
                         <div>
                             <label>Thang điểm tối đa (0 = không giới hạn):</label>
@@ -591,6 +651,23 @@
                         <div>
                             <label>Mỗi lần sai (− điểm):</label>
                             <input type="number" id="editLessonMinusPoint" step="0.1" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Điểm riêng cho Từ khóa chính của Game 6 -->
+                <div id="editLessonGame6Wrap" class="g6-magic-box hidden" style="margin-top:6px;">
+                    <h4>🔮 Điểm thưởng & Gợi ý Từ khóa chính (Game 6)</h4>
+                    <label>Gợi ý từ khóa chính:</label>
+                    <input type="text" id="editLessonG6Hint" placeholder="Gợi ý hiển thị khi học sinh bấm Giải Từ Khóa">
+                    <div class="row-2">
+                        <div>
+                            <label>Giải đúng Từ khóa chính (+ điểm):</label>
+                            <input type="number" id="editLessonG6Plus" step="0.1" min="0">
+                        </div>
+                        <div>
+                            <label>Đoán sai Từ khóa chính (− điểm):</label>
+                            <input type="number" id="editLessonG6Minus" step="0.1" min="0">
                         </div>
                     </div>
                 </div>
@@ -627,7 +704,7 @@
         </div>
     </div>
 
-    <!-- Modal 2: Sửa từ vựng / câu trong bài học trò chơi (Cả Game 1, 2, 3, 4 & 5) -->
+    <!-- Modal 2: Sửa từ vựng / câu trong bài học trò chơi (Cả Game 1, 2, 3, 4, 5 & 6) -->
     <div id="lessonModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLessonModal()">
         <div class="modal-box">
             <div class="modal-header">
@@ -684,7 +761,31 @@
                     <button class="btn btn-green" style="padding:8px;" onclick="appendWordsToLesson('game5')">+ Lưu câu hỏi vào bài</button>
                 </div>
 
-                <div class="table-wrap">
+                <!-- Khu vực sửa bộ Ô Chữ cho Game 6 -->
+                <div id="modalGame6Area" class="hidden">
+                    <div class="g6-magic-box">
+                        <h4>🔮 Chỉnh sửa Từ khóa chính & Các hàng ngang Ô Chữ</h4>
+                        <div class="row-2">
+                            <div>
+                                <label>Từ khóa chính (cột dọc):</label>
+                                <input type="text" id="modalG6MainKeyword" class="upper-text" oninput="previewGame6Modal()">
+                            </div>
+                            <div>
+                                <label>Gợi ý từ khóa:</label>
+                                <input type="text" id="modalG6KeywordHint">
+                            </div>
+                        </div>
+                        <div id="modalG6RowsList" style="margin-top:6px;"></div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                            <button type="button" class="btn-mini-add" onclick="addG6RowCard('modalG6RowsList', '', '', true)">+ Thêm hàng ngang</button>
+                            <button type="button" class="btn-mini-add" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="previewGame6Modal(true)">✨ Kiểm tra khớp từ khóa</button>
+                        </div>
+                        <div id="modalG6Preview" class="g6-preview-box hidden"></div>
+                    </div>
+                    <button class="btn btn-purple" id="saveModalG6Btn" style="padding:10px;" onclick="saveModalGame6()">💾 Lưu thay đổi Ô Chữ Phép Thuật</button>
+                </div>
+
+                <div class="table-wrap" id="modalStandardTableWrap">
                     <table>
                         <thead>
                             <tr>
@@ -774,6 +875,14 @@
 
         function cleanEnglishLetters(str) {
             return String(str || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+        }
+
+        function normalizeCrosswordWord(str) {
+            return String(str || '').replace(/\s+/g, '').toUpperCase();
+        }
+
+        function stripAccents(str) {
+            return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D');
         }
 
         function toggleClassChip(inputId, className) {
@@ -1322,7 +1431,7 @@
             loadAllTeacherData();
         }
 
-        // --- FORM TRÒ CHƠI (GAME 1, 2, 3, 4 & 5) ---
+        // --- FORM TRÒ CHƠI (GAME 1, 2, 3, 4, 5 & 6) ---
         function toggleLessonGameForm() {
             const gType = document.getElementById('lessonGameType').value;
             document.getElementById('game1Fields').classList.toggle('hidden', gType !== 'game1');
@@ -1330,6 +1439,7 @@
             document.getElementById('game3Fields').classList.toggle('hidden', gType !== 'game3');
             document.getElementById('game4Fields').classList.toggle('hidden', gType !== 'game4');
             document.getElementById('game5Fields').classList.toggle('hidden', gType !== 'game5');
+            document.getElementById('game6Fields').classList.toggle('hidden', gType !== 'game6');
         }
 
         // Trình dựng câu hỏi nhiều đáp án (không giới hạn số đáp án) cho Game 5
@@ -1516,6 +1626,221 @@
             return { rows };
         }
 
+        // --- TRÌNH DỰNG & KIỂM TRA TỪ KHÓA CHO GAME 6: Ô CHỮ PHÉP THUẬT ---
+        function refreshG6RowNumbers(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.querySelectorAll('.g6-row-item').forEach((row, idx) => {
+                const numEl = row.querySelector('.g6-row-num');
+                if (numEl) numEl.textContent = `#${idx + 1}`;
+            });
+        }
+
+        function addG6RowCard(containerId, presetQ = '', presetAns = '', isModal = false) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'g6-row-item';
+            const handlerName = isModal ? 'previewGame6Modal()' : 'previewGame6Create()';
+            row.innerHTML = `
+                <span class="g6-row-num">#1</span>
+                <input type="text" class="g6-q-inp" style="flex:2;" placeholder="Câu hỏi phụ (VD: Xin chào là gì)" value="${presetQ.replace(/"/g, '&quot;')}" oninput="${handlerName}">
+                <input type="text" class="g6-ans-inp upper-text" style="flex:1.1;" placeholder="Đáp án (VD: HELLO)" value="${presetAns.replace(/"/g, '&quot;')}" oninput="${handlerName}">
+                <button type="button" class="btn-mini-del" title="Xóa hàng này" onclick="removeG6RowCard(this, ${isModal})">×</button>
+            `;
+            container.appendChild(row);
+            refreshG6RowNumbers(containerId);
+        }
+
+        function removeG6RowCard(btnEl, isModal = false) {
+            const row = btnEl.closest('.g6-row-item');
+            const container = row.parentElement;
+            if (container.querySelectorAll('.g6-row-item').length <= 1) {
+                row.querySelector('.g6-q-inp').value = '';
+                row.querySelector('.g6-ans-inp').value = '';
+            } else {
+                row.remove();
+                refreshG6RowNumbers(container.id);
+            }
+            if (isModal) previewGame6Modal();
+            else previewGame6Create();
+        }
+
+        function collectG6Rows(containerId, bulkInputId = '') {
+            const container = document.getElementById(containerId);
+            const items = container ? [...container.querySelectorAll('.g6-row-item')] : [];
+            const rows = [];
+
+            for (let i = 0; i < items.length; i++) {
+                const q = items[i].querySelector('.g6-q-inp').value.trim();
+                const ans = items[i].querySelector('.g6-ans-inp').value.trim();
+                if (!q && !ans) continue;
+                if (!q || !ans) {
+                    return { error: `Hàng ngang #${i + 1} cần nhập đủ cả Câu hỏi phụ và Đáp án!` };
+                }
+                rows.push({ question: q, answer: ans });
+            }
+
+            if (bulkInputId) {
+                const bulkRaw = document.getElementById(bulkInputId).value.trim();
+                if (bulkRaw) {
+                    const lines = bulkRaw.split('\n').map(l => l.trim()).filter(Boolean);
+                    for (let i = 0; i < lines.length; i++) {
+                        const parts = lines[i].split('-');
+                        if (parts.length < 2) {
+                            return { error: `Dòng ${i + 1} ở khung dán nhanh sai định dạng (cần: Câu hỏi - Đáp án):\n"${lines[i]}"` };
+                        }
+                        const q = parts[0].trim();
+                        const ans = parts.slice(1).join('-').trim();
+                        if (!q || !ans) {
+                            return { error: `Dòng ${i + 1} ở khung dán nhanh bị thiếu câu hỏi hoặc đáp án!` };
+                        }
+                        rows.push({ question: q, answer: ans });
+                    }
+                }
+            }
+
+            return { rows };
+        }
+
+        function validateAndAlignGame6(rawRows, rawKeyword) {
+            const kwClean = normalizeCrosswordWord(rawKeyword);
+            if (!kwClean) {
+                return { ok: false, error: 'Vui lòng nhập Từ khóa chính (cột dọc) cho Game 6!' };
+            }
+            if (!rawRows.length) {
+                return { ok: false, error: 'Vui lòng nhập ít nhất 1 câu hỏi phụ kèm đáp án hàng ngang!' };
+            }
+
+            const kwChars = Array.from(kwClean);
+            const rows = rawRows.map((r, i) => ({
+                ...r,
+                cleanWord: normalizeCrosswordWord(r.answer),
+                chars: Array.from(normalizeCrosswordWord(r.answer)),
+                origIdx: i
+            }));
+
+            for (const r of rows) {
+                if (r.chars.length < 1) {
+                    return { ok: false, error: `Đáp án của câu "${r.question}" không hợp lệ!` };
+                }
+            }
+
+            if (rows.length !== kwChars.length) {
+                return {
+                    ok: false,
+                    error: `Từ khóa chính "${kwClean}" có ${kwChars.length} chữ cái nhưng bạn đang nhập ${rows.length} câu hỏi phụ.\nSố câu hỏi phụ phải bằng đúng số chữ cái của Từ khóa chính (${kwChars.length} câu)!`
+                };
+            }
+
+            function findCharIndex(wordChars, targetChar) {
+                const exact = wordChars.indexOf(targetChar);
+                if (exact !== -1) return exact;
+                const foldedTarget = stripAccents(targetChar);
+                return wordChars.findIndex(ch => stripAccents(ch) === foldedTarget);
+            }
+
+            const K = kwChars.length;
+            const used = new Array(rows.length).fill(false);
+            const chosen = new Array(K).fill(null);
+
+            function backtrack(k) {
+                if (k === K) return true;
+                const targetChar = kwChars[k];
+                for (let i = 0; i < rows.length; i++) {
+                    if (used[i]) continue;
+                    const pIdx = findCharIndex(rows[i].chars, targetChar);
+                    if (pIdx !== -1) {
+                        used[i] = true;
+                        chosen[k] = { ...rows[i], pivotIndex: pIdx, keywordChar: targetChar };
+                        if (backtrack(k + 1)) return true;
+                        used[i] = false;
+                        chosen[k] = null;
+                    }
+                }
+                return false;
+            }
+
+            if (!backtrack(0)) {
+                const missingLetters = [];
+                for (const ch of kwChars) {
+                    const existsAny = rows.some(r => findCharIndex(r.chars, ch) !== -1);
+                    if (!existsAny && !missingLetters.includes(ch)) {
+                        missingLetters.push(ch);
+                    }
+                }
+                const detailMsg = missingLetters.length > 0
+                    ? `Các đáp án hiện tại không hề chứa chữ cái: ${missingLetters.join(', ')}.`
+                    : `Không thể phân bổ mỗi hàng ngang 1 chữ cái để ghép đủ theo thứ tự "${kwClean}".`;
+                return {
+                    ok: false,
+                    error: `Không thể tạo bộ đề vì các câu hỏi phụ chưa đủ chữ cái để ghép thành từ khóa chính "${kwClean}"!\n${detailMsg}`
+                };
+            }
+
+            return {
+                ok: true,
+                keyword: kwClean,
+                alignedRows: chosen
+            };
+        }
+
+        function renderGame6PreviewHtml(res) {
+            if (!res.ok) {
+                return `<b>⚠️ Chưa đủ điều kiện tạo bộ đề:</b><br>${res.error.replace(/\n/g, '<br>')}`;
+            }
+            const maxLeft = Math.max(0, ...res.alignedRows.map(r => r.pivotIndex));
+            const linesHtml = res.alignedRows.map((r, idx) => {
+                const pad = '&nbsp;'.repeat(maxLeft - r.pivotIndex);
+                const leftPart = r.chars.slice(0, r.pivotIndex).join('');
+                const midChar = r.chars[r.pivotIndex];
+                const rightPart = r.chars.slice(r.pivotIndex + 1).join('');
+                return `<div class="g6-mini-row">${idx + 1}. ${pad}${leftPart}<span class="g6-mini-kw">${midChar}</span>${rightPart} <span style="font-family:Segoe UI,Arial; letter-spacing:0; font-size:12px; color:#047857;">(${r.question})</span></div>`;
+            }).join('');
+
+            return `<b>✅ Hợp lệ! Hệ thống tự động sắp xếp thành từ khóa chính "${res.keyword}":</b>${linesHtml}`;
+        }
+
+        function previewGame6Create(forceAlert = false) {
+            const box = document.getElementById('g6CreatePreview');
+            const kw = document.getElementById('g6MainKeyword').value;
+            const collected = collectG6Rows('g6RowsList', 'g6BulkInput');
+            if (collected.error) {
+                box.className = 'g6-preview-box g6-preview-err';
+                box.innerHTML = `<b>⚠️ Lỗi nhập liệu:</b> ${collected.error}`;
+                box.classList.remove('hidden');
+                if (forceAlert) alert(collected.error);
+                return;
+            }
+            if (!kw.trim() && !collected.rows.length) {
+                box.classList.add('hidden');
+                return;
+            }
+            const res = validateAndAlignGame6(collected.rows, kw);
+            box.className = 'g6-preview-box ' + (res.ok ? 'g6-preview-ok' : 'g6-preview-err');
+            box.innerHTML = renderGame6PreviewHtml(res);
+            box.classList.remove('hidden');
+            if (forceAlert && !res.ok) alert(res.error);
+        }
+
+        function previewGame6Modal(forceAlert = false) {
+            const box = document.getElementById('modalG6Preview');
+            const kw = document.getElementById('modalG6MainKeyword').value;
+            const collected = collectG6Rows('modalG6RowsList');
+            if (collected.error) {
+                box.className = 'g6-preview-box g6-preview-err';
+                box.innerHTML = `<b>⚠️ Lỗi nhập liệu:</b> ${collected.error}`;
+                box.classList.remove('hidden');
+                if (forceAlert) alert(collected.error);
+                return;
+            }
+            const res = validateAndAlignGame6(collected.rows, kw);
+            box.className = 'g6-preview-box ' + (res.ok ? 'g6-preview-ok' : 'g6-preview-err');
+            box.innerHTML = renderGame6PreviewHtml(res);
+            box.classList.remove('hidden');
+            if (forceAlert && !res.ok) alert(res.error);
+        }
+
         function parseTargetLines(rawText) {
             const rows = [];
             for (const line of rawText.split('\n')) {
@@ -1672,6 +1997,39 @@
                     alert('Vui lòng nhập ít nhất 1 câu hỏi kèm từ 2 đáp án trở lên cho Game 5!');
                     return;
                 }
+            } else if (game_type === 'game6') {
+                const rawKeyword = document.getElementById('g6MainKeyword').value;
+                const keywordHint = document.getElementById('g6KeywordHint').value.trim();
+                const keywordPlus = parseFloat(document.getElementById('g6KeywordPlus').value) || 0;
+                const keywordMinus = parseFloat(document.getElementById('g6KeywordMinus').value) || 0;
+
+                const collected = collectG6Rows('g6RowsList', 'g6BulkInput');
+                if (collected.error) {
+                    alert(collected.error);
+                    return;
+                }
+
+                const alignRes = validateAndAlignGame6(collected.rows, rawKeyword);
+                if (!alignRes.ok) {
+                    previewGame6Create(true);
+                    return;
+                }
+
+                allWordRows = [
+                    {
+                        english_word: '__GAME6_META__',
+                        meaning: JSON.stringify({
+                            keyword: alignRes.keyword,
+                            keywordHint,
+                            keywordPlus,
+                            keywordMinus
+                        })
+                    },
+                    ...alignRes.alignedRows.map(r => ({
+                        english_word: r.cleanWord,
+                        meaning: r.question
+                    }))
+                ];
             }
 
             const btn = document.getElementById('createLessonBtn');
@@ -1718,6 +2076,15 @@
                 document.getElementById('g5BulkInput').value = '';
                 document.getElementById('g5QuestionsList').innerHTML = '';
                 addG5QuestionCard('g5QuestionsList');
+
+                document.getElementById('g6MainKeyword').value = '';
+                document.getElementById('g6KeywordHint').value = '';
+                document.getElementById('g6BulkInput').value = '';
+                document.getElementById('g6RowsList').innerHTML = '';
+                document.getElementById('g6CreatePreview').classList.add('hidden');
+                addG6RowCard('g6RowsList');
+                addG6RowCard('g6RowsList');
+
                 loadAllTeacherData();
             }
 
@@ -1726,6 +2093,17 @@
         }
 
         // --- MODAL SỬA CƠ CHẾ TÍNH ĐIỂM BÀI HỌC TRÒ CHƠI ---
+        function parseGame6MetaFromCache(lessonId) {
+            const metaRow = allLessonWordsCache.find(w => w.lesson_id === lessonId && w.english_word === '__GAME6_META__');
+            let meta = { keyword: '', keywordHint: '', keywordPlus: 3, keywordMinus: 1 };
+            if (metaRow && metaRow.meaning) {
+                try {
+                    meta = { ...meta, ...JSON.parse(metaRow.meaning) };
+                } catch (e) {}
+            }
+            return { metaRow, meta };
+        }
+
         function openEditLessonRuleModal(index) {
             const ls = lessonsCache[index];
             if (!ls) return;
@@ -1745,6 +2123,15 @@
             document.getElementById('editLessonGridSizeWrap').classList.toggle('hidden', !isWs);
             if (isWs) {
                 document.getElementById('editLessonGridSize').value = ls.grid_size || 10;
+            }
+
+            const isG6 = ls.game_type === 'game6';
+            document.getElementById('editLessonGame6Wrap').classList.toggle('hidden', !isG6);
+            if (isG6) {
+                const { meta } = parseGame6MetaFromCache(ls.id);
+                document.getElementById('editLessonG6Hint').value = meta.keywordHint || '';
+                document.getElementById('editLessonG6Plus').value = meta.keywordPlus ?? 3;
+                document.getElementById('editLessonG6Minus').value = meta.keywordMinus ?? 1;
             }
 
             document.getElementById('editLessonRuleModal').classList.remove('hidden');
@@ -1824,6 +2211,26 @@
                 return;
             }
 
+            if (activeEditLesson.game_type === 'game6') {
+                const { metaRow, meta } = parseGame6MetaFromCache(activeEditLesson.id);
+                const updatedMeta = {
+                    ...meta,
+                    keywordHint: document.getElementById('editLessonG6Hint').value.trim(),
+                    keywordPlus: parseFloat(document.getElementById('editLessonG6Plus').value) || 0,
+                    keywordMinus: parseFloat(document.getElementById('editLessonG6Minus').value) || 0
+                };
+                if (metaRow) {
+                    await supabaseClient
+                        .from('vocab_words')
+                        .update({ meaning: JSON.stringify(updatedMeta) })
+                        .eq('id', metaRow.id);
+                } else {
+                    await supabaseClient
+                        .from('vocab_words')
+                        .insert([{ lesson_id: activeEditLesson.id, english_word: '__GAME6_META__', meaning: JSON.stringify(updatedMeta) }]);
+                }
+            }
+
             if (shouldRecalc) {
                 const matchingSubs = myGameSubmissions.filter(s => s.lesson_title === activeEditLesson.title);
                 for (const sub of matchingSubs) {
@@ -1835,13 +2242,27 @@
                         if (sub.details) {
                             const items = JSON.parse(sub.details);
                             if (Array.isArray(items)) {
-                                fullCorrect = items.filter(it => it.isCorrect && !it.isHalfPoint).length;
-                                halfCorrect = items.filter(it => it.isCorrect && it.isHalfPoint).length;
-                                wrongClicks = items.reduce((sum, it) => sum + (Array.isArray(it.wrongTries) ? it.wrongTries.length : 0), 0);
+                                if (activeEditLesson.game_type === 'game6') {
+                                    const rowItems = items.filter(it => !(it.meaning || '').startsWith('Từ khóa chính'));
+                                    fullCorrect = rowItems.filter(it => it.isCorrect).length;
+                                } else {
+                                    fullCorrect = items.filter(it => it.isCorrect && !it.isHalfPoint).length;
+                                    halfCorrect = items.filter(it => it.isCorrect && it.isHalfPoint).length;
+                                    wrongClicks = items.reduce((sum, it) => sum + (Array.isArray(it.wrongTries) ? it.wrongTries.length : 0), 0);
+                                }
                             }
                         }
 
-                        const earned = (fullCorrect * plus_point) + (halfCorrect * plus_point * 0.5);
+                        let kwBonus = 0;
+                        if (activeEditLesson.game_type === 'game6' && sub.details) {
+                            const items = JSON.parse(sub.details);
+                            const kwItem = items.find(it => (it.meaning || '').startsWith('Từ khóa chính'));
+                            if (kwItem && kwItem.isCorrect) {
+                                kwBonus = parseFloat(document.getElementById('editLessonG6Plus').value) || 0;
+                            }
+                        }
+
+                        const earned = (fullCorrect * plus_point) + (halfCorrect * plus_point * 0.5) + kwBonus;
                         let raw = start_score + earned - (wrongClicks * minus_point);
                         if (raw < 0) raw = 0;
                         if (max_score > 0 && raw > max_score) raw = max_score;
@@ -2131,6 +2552,8 @@
                     const safeClass = (ls.class_name || '').replace(/"/g, '&quot;');
                     let infoBadge = '';
                     let editBtnText = 'Sửa từ';
+                    let scoreRuleText = `Thang ${ls.max_score ?? 10}đ | Bắt đầu ${ls.start_score ?? 0}đ | Đúng +${ls.plus_point ?? 1}đ | Sai −${ls.minus_point ?? 0.5}đ`;
+
                     if (ls.game_type === 'game2') {
                         const sz = ls.grid_size || 10;
                         infoBadge = `<span class="badge-ws">Game 2: Tìm Từ Ẩn (${sz}×${sz}) | ${ls.duration || 5} phút | ${lsWords.length} từ</span>`;
@@ -2144,12 +2567,17 @@
                     } else if (ls.game_type === 'game5') {
                         infoBadge = `<span class="badge-fish">Game 5: Mèo Câu Cá | ${ls.duration || 5} phút | ${lsWords.length} câu hỏi</span>`;
                         editBtnText = 'Sửa câu hỏi';
+                    } else if (ls.game_type === 'game6') {
+                        const { meta } = parseGame6MetaFromCache(ls.id);
+                        const rowCount = lsWords.filter(w => w.english_word !== '__GAME6_META__').length;
+                        infoBadge = `<span class="badge-magic">Game 6: Ô Chữ Phép Thuật | ${ls.duration || 5} phút | ${rowCount} hàng | Từ khóa: ${meta.keyword || '---'}</span>`;
+                        editBtnText = 'Sửa ô chữ';
+                        scoreRuleText += ` | Từ khóa: +${meta.keywordPlus ?? 3}đ / −${meta.keywordMinus ?? 1}đ`;
                     } else {
                         const tCount = lsWords.filter(w => w.meaning && w.meaning.trim() !== '').length;
                         const dCount = lsWords.length - tCount;
                         infoBadge = `<span class="badge">Game 1: Bong Bóng | ${ls.duration || 5} phút | ${tCount} từ mới | ${dCount} gây nhiễu</span>`;
                     }
-                    const scoreRuleText = `Thang ${ls.max_score ?? 10}đ | Bắt đầu ${ls.start_score ?? 0}đ | Đúng +${ls.plus_point ?? 1}đ | Sai −${ls.minus_point ?? 0.5}đ`;
                     return `
                         <div class="list-item">
                             <div style="flex:1; min-width:200px;">
@@ -2383,7 +2811,7 @@
             loadAllTeacherData();
         }
 
-        // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1, 2, 3, 4 VÀ 5) ---
+        // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1, 2, 3, 4, 5 VÀ 6) ---
         let modalWordsCache = [];
 
         async function openLessonModal(index) {
@@ -2396,6 +2824,8 @@
             document.getElementById('modalGame4AddArea').classList.toggle('hidden', gType !== 'game4');
             document.getElementById('modalGame2AddArea').classList.toggle('hidden', gType !== 'game2' && gType !== 'game3');
             document.getElementById('modalGame5AddArea').classList.toggle('hidden', gType !== 'game5');
+            document.getElementById('modalGame6Area').classList.toggle('hidden', gType !== 'game6');
+            document.getElementById('modalStandardTableWrap').classList.toggle('hidden', gType === 'game6');
 
             document.getElementById('modalCol2Header').textContent = gType === 'game5' ? 'Nội dung câu hỏi' : 'Nghĩa tiếng Việt';
             document.getElementById('modalCol3Header').textContent = gType === 'game5' ? 'Các đáp án (✓ = Đáp án đúng)' : 'Từ / Câu tiếng Anh';
@@ -2424,6 +2854,31 @@
 
         async function loadModalWords() {
             if (!activeLessonObj) return;
+            const gType = activeLessonObj.game_type || 'game1';
+
+            if (gType === 'game6') {
+                const { data } = await supabaseClient.from('vocab_words').select('*').eq('lesson_id', activeLessonObj.id).order('id', { ascending: true });
+                modalWordsCache = data || [];
+                const metaRow = modalWordsCache.find(w => w.english_word === '__GAME6_META__');
+                let meta = { keyword: '', keywordHint: '', keywordPlus: 3, keywordMinus: 1 };
+                if (metaRow && metaRow.meaning) {
+                    try { meta = { ...meta, ...JSON.parse(metaRow.meaning) }; } catch (e) {}
+                }
+                document.getElementById('modalG6MainKeyword').value = meta.keyword || '';
+                document.getElementById('modalG6KeywordHint').value = meta.keywordHint || '';
+
+                const listEl = document.getElementById('modalG6RowsList');
+                listEl.innerHTML = '';
+                const clueRows = modalWordsCache.filter(w => w.english_word !== '__GAME6_META__');
+                if (clueRows.length) {
+                    clueRows.forEach(r => addG6RowCard('modalG6RowsList', r.meaning || '', r.english_word || '', true));
+                } else {
+                    addG6RowCard('modalG6RowsList', '', '', true);
+                }
+                previewGame6Modal();
+                return;
+            }
+
             const { data } = await supabaseClient.from('vocab_words').select('*').eq('lesson_id', activeLessonObj.id).order('id', { ascending: false });
             modalWordsCache = data || [];
             const tbody = document.getElementById('modalWordList');
@@ -2431,7 +2886,6 @@
                 tbody.innerHTML = '<tr><td colspan="4" style="color:#666;">Bài này chưa có nội dung nào.</td></tr>';
                 return;
             }
-            const gType = activeLessonObj.game_type || 'game1';
             tbody.innerHTML = modalWordsCache.map(w => {
                 if (gType === 'game5') {
                     let optsHtml = w.meaning || '';
@@ -2478,6 +2932,61 @@
                         <td><button class="btn-sm btn-del" onclick="deleteSingleWord(${w.id})">Xóa</button></td>
                     </tr>`;
             }).join('');
+        }
+
+        async function saveModalGame6() {
+            if (!activeLessonObj || activeLessonObj.game_type !== 'game6') return;
+            const rawKeyword = document.getElementById('modalG6MainKeyword').value;
+            const keywordHint = document.getElementById('modalG6KeywordHint').value.trim();
+
+            const collected = collectG6Rows('modalG6RowsList');
+            if (collected.error) {
+                alert(collected.error);
+                return;
+            }
+            const alignRes = validateAndAlignGame6(collected.rows, rawKeyword);
+            if (!alignRes.ok) {
+                previewGame6Modal(true);
+                return;
+            }
+
+            const btn = document.getElementById('saveModalG6Btn');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            const { meta } = parseGame6MetaFromCache(activeLessonObj.id);
+            const updatedMeta = {
+                keyword: alignRes.keyword,
+                keywordHint,
+                keywordPlus: meta.keywordPlus ?? 3,
+                keywordMinus: meta.keywordMinus ?? 1
+            };
+
+            const payload = [
+                {
+                    lesson_id: activeLessonObj.id,
+                    english_word: '__GAME6_META__',
+                    meaning: JSON.stringify(updatedMeta)
+                },
+                ...alignRes.alignedRows.map(r => ({
+                    lesson_id: activeLessonObj.id,
+                    english_word: r.cleanWord,
+                    meaning: r.question
+                }))
+            ];
+
+            await supabaseClient.from('vocab_words').delete().eq('lesson_id', activeLessonObj.id);
+            const { error } = await supabaseClient.from('vocab_words').insert(payload);
+
+            btn.disabled = false;
+            btn.textContent = '💾 Lưu thay đổi Ô Chữ Phép Thuật';
+
+            if (error) {
+                alert('Lỗi lưu ô chữ: ' + error.message);
+            } else {
+                alert('Đã cập nhật bộ Ô Chữ Phép Thuật thành công!');
+                closeLessonModal();
+            }
         }
 
         async function appendWordsToLesson(type) {
@@ -2632,6 +3141,8 @@
         renderP2Inputs();
         renderP3Inputs();
         addG5QuestionCard('g5QuestionsList');
+        addG6RowCard('g6RowsList');
+        addG6RowCard('g6RowsList');
         loadAllTeacherData();
     </script>
     <script src="sound.js"></script>

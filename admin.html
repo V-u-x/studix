@@ -116,6 +116,15 @@
             color: #856404;
             font-weight: 600;
         }
+        .badge-purple {
+            display: inline-block;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: #ede9fe;
+            color: #5b21b6;
+            font-weight: 600;
+        }
 
         .inline-input {
             width: 120px !important;
@@ -373,7 +382,6 @@
             document.getElementById('lessonTotalCount').textContent = lessonsCache.length;
             document.getElementById('contentCountTab').textContent = examsCache.length + lessonsCache.length;
 
-            // Cập nhật dropdown chọn giáo viên ở form tạo & bộ lọc học sinh
             document.getElementById('newStudentTeacher').innerHTML = buildTeacherOptionsHtml('');
             const filterSel = document.getElementById('filterStudentTeacher');
             const prevFilter = filterSel.value;
@@ -653,6 +661,7 @@
                 else if (ls.game_type === 'game3') gBadge = '<span class="badge-green">Game 3: Rắn Săn Chữ</span>';
                 else if (ls.game_type === 'game4') gBadge = '<span class="badge">Game 4: Vịt Sắp Xếp Câu</span>';
                 else if (ls.game_type === 'game5') gBadge = '<span class="badge">Game 5: Mèo Câu Cá Tri Thức</span>';
+                else if (ls.game_type === 'game6') gBadge = '<span class="badge-purple">Game 6: Ô Chữ Phép Thuật</span>';
 
                 const safeClass = (ls.class_name || '').replace(/"/g, '&quot;');
                 const safeTitle = (ls.title || '').replace(/'/g, "\\'");

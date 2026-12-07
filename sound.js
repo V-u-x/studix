@@ -6,6 +6,7 @@
         nhacgame3: 'nhacgame3.mp3',
         nhacgame4: 'nhacgame4.mp3',
         nhacgame5: 'nhacgame5.mp3',
+        nhacgame6: 'nhacgame6.mp3',
     };
 
     const STATE_KEY = 'studix_bgm_state';
@@ -22,6 +23,10 @@
     let sliderEl = null;
     let pctLabelEl = null;
     let containerEl = null;
+    let drawerEl = null;
+    let isExpanded = false;
+    let collapseTimer = null;
+    let lastPointerType = 'mouse';
 
     function getOrCreateBgm(trackKey) {
         if (!trackKey || !TRACK_FILES[trackKey]) return null;
@@ -51,7 +56,6 @@
         applyVolumes();
     }
 
-    // Chỉ tải ngầm 2 file hiệu ứng ngắn sau khi trang đã tải xong 2 giây
     window.addEventListener('load', () => {
         setTimeout(ensureSfxLoaded, 2000);
     });
@@ -110,16 +114,41 @@
         muteBtn.textContent = effectivelySilent ? '🔇' : (masterVolume < 0.45 ? '🔉' : '🔊');
         muteBtn.title = effectivelySilent ? 'Bật âm thanh' : 'Tắt âm thanh';
 
-        if (sliderEl) {
-            sliderEl.value = Math.round((isMuted ? 0 : masterVolume) * 100);
-        }
-        if (pctLabelEl) {
-            pctLabelEl.textContent = `${Math.round((isMuted ? 0 : masterVolume) * 100)}%`;
-        }
+        const pctVal = Math.round((isMuted ? 0 : masterVolume) * 100);
+        if (sliderEl) sliderEl.value = pctVal;
+        if (pctLabelEl) pctLabelEl.textContent = `${pctVal}%`;
+
         if (containerEl) {
             containerEl.style.borderColor = effectivelySilent ? '#94a3b8' : '#0284c7';
-            containerEl.style.opacity = effectivelySilent ? '0.88' : '1';
+            containerEl.style.opacity = isExpanded ? '0.96' : (effectivelySilent ? '0.68' : '0.82');
         }
+    }
+
+    function setExpanded(expand) {
+        isExpanded = expand;
+        if (!drawerEl || !containerEl) return;
+
+        if (expand) {
+            drawerEl.style.maxWidth = '165px';
+            drawerEl.style.opacity = '1';
+            drawerEl.style.pointerEvents = 'auto';
+            drawerEl.style.marginRight = '4px';
+            containerEl.style.padding = '3px 8px';
+        } else {
+            drawerEl.style.maxWidth = '0px';
+            drawerEl.style.opacity = '0';
+            drawerEl.style.pointerEvents = 'none';
+            drawerEl.style.marginRight = '0px';
+            containerEl.style.padding = '3px';
+        }
+        updateControlUI();
+    }
+
+    function scheduleAutoCollapse(delay = 3000) {
+        clearTimeout(collapseTimer);
+        collapseTimer = setTimeout(() => {
+            setExpanded(false);
+        }, delay);
     }
 
     function setVolume(newVol) {
@@ -153,34 +182,156 @@
         bar.id = 'globalSoundControlBar';
         Object.assign(bar.style, {
             position: 'fixed',
-            right: '14px',
-            bottom: '14px',
+            right: '10px',
+            bottom: '10px',
             zIndex: '9999',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
-            padding: '6px 12px',
-            borderRadius: '24px',
-            background: 'rgba(255, 255, 255, 0.96)',
-            border: '2px solid #0284c7',
-            boxShadow: '0 4px 14px rgba(0,0,0,0.22)',
+            height: '34px',
+            padding: '3px',
+            borderRadius: '999px',
+            background: 'rgba(255, 255, 255, 0.94)',
+            backdropFilter: 'blur(4px)',
+            border: '1.5px solid #0284c7',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.18)',
             fontFamily: "'Segoe UI', Arial, sans-serif",
-            fontSize: '13px',
-            color: '#0369a1'
+            fontSize: '11px',
+            color: '#0369a1',
+            transition: 'opacity 0.2s ease, padding 0.2s ease, border-color 0.2s ease',
+            userSelect: 'none'
+        });
+
+        const drawer = document.createElement('div');
+        Object.assign(drawer.style, {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            overflow: 'hidden',
+            maxWidth: '0px',
+            opacity: '0',
+            pointerEvents: 'none',
+            transition: 'max-width 0.22s ease, opacity 0.18s ease, margin 0.22s ease'
+        });
+
+        const btnDown = document.createElement('button');
+        btnDown.type = 'button';
+        btnDown.textContent = '−';
+        btnDown.title = 'Giảm âm lượng';
+        Object.assign(btnDown.style, {
+            width: '19px',
+            height: '19px',
+            borderRadius: '50%',
+            border: '1px solid #bae6fd',
+            background: '#f0f9ff',
+            color: '#0369a1',
+            fontWeight: 'bold',
+            fontSize: '12px',
+            cursor: 'pointer',
+            lineHeight: '1',
+            flexShrink: '0'
+        });
+        btnDown.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setVolume((isMuted ? 0 : masterVolume) - 0.1);
+            if (lastPointerType === 'touch') scheduleAutoCollapse();
+        });
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '0';
+        slider.max = '100';
+        slider.step = '5';
+        slider.title = 'Kéo chỉnh âm lượng';
+        Object.assign(slider.style, {
+            width: '60px',
+            height: '4px',
+            cursor: 'pointer',
+            accentColor: '#0284c7',
+            flexShrink: '0'
+        });
+        slider.addEventListener('input', (e) => {
+            e.stopPropagation();
+            setVolume(Number(slider.value) / 100);
+            if (lastPointerType === 'touch') scheduleAutoCollapse();
+        });
+        slider.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+        const btnUp = document.createElement('button');
+        btnUp.type = 'button';
+        btnUp.textContent = '+';
+        btnUp.title = 'Tăng âm lượng';
+        Object.assign(btnUp.style, {
+            width: '19px',
+            height: '19px',
+            borderRadius: '50%',
+            border: '1px solid #bae6fd',
+            background: '#f0f9ff',
+            color: '#0369a1',
+            fontWeight: 'bold',
+            fontSize: '12px',
+            cursor: 'pointer',
+            lineHeight: '1',
+            flexShrink: '0'
+        });
+        btnUp.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setVolume((isMuted ? 0 : masterVolume) + 0.1);
+            if (lastPointerType === 'touch') scheduleAutoCollapse();
+        });
+
+        const pct = document.createElement('span');
+        Object.assign(pct.style, {
+            minWidth: '28px',
+            textAlign: 'right',
+            fontWeight: '700',
+            fontSize: '11px',
+            color: '#0369a1',
+            flexShrink: '0'
         });
 
         const btnMute = document.createElement('button');
         btnMute.type = 'button';
         Object.assign(btnMute.style, {
+            width: '26px',
+            height: '26px',
             border: 'none',
             background: 'transparent',
-            fontSize: '17px',
+            fontSize: '15px',
             cursor: 'pointer',
-            padding: '0 2px',
-            lineHeight: '1'
+            padding: '0',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            lineHeight: '1',
+            flexShrink: '0'
         });
+
+        bar.addEventListener('pointerdown', (e) => {
+            lastPointerType = e.pointerType || 'mouse';
+            e.stopPropagation();
+        });
+
+        bar.addEventListener('mouseenter', () => {
+            if (lastPointerType !== 'touch') {
+                clearTimeout(collapseTimer);
+                setExpanded(true);
+            }
+        });
+
+        bar.addEventListener('mouseleave', () => {
+            if (lastPointerType !== 'touch') {
+                scheduleAutoCollapse(300);
+            }
+        });
+
         btnMute.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (lastPointerType === 'touch' && !isExpanded) {
+                setExpanded(true);
+                scheduleAutoCollapse(3500);
+                return;
+            }
+
             isMuted = !isMuted;
             if (!isMuted && masterVolume === 0) {
                 masterVolume = 0.5;
@@ -189,6 +340,7 @@
             localStorage.setItem('studix_sound_muted', isMuted ? '1' : '0');
             applyVolumes();
             updateControlUI();
+            if (lastPointerType === 'touch') scheduleAutoCollapse(3000);
 
             const currentPlayer = currentTrackKey ? getOrCreateBgm(currentTrackKey) : null;
             if (isMuted) {
@@ -199,84 +351,24 @@
             }
         });
 
-        const btnDown = document.createElement('button');
-        btnDown.type = 'button';
-        btnDown.textContent = '−';
-        btnDown.title = 'Giảm âm lượng';
-        Object.assign(btnDown.style, {
-            width: '22px',
-            height: '22px',
-            borderRadius: '50%',
-            border: '1.5px solid #bae6fd',
-            background: '#f0f9ff',
-            color: '#0369a1',
-            fontWeight: 'bold',
-            fontSize: '14px',
-            cursor: 'pointer',
-            lineHeight: '1'
-        });
-        btnDown.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setVolume((isMuted ? 0 : masterVolume) - 0.1);
-        });
+        document.addEventListener('pointerdown', (e) => {
+            if (isExpanded && !bar.contains(e.target)) {
+                setExpanded(false);
+            }
+        }, { passive: true });
 
-        const slider = document.createElement('input');
-        slider.type = 'range';
-        slider.min = '0';
-        slider.max = '100';
-        slider.step = '5';
-        slider.title = 'Kéo chỉnh âm lượng';
-        Object.assign(slider.style, {
-            width: '72px',
-            cursor: 'pointer',
-            accentColor: '#0284c7'
-        });
-        slider.addEventListener('input', (e) => {
-            e.stopPropagation();
-            setVolume(Number(slider.value) / 100);
-        });
-        slider.addEventListener('pointerdown', (e) => e.stopPropagation());
-
-        const btnUp = document.createElement('button');
-        btnUp.type = 'button';
-        btnUp.textContent = '+';
-        btnUp.title = 'Tăng âm lượng';
-        Object.assign(btnUp.style, {
-            width: '22px',
-            height: '22px',
-            borderRadius: '50%',
-            border: '1.5px solid #bae6fd',
-            background: '#f0f9ff',
-            color: '#0369a1',
-            fontWeight: 'bold',
-            fontSize: '14px',
-            cursor: 'pointer',
-            lineHeight: '1'
-        });
-        btnUp.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setVolume((isMuted ? 0 : masterVolume) + 0.1);
-        });
-
-        const pct = document.createElement('span');
-        Object.assign(pct.style, {
-            minWidth: '34px',
-            textAlign: 'right',
-            fontWeight: '700',
-            fontSize: '12px',
-            color: '#0369a1'
-        });
-
-        bar.append(btnMute, btnDown, slider, btnUp, pct);
+        drawer.append(btnDown, slider, btnUp, pct);
+        bar.append(drawer, btnMute);
         document.body.appendChild(bar);
 
         containerEl = bar;
+        drawerEl = drawer;
         muteBtn = btnMute;
         sliderEl = slider;
         pctLabelEl = pct;
 
         applyVolumes();
-        updateControlUI();
+        setExpanded(false);
     }
 
     function tryResumeCurrentBgm() {
