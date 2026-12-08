@@ -58,6 +58,7 @@
         .badge-duck { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #e0f2fe; color: #0369a1; font-weight: bold; margin-top: 4px; }
         .badge-fish { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #cffafe; color: #0e7490; font-weight: bold; margin-top: 4px; }
         .badge-magic { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #ede9fe; color: #5b21b6; font-weight: bold; margin-top: 4px; }
+        .badge-rune { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #ffedd5; color: #9a3412; font-weight: bold; margin-top: 4px; }
         .badge-rule { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #f1f3f5; color: #495057; margin-top: 4px; }
         .badge-class { display: inline-block; font-size: 12px; padding: 2px 7px; border-radius: 4px; background: #d4edda; color: #155724; font-weight: bold; margin-top: 4px; margin-left: 4px; }
         .badge-target { background: #e7f3ff; color: #1877f2; padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: bold; }
@@ -86,6 +87,10 @@
         .g6-preview-err { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
         .g6-mini-row { font-family: Consolas, monospace; font-size: 14px; letter-spacing: 2px; margin-top: 3px; }
         .g6-mini-kw { background: #10b981; color: #fff; font-weight: bold; padding: 1px 4px; border-radius: 3px; }
+
+        /* Khu vực thiết kế Game 7: Đấu Trường Cổ Ngữ */
+        .g7-arena-box { background: #fff7ed; border: 1.5px solid #fdba74; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+        .g7-arena-box h4 { font-size: 15px; color: #9a3412; margin-bottom: 6px; }
 
         .table-wrap { width: 100%; overflow-x: auto; margin-top: 10px; }
         table { width: 100%; border-collapse: collapse; min-width: 450px; }
@@ -260,6 +265,7 @@
                     <option value="game4">Game 4: Vịt Sắp Xếp Câu (Sentence Duck)</option>
                     <option value="game5">Game 5: Mèo Câu Cá Tri Thức</option>
                     <option value="game6">Game 6: Ô Chữ Phép Thuật</option>
+                    <option value="game7">Game 7: Đấu Trường Cổ Ngữ</option>
                 </select>
 
                 <div class="row-2">
@@ -380,7 +386,7 @@
                             </div>
                         </div>
                         <p style="font-size:12px; color:#4c1d95;">
-                            * Hệ thống tự sắp xếp các đáp án hàng ngang để tạo thành cột dọc <b>Từ khóa chính</b>. Nếu các đáp án hàng ngang không đủ chữ cái ghép thành từ khóa chính, hệ thống sẽ không cho đăng tải.
+                            • Hệ thống tự sắp xếp các đáp án hàng ngang để tạo thành cột dọc <b>Từ khóa chính</b>. Nếu các đáp án hàng ngang không đủ chữ cái ghép thành từ khóa chính, hệ thống sẽ không cho đăng tải.
                         </p>
                     </div>
 
@@ -400,12 +406,48 @@
                     <div id="g6CreatePreview" class="g6-preview-box hidden"></div>
                 </div>
 
+                <!-- Khu vực nhập riêng cho Game 7 (Đấu Trường Cổ Ngữ) -->
+                <div id="game7Fields" class="hidden">
+                    <div class="g7-arena-box">
+                        <h4>⚔️ Thiết lập Đấu Trường Cổ Ngữ (Máu quái & Máu nhân vật)</h4>
+                        <div class="row-2">
+                            <div>
+                                <label>Số cặp từ & nghĩa / trận (Máu quái):</label>
+                                <input type="number" id="g7PairCount" value="8" min="2" max="20" oninput="updateG7Counter()">
+                                <div class="chip-bar" style="margin-bottom:4px;">
+                                    <button type="button" class="class-chip" onclick="setG7PairCount(6)">6 cặp (12 thẻ)</button>
+                                    <button type="button" class="class-chip" onclick="setG7PairCount(8)">8 cặp (16 thẻ)</button>
+                                    <button type="button" class="class-chip" onclick="setG7PairCount(10)">10 cặp (20 thẻ)</button>
+                                    <button type="button" class="class-chip" onclick="setG7PairCount(12)">12 cặp (24 thẻ)</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label>Máu nhân vật (HP):</label>
+                                <input type="number" id="g7PlayerHp" value="5" min="1" max="50" oninput="updateG7Counter()">
+                                <div class="chip-bar" style="margin-bottom:4px;">
+                                    <button type="button" class="class-chip" onclick="document.getElementById('g7PlayerHp').value=3;updateG7Counter()">3 HP</button>
+                                    <button type="button" class="class-chip" onclick="document.getElementById('g7PlayerHp').value=5;updateG7Counter()">5 HP</button>
+                                    <button type="button" class="class-chip" onclick="document.getElementById('g7PlayerHp').value=8;updateG7Counter()">8 HP</button>
+                                    <button type="button" class="class-chip" onclick="document.getElementById('g7PlayerHp').value=10;updateG7Counter()">10 HP</button>
+                                </div>
+                            </div>
+                        </div>
+                        <p id="g7ConfigSummary" style="font-size:12px; color:#9a3412; margin-top:4px;">
+                            • Bàn đấu: <b>8 cặp = 16 thẻ</b> (tự căn chỉnh vừa khung nền) | Máu quái: <b>8 HP</b> | Máu nhân vật: <b>5 HP</b>.
+                        </p>
+                    </div>
+
+                    <label>Danh sách cặp từ lật thẻ (<span id="g7PairsCounter" style="color:#c2410c; font-weight:bold;">0 / tối thiểu 8 cặp</span> — Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):</label>
+                    <p style="font-size:12px; color:#555; margin-bottom:4px;">Mỗi cặp từ tạo thành 2 thẻ cổ ngữ (1 thẻ nghĩa và 1 thẻ từ tiếng Anh). Nếu nhập nhiều hơn số cặp/trận, hệ thống sẽ lấy ngẫu nhiên đủ số cặp cho mỗi trận đấu.</p>
+                    <textarea id="runeWordsInput" placeholder="Thanh kiếm - Sword&#10;Chiếc khiên - Shield&#10;Pháp sư - Wizard&#10;Rồng lửa - Dragon&#10;Bình máu - Potion&#10;Kho báu - Treasure&#10;Hiệp sĩ - Knight&#10;Lâu đài - Castle" oninput="updateG7Counter()"></textarea>
+                </div>
+
                 <button class="btn btn-green" id="createLessonBtn" onclick="createLesson()">Tạo bài học trò chơi</button>
             </div>
 
             <div class="card">
                 <h3>Bài học trò chơi của bạn (<span id="lessonCount">0</span>)</h3>
-                <p style="font-size:12px; color:#666; margin-bottom:8px;">Bấm <b>Sửa tính điểm</b> để đổi thang điểm, điểm cộng/trừ, thời gian hoặc bấm <b>Sửa từ / câu</b> để cập nhật nội dung.</p>
+                <p style="font-size:12px; color:#666; margin-bottom:8px;">Bấm <b>Sửa tính điểm</b> để đổi thang điểm, điểm cộng/trừ, thời gian (hoặc máu quái/máu nhân vật Game 7), và bấm <b>Sửa từ / câu</b> để cập nhật nội dung.</p>
                 <div class="scroll-box" id="lessonList">Đang tải danh sách bài...</div>
             </div>
         </div>
@@ -601,7 +643,7 @@
         </div>
     </div>
 
-    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2, 3, 4, 5 & 6) -->
+    <!-- Modal 0B: Sửa cơ chế tính điểm & thông tin bài học trò chơi (Game 1, 2, 3, 4, 5, 6 & 7) -->
     <div id="editLessonRuleModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditLessonRuleModal()">
         <div class="modal-box" style="max-width: 580px;">
             <div class="modal-header">
@@ -672,6 +714,22 @@
                     </div>
                 </div>
 
+                <!-- Cấu hình riêng cho Game 7 -->
+                <div id="editLessonGame7Wrap" class="g7-arena-box hidden" style="margin-top:6px;">
+                    <h4>⚔️ Thiết lập Máu quái (Số cặp từ) & Máu nhân vật (Game 7)</h4>
+                    <div class="row-2">
+                        <div>
+                            <label>Số cặp từ & nghĩa / trận (Máu quái):</label>
+                            <input type="number" id="editLessonG7Pairs" min="2" max="20">
+                        </div>
+                        <div>
+                            <label>Máu nhân vật (HP):</label>
+                            <input type="number" id="editLessonG7PlayerHp" min="1" max="50">
+                        </div>
+                    </div>
+                    <p id="editLessonG7HintText" style="font-size:12px; color:#9a3412; margin-top:2px;"></p>
+                </div>
+
                 <label style="display:flex; align-items:center; gap:8px; margin-top:6px; cursor:pointer; background:#fff8e1; padding:9px 12px; border-radius:6px; border:1px solid #ffe082;">
                     <input type="checkbox" id="editLessonRecalcCheck">
                     <span>Tự động tính lại điểm các lượt học sinh đã chơi bài này theo cơ chế điểm mới</span>
@@ -704,7 +762,7 @@
         </div>
     </div>
 
-    <!-- Modal 2: Sửa từ vựng / câu trong bài học trò chơi (Cả Game 1, 2, 3, 4, 5 & 6) -->
+    <!-- Modal 2: Sửa từ vựng / câu trong bài học trò chơi (Cả Game 1, 2, 3, 4, 5, 6 & 7) -->
     <div id="lessonModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLessonModal()">
         <div class="modal-box">
             <div class="modal-header">
@@ -740,7 +798,7 @@
                     </div>
                 </div>
 
-                <!-- Khu vực thêm từ cho Game 2 & Game 3 -->
+                <!-- Khu vực thêm từ cho Game 2, Game 3 & Game 7 -->
                 <div id="modalGame2AddArea" class="hidden" style="margin-bottom:12px;">
                     <label id="modalGame2SizeLabel">Thêm nội dung mới (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):</label>
                     <textarea id="modalAddWsWords" style="height:65px;" placeholder="Con gấu - Bear&#10;Con hổ - Tiger"></textarea>
@@ -1431,7 +1489,7 @@
             loadAllTeacherData();
         }
 
-        // --- FORM TRÒ CHƠI (GAME 1, 2, 3, 4, 5 & 6) ---
+        // --- FORM TRÒ CHƠI (GAME 1, 2, 3, 4, 5, 6 & 7) ---
         function toggleLessonGameForm() {
             const gType = document.getElementById('lessonGameType').value;
             document.getElementById('game1Fields').classList.toggle('hidden', gType !== 'game1');
@@ -1440,6 +1498,29 @@
             document.getElementById('game4Fields').classList.toggle('hidden', gType !== 'game4');
             document.getElementById('game5Fields').classList.toggle('hidden', gType !== 'game5');
             document.getElementById('game6Fields').classList.toggle('hidden', gType !== 'game6');
+            document.getElementById('game7Fields').classList.toggle('hidden', gType !== 'game7');
+            if (gType === 'game7') updateG7Counter();
+        }
+
+        function setG7PairCount(val) {
+            document.getElementById('g7PairCount').value = val;
+            updateG7Counter();
+        }
+
+        function updateG7Counter() {
+            const pairCount = Math.max(2, parseInt(document.getElementById('g7PairCount').value) || 8);
+            const playerHp = Math.max(1, parseInt(document.getElementById('g7PlayerHp').value) || 5);
+            const parsed = parseTargetLines(document.getElementById('runeWordsInput').value);
+
+            const summaryEl = document.getElementById('g7ConfigSummary');
+            if (summaryEl) {
+                summaryEl.innerHTML = `• Bàn đấu: <b>${pairCount} cặp = ${pairCount * 2} thẻ</b> (tự căn chỉnh vừa khung nền) | Máu quái: <b>${pairCount} HP</b> | Máu nhân vật: <b>${playerHp} HP</b>.`;
+            }
+            const counterEl = document.getElementById('g7PairsCounter');
+            if (counterEl) {
+                counterEl.textContent = `${parsed.length} / tối thiểu ${pairCount} cặp`;
+                counterEl.style.color = parsed.length >= pairCount ? '#15803d' : '#c2410c';
+            }
         }
 
         // Trình dựng câu hỏi nhiều đáp án (không giới hạn số đáp án) cho Game 5
@@ -2030,6 +2111,36 @@
                         meaning: r.question
                     }))
                 ];
+            } else if (game_type === 'game7') {
+                const pairCount = parseInt(document.getElementById('g7PairCount').value);
+                const playerHp = parseInt(document.getElementById('g7PlayerHp').value);
+
+                if (!pairCount || pairCount < 2 || pairCount > 20) {
+                    alert('Số cặp từ & nghĩa (Máu quái) phải nằm trong khoảng từ 2 đến 20 cặp!');
+                    return;
+                }
+                if (!playerHp || playerHp < 1 || playerHp > 50) {
+                    alert('Máu nhân vật (HP) phải nằm trong khoảng từ 1 đến 50!');
+                    return;
+                }
+
+                const runeRows = parseTargetLines(document.getElementById('runeWordsInput').value);
+                if (runeRows.length < pairCount) {
+                    alert(`Bạn đang chọn ${pairCount} cặp từ (${pairCount} máu quái) nhưng mới nhập ${runeRows.length} cặp. Vui lòng nhập ít nhất ${pairCount} cặp từ theo mẫu: Nghĩa tiếng Việt - Tiếng Anh`);
+                    return;
+                }
+
+                grid_size = pairCount;
+                allWordRows = [
+                    {
+                        english_word: '__GAME7_META__',
+                        meaning: JSON.stringify({
+                            pairCount,
+                            playerHp
+                        })
+                    },
+                    ...runeRows
+                ];
             }
 
             const btn = document.getElementById('createLessonBtn');
@@ -2073,6 +2184,8 @@
                 document.getElementById('snakeWordsInput').value = '';
                 document.getElementById('duckSentencesInput').value = '';
                 document.getElementById('duckDistractorsInput').value = '';
+                document.getElementById('runeWordsInput').value = '';
+                updateG7Counter();
                 document.getElementById('g5BulkInput').value = '';
                 document.getElementById('g5QuestionsList').innerHTML = '';
                 addG5QuestionCard('g5QuestionsList');
@@ -2093,8 +2206,8 @@
         }
 
         // --- MODAL SỬA CƠ CHẾ TÍNH ĐIỂM BÀI HỌC TRÒ CHƠI ---
-        function parseGame6MetaFromCache(lessonId) {
-            const metaRow = allLessonWordsCache.find(w => w.lesson_id === lessonId && w.english_word === '__GAME6_META__');
+        function parseGame6MetaFromWords(wordsList) {
+            const metaRow = (wordsList || []).find(w => w.english_word === '__GAME6_META__');
             let meta = { keyword: '', keywordHint: '', keywordPlus: 3, keywordMinus: 1 };
             if (metaRow && metaRow.meaning) {
                 try {
@@ -2104,7 +2217,32 @@
             return { metaRow, meta };
         }
 
-        function openEditLessonRuleModal(index) {
+        function parseGame6MetaFromCache(lessonId) {
+            const wordsList = allLessonWordsCache.filter(w => w.lesson_id === lessonId);
+            return parseGame6MetaFromWords(wordsList);
+        }
+
+        function parseGame7MetaFromWords(wordsList, fallbackPairCount = 8) {
+            const metaRow = (wordsList || []).find(w => w.english_word === '__GAME7_META__');
+            let meta = { pairCount: fallbackPairCount || 8, playerHp: 5 };
+            if (metaRow && metaRow.meaning) {
+                try {
+                    const parsed = JSON.parse(metaRow.meaning);
+                    meta = {
+                        pairCount: Number(parsed.pairCount ?? parsed.pairsPerWave ?? fallbackPairCount) || 8,
+                        playerHp: Number(parsed.playerHp ?? parsed.heroMaxHp ?? 5) || 5
+                    };
+                } catch (e) {}
+            }
+            return { metaRow, meta };
+        }
+
+        function parseGame7MetaFromCache(lessonId, fallbackPairCount = 8) {
+            const wordsList = allLessonWordsCache.filter(w => w.lesson_id === lessonId);
+            return parseGame7MetaFromWords(wordsList, fallbackPairCount);
+        }
+
+        async function openEditLessonRuleModal(index) {
             const ls = lessonsCache[index];
             if (!ls) return;
             activeEditLesson = ls;
@@ -2127,11 +2265,35 @@
 
             const isG6 = ls.game_type === 'game6';
             document.getElementById('editLessonGame6Wrap').classList.toggle('hidden', !isG6);
+
+            const isG7 = ls.game_type === 'game7';
+            document.getElementById('editLessonGame7Wrap').classList.toggle('hidden', !isG7);
+
+            // Truy vấn trực tiếp vocab_words của bài học này để luôn chính xác tuyệt đối
+            let lessonWords = allLessonWordsCache.filter(w => w.lesson_id === ls.id);
+            if (isG6 || isG7 || isWs) {
+                const { data: freshWords } = await supabaseClient
+                    .from('vocab_words')
+                    .select('id, lesson_id, meaning, english_word')
+                    .eq('lesson_id', ls.id);
+                if (Array.isArray(freshWords)) {
+                    lessonWords = freshWords;
+                }
+            }
+
             if (isG6) {
-                const { meta } = parseGame6MetaFromCache(ls.id);
+                const { meta } = parseGame6MetaFromWords(lessonWords);
                 document.getElementById('editLessonG6Hint').value = meta.keywordHint || '';
                 document.getElementById('editLessonG6Plus').value = meta.keywordPlus ?? 3;
                 document.getElementById('editLessonG6Minus').value = meta.keywordMinus ?? 1;
+            }
+
+            if (isG7) {
+                const realPairsCount = lessonWords.filter(w => w.english_word !== '__GAME7_META__').length;
+                const { meta } = parseGame7MetaFromWords(lessonWords, ls.grid_size || realPairsCount || 8);
+                document.getElementById('editLessonG7Pairs').value = meta.pairCount;
+                document.getElementById('editLessonG7PlayerHp').value = meta.playerHp ?? 5;
+                document.getElementById('editLessonG7HintText').textContent = `Kho từ hiện có trong bài: ${realPairsCount} cặp từ (số cặp/trận phải ≤ ${realPairsCount}).`;
             }
 
             document.getElementById('editLessonRuleModal').classList.remove('hidden');
@@ -2164,30 +2326,74 @@
                 return;
             }
 
+            btn.disabled = true;
+            btn.textContent = 'Đang kiểm tra...';
+
+            let freshLessonWords = allLessonWordsCache.filter(w => w.lesson_id === activeEditLesson.id);
+            if (['game2', 'game6', 'game7'].includes(activeEditLesson.game_type)) {
+                const { data: fetchedWords } = await supabaseClient
+                    .from('vocab_words')
+                    .select('id, lesson_id, meaning, english_word')
+                    .eq('lesson_id', activeEditLesson.id);
+                if (Array.isArray(fetchedWords)) {
+                    freshLessonWords = fetchedWords;
+                }
+            }
+
             let grid_size = activeEditLesson.grid_size || 0;
+            let g7NewPairCount = 8;
+            let g7NewPlayerHp = 5;
+
             if (activeEditLesson.game_type === 'game2') {
                 grid_size = parseInt(document.getElementById('editLessonGridSize').value);
                 if (!grid_size || grid_size < 3 || grid_size > 30) {
                     alert('Cỡ bảng phải nằm trong khoảng từ 3×3 đến 30×30!');
+                    btn.disabled = false;
+                    btn.textContent = 'Lưu cơ chế điểm';
                     return;
                 }
-                const existingWords = allLessonWordsCache
-                    .filter(w => w.lesson_id === activeEditLesson.id)
+                const existingWords = freshLessonWords
                     .map(w => cleanEnglishLetters(w.english_word))
                     .filter(Boolean);
 
                 const tooLong = existingWords.filter(w => w.length > grid_size);
                 if (tooLong.length > 0) {
                     alert(`Bài này đang có từ dài hơn cỡ bảng ${grid_size}×${grid_size} (${tooLong.join(', ')}). Vui lòng tăng cỡ bảng!`);
+                    btn.disabled = false;
+                    btn.textContent = 'Lưu cơ chế điểm';
                     return;
                 }
                 if (existingWords.length > 0 && !canFitWordsInGrid(existingWords, grid_size)) {
                     alert(`Bảng ${grid_size}×${grid_size} không đủ chỗ xếp toàn bộ ${existingWords.length} từ hiện có trong bài!`);
+                    btn.disabled = false;
+                    btn.textContent = 'Lưu cơ chế điểm';
                     return;
                 }
+            } else if (activeEditLesson.game_type === 'game7') {
+                g7NewPairCount = parseInt(document.getElementById('editLessonG7Pairs').value);
+                g7NewPlayerHp = parseInt(document.getElementById('editLessonG7PlayerHp').value);
+                if (!g7NewPairCount || g7NewPairCount < 2 || g7NewPairCount > 20) {
+                    alert('Số cặp từ & nghĩa (Máu quái) phải nằm trong khoảng từ 2 đến 20 cặp!');
+                    btn.disabled = false;
+                    btn.textContent = 'Lưu cơ chế điểm';
+                    return;
+                }
+                if (!g7NewPlayerHp || g7NewPlayerHp < 1 || g7NewPlayerHp > 50) {
+                    alert('Máu nhân vật (HP) phải nằm trong khoảng từ 1 đến 50!');
+                    btn.disabled = false;
+                    btn.textContent = 'Lưu cơ chế điểm';
+                    return;
+                }
+                const realPairsCount = freshLessonWords.filter(w => w.english_word !== '__GAME7_META__').length;
+                if (realPairsCount < g7NewPairCount) {
+                    alert(`Bài này hiện chỉ có ${realPairsCount} cặp từ. Vui lòng thêm từ trong mục "Sửa từ" hoặc giảm số cặp/trận xuống tối đa ${realPairsCount}!`);
+                    btn.disabled = false;
+                    btn.textContent = 'Lưu cơ chế điểm';
+                    return;
+                }
+                grid_size = g7NewPairCount;
             }
 
-            btn.disabled = true;
             btn.textContent = 'Đang lưu...';
 
             const { error: updateErr } = await supabaseClient
@@ -2212,7 +2418,7 @@
             }
 
             if (activeEditLesson.game_type === 'game6') {
-                const { metaRow, meta } = parseGame6MetaFromCache(activeEditLesson.id);
+                const { metaRow, meta } = parseGame6MetaFromWords(freshLessonWords);
                 const updatedMeta = {
                     ...meta,
                     keywordHint: document.getElementById('editLessonG6Hint').value.trim(),
@@ -2228,6 +2434,22 @@
                     await supabaseClient
                         .from('vocab_words')
                         .insert([{ lesson_id: activeEditLesson.id, english_word: '__GAME6_META__', meaning: JSON.stringify(updatedMeta) }]);
+                }
+            } else if (activeEditLesson.game_type === 'game7') {
+                const { metaRow } = parseGame7MetaFromWords(freshLessonWords, g7NewPairCount);
+                const updatedMeta = {
+                    pairCount: g7NewPairCount,
+                    playerHp: g7NewPlayerHp
+                };
+                if (metaRow) {
+                    await supabaseClient
+                        .from('vocab_words')
+                        .update({ meaning: JSON.stringify(updatedMeta) })
+                        .eq('id', metaRow.id);
+                } else {
+                    await supabaseClient
+                        .from('vocab_words')
+                        .insert([{ lesson_id: activeEditLesson.id, english_word: '__GAME7_META__', meaning: JSON.stringify(updatedMeta) }]);
                 }
             }
 
@@ -2485,14 +2707,28 @@
 
         // --- TẢI TỔNG HỢP DỮ LIỆU CỦA GIÁO VIÊN ---
         async function loadAllTeacherData() {
-            const [usersRes, examsRes, examSubsRes, lessonsRes, wordsRes, gameSubsRes] = await Promise.all([
+            const [usersRes, examsRes, examSubsRes, lessonsRes, gameSubsRes] = await Promise.all([
                 supabaseClient.from('users').select('*').eq('teacher_username', currentTeacher.username).neq('role', 'teacher').order('id', { ascending: true }),
                 supabaseClient.from('exams').select('*').eq('teacher_username', currentTeacher.username).order('id', { ascending: false }),
                 supabaseClient.from('submissions').select('*').order('id', { ascending: false }),
                 supabaseClient.from('vocab_lessons').select('*').eq('teacher_username', currentTeacher.username).order('id', { ascending: true }),
-                supabaseClient.from('vocab_words').select('id, lesson_id, meaning, english_word'),
                 supabaseClient.from('game_submissions').select('*').order('id', { ascending: false })
             ]);
+
+            lessonsCache = lessonsRes.data || [];
+            const myLessonIds = lessonsCache.map(ls => ls.id);
+
+            // Chỉ tải từ vựng thuộc các bài học của giáo viên này và nâng giới hạn dòng
+            if (myLessonIds.length > 0) {
+                const wordsRes = await supabaseClient
+                    .from('vocab_words')
+                    .select('id, lesson_id, meaning, english_word')
+                    .in('lesson_id', myLessonIds)
+                    .limit(10000);
+                allLessonWordsCache = wordsRes.data || [];
+            } else {
+                allLessonWordsCache = [];
+            }
 
             myStudentsCache = usersRes.data || [];
             studentClassMap = {};
@@ -2540,8 +2776,6 @@
             );
             renderExamSubmissionsTable();
 
-            lessonsCache = lessonsRes.data || [];
-            allLessonWordsCache = wordsRes.data || [];
             document.getElementById('lessonCount').textContent = lessonsCache.length;
             const lessonListEl = document.getElementById('lessonList');
             if (!lessonsCache.length) {
@@ -2573,6 +2807,10 @@
                         infoBadge = `<span class="badge-magic">Game 6: Ô Chữ Phép Thuật | ${ls.duration || 5} phút | ${rowCount} hàng | Từ khóa: ${meta.keyword || '---'}</span>`;
                         editBtnText = 'Sửa ô chữ';
                         scoreRuleText += ` | Từ khóa: +${meta.keywordPlus ?? 3}đ / −${meta.keywordMinus ?? 1}đ`;
+                    } else if (ls.game_type === 'game7') {
+                        const realPairs = lsWords.filter(w => w.english_word !== '__GAME7_META__');
+                        const { meta } = parseGame7MetaFromCache(ls.id, ls.grid_size || realPairs.length || 8);
+                        infoBadge = `<span class="badge-rune">Game 7: Đấu Trường Cổ Ngữ | ${ls.duration || 5} phút | ${meta.pairCount} cặp (${meta.pairCount * 2} thẻ - Máu quái: ${meta.pairCount}) | Máu NV: ${meta.playerHp} HP | Kho: ${realPairs.length} cặp</span>`;
                     } else {
                         const tCount = lsWords.filter(w => w.meaning && w.meaning.trim() !== '').length;
                         const dCount = lsWords.length - tCount;
@@ -2811,7 +3049,7 @@
             loadAllTeacherData();
         }
 
-        // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1, 2, 3, 4, 5 VÀ 6) ---
+        // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1, 2, 3, 4, 5, 6 VÀ 7) ---
         let modalWordsCache = [];
 
         async function openLessonModal(index) {
@@ -2822,7 +3060,7 @@
             document.getElementById('modalLessonTitle').textContent = `Nội dung trong: ${ls.title}`;
             document.getElementById('modalGame1AddArea').classList.toggle('hidden', gType !== 'game1');
             document.getElementById('modalGame4AddArea').classList.toggle('hidden', gType !== 'game4');
-            document.getElementById('modalGame2AddArea').classList.toggle('hidden', gType !== 'game2' && gType !== 'game3');
+            document.getElementById('modalGame2AddArea').classList.toggle('hidden', gType !== 'game2' && gType !== 'game3' && gType !== 'game7');
             document.getElementById('modalGame5AddArea').classList.toggle('hidden', gType !== 'game5');
             document.getElementById('modalGame6Area').classList.toggle('hidden', gType !== 'game6');
             document.getElementById('modalStandardTableWrap').classList.toggle('hidden', gType === 'game6');
@@ -2837,6 +3075,10 @@
             } else if (gType === 'game3') {
                 document.getElementById('modalGame2SizeLabel').innerHTML = `Thêm từ mới vào bài Rắn Săn Chữ (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):`;
                 wsInputEl.placeholder = 'Con gấu - Bear\nCon hổ - Tiger';
+            } else if (gType === 'game7') {
+                const { meta } = parseGame7MetaFromCache(ls.id, ls.grid_size || 8);
+                document.getElementById('modalGame2SizeLabel').innerHTML = `Thêm cặp thẻ mới vào Đấu Trường Cổ Ngữ (Cấu hình hiện tại: <b>${meta.pairCount} cặp/trận = ${meta.pairCount} máu quái</b> | <b>Máu NV: ${meta.playerHp} HP</b> — Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):`;
+                wsInputEl.placeholder = 'Thanh kiếm - Sword\nChiếc khiên - Shield';
             } else if (gType === 'game5') {
                 document.getElementById('modalG5QuestionsList').innerHTML = '';
                 document.getElementById('modalG5BulkInput').value = '';
@@ -2880,7 +3122,7 @@
             }
 
             const { data } = await supabaseClient.from('vocab_words').select('*').eq('lesson_id', activeLessonObj.id).order('id', { ascending: false });
-            modalWordsCache = data || [];
+            modalWordsCache = (data || []).filter(w => w.english_word !== '__GAME7_META__');
             const tbody = document.getElementById('modalWordList');
             if (!modalWordsCache.length) {
                 tbody.innerHTML = '<tr><td colspan="4" style="color:#666;">Bài này chưa có nội dung nào.</td></tr>';
@@ -2921,6 +3163,8 @@
                     badge = hasMeaning
                         ? '<span class="badge-duck">Câu sắp xếp</span>'
                         : '<span class="badge-distractor">Vịt gây nhiễu</span>';
+                } else if (gType === 'game7') {
+                    badge = '<span class="badge-rune">Cặp cổ ngữ</span>';
                 } else {
                     badge = hasMeaning ? '<span class="badge-target">Từ mới</span>' : '<span class="badge-distractor">Gây nhiễu</span>';
                 }
@@ -3140,6 +3384,7 @@
 
         renderP2Inputs();
         renderP3Inputs();
+        updateG7Counter();
         addG5QuestionCard('g5QuestionsList');
         addG6RowCard('g6RowsList');
         addG6RowCard('g6RowsList');

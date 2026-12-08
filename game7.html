@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Đấu Trường Cổ Ngữ - Game 7 | Studix</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="icon" href="./favicon.png?v=2">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: #090d16;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .hidden { display: none !important; }
+
+        /* ================= MÀN HÌNH CHỌN BÀI ================= */
+        .select-screen {
+            min-height: 100vh;
+            background: linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.85)),
+                        url('anhgame7/nengame7.png') center/cover no-repeat fixed;
+            padding: 16px;
+        }
+
+        .topbar {
+            max-width: 1120px;
+            margin: 0 auto 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.86);
+            border: 1.5px solid rgba(251, 191, 36, 0.45);
+            backdrop-filter: blur(8px);
+            padding: 12px 18px;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+        }
+
+        .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .brand-logo { height: 40px; width: auto; object-fit: contain; display: block; }
+        .btn-back {
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1.5px solid #fbbf24;
+            background: rgba(251, 191, 36, 0.14);
+            color: #fde68a;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn-back:hover { background: rgba(251, 191, 36, 0.28); }
+
+        .lesson-grid {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .lesson-card {
+            background: linear-gradient(160deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.96));
+            border: 2px solid rgba(251, 191, 36, 0.45);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+            transition: transform 0.16s, border-color 0.16s;
+        }
+        .lesson-card:hover { transform: translateY(-4px); border-color: #fbbf24; }
+        .lesson-card h3 { font-size: 18px; color: #fde68a; margin-bottom: 10px; }
+        .lesson-meta { font-size: 13px; color: #cbd5e1; line-height: 1.65; margin-bottom: 14px; }
+        .btn-start {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #fff;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+        .btn-start:hover { filter: brightness(1.08); }
+
+        /* ================= ĐẤU TRƯỜNG CHUẨN TỈ LỆ 16:9 ================= */
+        .arena-wrapper {
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, #1e293b 0%, #060911 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .arena-stage {
+            position: relative;
+            width: min(100vw, 177.78vh);
+            height: min(100vh, 56.25vw);
+            background: url('anhgame7/nengame7.png') center / 100% 100% no-repeat;
+            box-shadow: 0 0 42px rgba(0, 0, 0, 0.85), 0 0 0 1.5px rgba(251, 191, 36, 0.35);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Rung khung hình khi trúng đòn */
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-7px, 4px); }
+            40% { transform: translate(7px, -4px); }
+            60% { transform: translate(-5px, -3px); }
+            80% { transform: translate(5px, 3px); }
+        }
+        .shake { animation: screenShake 0.34s ease; }
+
+        /* --- 1. THANH HUD TRÊN (7.5%) --- */
+        .hud-top {
+            position: relative;
+            z-index: 20;
+            height: 7.5%;
+            min-height: 36px;
+            padding: 0 1.6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.84), rgba(15, 23, 42, 0.25) 85%, transparent);
+        }
+
+        .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .hud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1.5px solid rgba(251, 191, 36, 0.55);
+            font-size: clamp(11px, 1.05vw, 14px);
+            font-weight: 700;
+            color: #fef3c7;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+        }
+
+        .hud-btn {
+            padding: 4px 12px;
+            border-radius: 999px;
+            border: 1.5px solid #94a3b8;
+            background: rgba(15, 23, 42, 0.9);
+            color: #f8fafc;
+            font-size: clamp(11px, 1.05vw, 13px);
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .hud-btn:hover { border-color: #fbbf24; color: #fde68a; }
+
+        /* --- 2. SÂN KHẤU CHIẾN ĐẤU (33.5%) - CĂN ĐÚNG 2 BỤC ĐÁ --- */
+        .battle-stage {
+            position: relative;
+            z-index: 10;
+            height: 33.5%;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        .combatant {
+            position: absolute;
+            bottom: 0;
+            width: 22%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            transform: translateX(-50%);
+        }
+
+        /* Tâm bục đá trái và bục đá phải trên nền nengame7.png */
+        .combatant.hero-side { left: 27.5%; }
+        .combatant.monster-side { left: 72.5%; }
+
+        .status-box {
+            width: 100%;
+            max-width: 220px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1.5px solid rgba(255, 255, 255, 0.28);
+            border-radius: 10px;
+            padding: 4px 8px;
+            margin-bottom: 4px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+        }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: clamp(10px, 0.95vw, 12px);
+            font-weight: 800;
+            margin-bottom: 3px;
+            gap: 6px;
+        }
+
+        .hp-segments {
+            display: flex;
+            gap: 2px;
+            height: clamp(7px, 0.85vw, 10px);
+            width: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            padding: 2px;
+            border-radius: 6px;
+        }
+
+        .hp-seg {
+            flex: 1;
+            min-width: 2px;
+            height: 100%;
+            border-radius: 2px;
+            transition: transform 0.25s ease, opacity 0.25s ease, background 0.25s ease;
+        }
+        .hp-seg.hero { background: linear-gradient(180deg, #4ade80, #16a34a); box-shadow: 0 0 5px rgba(74, 222, 128, 0.55); }
+        .hp-seg.monster { background: linear-gradient(180deg, #f87171, #dc2626); box-shadow: 0 0 5px rgba(248, 113, 113, 0.55); }
+        .hp-seg.lost { background: #334155 !important; box-shadow: none !important; opacity: 0.45; transform: scaleY(0.75); }
+
+        .sprite-wrap {
+            position: relative;
+            height: 75%;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .fighter-sprite {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 6px 8px rgba(0,0,0,0.55));
+            animation: idleFloat 2.4s ease-in-out infinite;
+            transition: transform 0.15s ease, filter 0.12s ease, opacity 0.4s ease;
+        }
+
+        @keyframes idleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .fighter-sprite.shoot-recoil {
+            transform: translateX(-8px) scale(1.06) !important;
+        }
+
+        .fighter-sprite.monster-lunge {
+            transform: translateX(-28px) scale(1.12) !important;
+        }
+
+        .fighter-sprite.hit-flash {
+            filter: brightness(3.5) contrast(0.4) drop-shadow(0 0 14px #fff) !important;
+            transform: translateX(10px) scale(0.94) !important;
+        }
+
+        .fighter-sprite.monster-defeated {
+            opacity: 0;
+            transform: scale(0.2) rotate(25deg) !important;
+            filter: brightness(2.5) blur(3px);
+        }
+
+        /* Vòng khiên phép thuật quanh nhân vật */
+        .magic-shield-dome {
+            position: absolute;
+            inset: -6%;
+            border-radius: 50%;
+            border: 3px solid #38bdf8;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.12), rgba(56, 189, 248, 0.36));
+            box-shadow: 0 0 18px #38bdf8, inset 0 0 14px #7dd3fc;
+            animation: shieldSpin 3s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes shieldSpin {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.05); opacity: 1; }
+        }
+
+        /* Thanh cảnh báo nộ phản công của quái (0/3) */
+        .rage-dots {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            color: #fca5a5;
+            margin-top: 2px;
+        }
+        .rage-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #334155;
+            border: 1px solid #f87171;
+        }
+        .rage-dot.active {
+            background: #f97316;
+            box-shadow: 0 0 8px #f97316;
+        }
+
+        /* --- 3. BÀN ĐẤU THẺ BÀI CỔ NGỮ (49%) - TỰ CĂN CHỈNH VỪA VÒNG SÂN ĐÁ --- */
+        .board-zone {
+            position: relative;
+            z-index: 15;
+            height: 49%;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 0;
+        }
+
+        .rune-mat {
+            position: relative;
+            width: 68%;
+            height: 100%;
+            background: rgba(20, 18, 16, 0.62);
+            border: 2.5px solid rgba(251, 191, 36, 0.78);
+            border-radius: 16px;
+            padding: clamp(6px, 0.85vw, 11px);
+            box-shadow: inset 0 0 22px rgba(251, 191, 36, 0.24), 0 8px 24px rgba(0,0,0,0.48);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: width 0.25s ease;
+        }
+
+        .cards-grid {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            gap: clamp(5px, 0.68vw, 9px);
+            perspective: 1000px;
+        }
+
+        .rune-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+        }
+
+        .rune-card.flipped,
+        .rune-card.matched {
+            transform: rotateY(180deg);
+        }
+
+        .rune-card.matched {
+            cursor: default;
+        }
+        .rune-card.matched .card-front {
+            opacity: 0.42;
+            filter: grayscale(0.25);
+            box-shadow: none;
+        }
+
+        @keyframes resonanceShake {
+            0%, 100% { transform: rotateY(0deg) rotate(0deg) scale(1); }
+            20% { transform: rotateY(0deg) rotate(-5deg) scale(1.06); }
+            40% { transform: rotateY(0deg) rotate(5deg) scale(1.06); }
+            60% { transform: rotateY(0deg) rotate(-4deg) scale(1.05); }
+            80% { transform: rotateY(0deg) rotate(4deg) scale(1.05); }
+        }
+        .rune-card.resonating {
+            animation: resonanceShake 0.55s ease-in-out 3;
+        }
+        .rune-card.resonating .card-back {
+            border-color: #fde047;
+            box-shadow: 0 0 20px #facc15, inset 0 0 14px #fef08a;
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 10px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .card-back {
+            background: radial-gradient(circle at center, #581c87 0%, #3b0764 75%, #2e1065 100%);
+            border: 2px solid #d97706;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 0 12px rgba(251, 191, 36, 0.35);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .card-back:hover {
+            border-color: #fde047;
+            box-shadow: 0 0 14px rgba(253, 224, 71, 0.65);
+        }
+        .card-back-emblem {
+            width: 54%;
+            height: 68%;
+            border: 1.5px solid rgba(251, 191, 36, 0.65);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(13px, 1.6vw, 20px);
+            color: #fbbf24;
+            text-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+            background: rgba(15, 23, 42, 0.25);
+        }
+
+        .card-front {
+            transform: rotateY(180deg);
+            padding: 5px 7px;
+            text-align: center;
+            font-weight: 800;
+            line-height: 1.22;
+            overflow-wrap: break-word;
+            word-break: break-word;
+            transition: opacity 0.35s ease;
+        }
+
+        .card-front::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -75%;
+            width: 50%;
+            height: 200%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+            transform: rotate(25deg);
+            pointer-events: none;
+        }
+        .rune-card.flipped .card-front::after {
+            animation: cardSheen 0.6s ease forwards;
+        }
+        @keyframes cardSheen {
+            to { left: 140%; }
+        }
+
+        .card-front.type-en {
+            background: linear-gradient(160deg, #eff6ff, #dbeafe);
+            border: 2.5px solid #0284c7;
+            color: #0f172a;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+            font-size: clamp(12px, 1.3vw, 17px);
+            padding-top: clamp(16px, 1.7vw, 22px);
+        }
+
+        .card-front.type-vi {
+            background: linear-gradient(160deg, #fffbeb, #fef3c7);
+            border: 2.5px solid #f59e0b;
+            color: #78350f;
+            box-shadow: 0 0 12px rgba(251, 191, 36, 0.5);
+            font-size: clamp(11px, 1.2vw, 15.5px);
+        }
+
+        /* Tự thu nhỏ chữ khi bảng có nhiều thẻ (8-20 cặp) hoặc từ dài */
+        .cards-grid.grid-dense .card-front.type-en { font-size: clamp(10.5px, 1.08vw, 14.5px); }
+        .cards-grid.grid-dense .card-front.type-vi { font-size: clamp(10px, 1vw, 13.5px); }
+        .cards-grid.grid-ultra .card-front.type-en { font-size: clamp(9.5px, 0.92vw, 12.5px); padding: 14px 4px 3px; }
+        .cards-grid.grid-ultra .card-front.type-vi { font-size: clamp(9px, 0.88vw, 12px); padding: 3px 4px; }
+        .cards-grid.text-long .card-front.type-en { font-size: clamp(9px, 0.85vw, 12px); }
+        .cards-grid.text-long .card-front.type-vi { font-size: clamp(8.5px, 0.82vw, 11.5px); }
+
+        .card-front.match-glow {
+            border-color: #fde047 !important;
+            box-shadow: 0 0 24px #facc15, inset 0 0 14px #fef08a !important;
+        }
+
+        .btn-card-audio {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: clamp(17px, 1.55vw, 22px);
+            height: clamp(17px, 1.55vw, 22px);
+            border-radius: 50%;
+            border: 1px solid #0284c7;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: clamp(9px, 0.9vw, 11px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 5;
+        }
+        .btn-card-audio:hover { background: #0284c7; color: #fff; }
+
+        /* --- 4. THANH POWER-UPS DƯỚI (10%) --- */
+        .hud-bottom {
+            position: relative;
+            z-index: 20;
+            height: 10%;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding-bottom: 6px;
+            background: linear-gradient(0deg, rgba(15, 23, 42, 0.85), transparent);
+        }
+
+        .powerup-btn {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 14px 5px 8px;
+            border-radius: 999px;
+            border: 2px solid #a855f7;
+            background: rgba(15, 23, 42, 0.92);
+            color: #f3e8ff;
+            font-size: clamp(11px, 1.05vw, 13px);
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .powerup-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 16px rgba(192, 132, 252, 0.75);
+        }
+        .powerup-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+        .powerup-btn.scroll-btn { border-color: #f59e0b; color: #fef3c7; }
+        .powerup-btn.shield-btn { border-color: #38bdf8; color: #e0f2fe; }
+        .powerup-btn.active-mode {
+            box-shadow: 0 0 20px #fde047;
+            border-color: #fde047;
+            transform: scale(1.05);
+        }
+
+        .pu-orb {
+            width: clamp(22px, 2vw, 27px);
+            height: clamp(22px, 2vw, 27px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(12px, 1.2vw, 15px);
+            background: radial-gradient(circle at 30% 30%, #c084fc, #581c87);
+        }
+        .scroll-btn .pu-orb { background: radial-gradient(circle at 30% 30%, #fcd34d, #b45309); }
+        .shield-btn .pu-orb { background: radial-gradient(circle at 30% 30%, #7dd3fc, #0369a1); }
+
+        .pu-count {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 11px;
+            color: #fde047;
+        }
+
+        /* --- LỚP HIỆU ỨNG BAY & ĐẾM NGƯỢC --- */
+        .fx-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            overflow: hidden;
+        }
+
+        .peek-banner {
+            position: absolute;
+            top: 9%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid #fbbf24;
+            color: #fde68a;
+            padding: 6px 20px;
+            border-radius: 999px;
+            font-size: clamp(13px, 1.5vw, 18px);
+            font-weight: 800;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+            z-index: 35;
+        }
+
+        .floating-dmg {
+            position: absolute;
+            font-weight: 900;
+            font-size: clamp(18px, 2.1vw, 25px);
+            color: #fde047;
+            text-shadow: 0 2px 0 #7f1d1d, 0 0 12px #ef4444;
+            animation: floatDmg 0.95s ease-out forwards;
+            white-space: nowrap;
+        }
+        .floating-dmg.hero-hurt {
+            color: #fca5a5;
+            text-shadow: 0 2px 0 #450a0a, 0 0 12px #dc2626;
+        }
+        .floating-dmg.shield-block {
+            color: #7dd3fc;
+            text-shadow: 0 2px 0 #0c4a6e, 0 0 14px #38bdf8;
+        }
+
+        @keyframes floatDmg {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+            25% { opacity: 1; transform: translate(-50%, -14px) scale(1.15); }
+            100% { opacity: 0; transform: translate(-50%, -48px) scale(0.95); }
+        }
+
+        .magic-projectile {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff 15%, #fde047 55%, #f59e0b 100%);
+            box-shadow: 0 0 16px #fde047, 0 0 28px #f59e0b;
+            transform: translate(-50%, -50%);
+            transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1), top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .arrow-beam {
+            position: absolute;
+            width: 44px;
+            height: 8px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(253,224,71,0.1), #fde047, #ffffff);
+            box-shadow: 0 0 18px #facc15, 0 0 30px #f97316;
+            transform: translate(-50%, -50%);
+            transition: left 0.28s linear, top 0.28s linear;
+        }
+
+        .star-particle {
+            position: absolute;
+            font-size: 18px;
+            animation: starBurst 0.7s ease-out forwards;
+        }
+        @keyframes starBurst {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+            100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.25); }
+        }
+
+        /* ================= MODAL TỔNG KẾT / RƯƠNG KHO BÁU ================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.84);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .treasure-modal {
+            width: 100%;
+            max-width: 640px;
+            max-height: 90vh;
+            background: linear-gradient(165deg, #1e293b, #0f172a);
+            border: 2.5px solid #fbbf24;
+            border-radius: 20px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.75), 0 0 30px rgba(251, 191, 36, 0.28);
+        }
+
+        .treasure-header {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+        .chest-icon {
+            font-size: 46px;
+            display: inline-block;
+            animation: chestPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes chestPop {
+            0% { transform: scale(0.3) rotate(-12deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .stat-box {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            border-radius: 10px;
+            padding: 8px;
+            text-align: center;
+        }
+        .stat-box .val { font-size: 18px; font-weight: 800; color: #fde047; }
+        .stat-box .lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+        .vocab-review-list {
+            flex: 1;
+            overflow-y: auto;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+        }
+        .vocab-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 4px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+            font-size: 14px;
+        }
+        .vocab-row:last-child { border-bottom: none; }
+        .btn-speak-row {
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid #38bdf8;
+            background: rgba(2, 132, 199, 0.25);
+            color: #7dd3fc;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-speak-row:hover { background: #0284c7; color: #fff; }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. MÀN HÌNH CHỌN BÀI ================= -->
+    <div id="selectScreen" class="select-screen">
+        <div class="topbar">
+            <div class="brand-left">
+                <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+                <div>
+                    <div style="font-size:17px; font-weight:800; color:#fde68a;">⚔️ ĐẤU TRƯỜNG CỔ NGỮ (GAME 7)</div>
+                    <div style="font-size:13px; color:#cbd5e1;">Học sinh: <b id="studentNameLabel" style="color:#38bdf8;"></b></div>
+                </div>
+            </div>
+            <button class="btn-back" onclick="window.location.href='sanhgame.html'">← Sảnh trò chơi</button>
+        </div>
+
+        <div id="lessonGrid" class="lesson-grid">
+            <div style="color:#e2e8f0; font-size:15px;">Đang tải danh sách bài học từ vựng...</div>
+        </div>
+    </div>
+
+    <!-- ================= 2. MÀN HÌNH ĐẤU TRƯỜNG ================= -->
+    <div id="arenaWrapper" class="arena-wrapper hidden">
+        <div id="arenaStage" class="arena-stage">
+            <!-- HUD TRÊN -->
+            <div class="hud-top">
+                <div class="hud-group">
+                    <button class="hud-btn" onclick="exitArena()">← Thoát</button>
+                    <div class="hud-pill" id="hudLessonTitle">Bài học</div>
+                    <div class="hud-pill" id="hudWave">🌊 Đợt 1/1</div>
+                </div>
+                <div class="hud-group">
+                    <div class="hud-pill">🔄 Lượt: <span id="hudMoves">0</span></div>
+                    <div class="hud-pill">🏆 Điểm: <span id="hudScore">0</span></div>
+                    <div class="hud-pill">⏱️ <span id="hudTimer">05:00</span></div>
+                </div>
+            </div>
+
+            <!-- SÂN KHẤU CHIẾN ĐẤU -->
+            <div class="battle-stage">
+                <!-- Nhân vật học sinh (Đứng đúng tâm bục đá trái) -->
+                <div class="combatant hero-side">
+                    <div class="status-box">
+                        <div class="status-header">
+                            <span style="color:#4ade80;" id="heroNameHud">Cung Thủ Tập Sự</span>
+                            <span style="color:#bbf7d0;" id="heroHpText">5/5</span>
+                        </div>
+                        <div class="hp-segments" id="heroHpBar"></div>
+                    </div>
+                    <div class="sprite-wrap">
+                        <div id="heroShieldDome" class="magic-shield-dome hidden"></div>
+                        <img id="heroSprite" class="fighter-sprite" alt="Nhân vật">
+                    </div>
+                </div>
+
+                <!-- Quái vật (Đứng đúng tâm bục đá phải) -->
+                <div class="combatant monster-side">
+                    <div class="status-box">
+                        <div class="status-header">
+                            <span style="color:#f87171;" id="monsterNameHud">Yêu Tinh Rừng</span>
+                            <span style="color:#fecaca;" id="monsterHpText">6/6</span>
+                        </div>
+                        <div class="hp-segments" id="monsterHpBar"></div>
+                        <div class="rage-dots">
+                            <span>Nộ phản công:</span>
+                            <span class="rage-dot" id="rageDot1"></span>
+                            <span class="rage-dot" id="rageDot2"></span>
+                            <span class="rage-dot" id="rageDot3"></span>
+                        </div>
+                    </div>
+                    <div class="sprite-wrap">
+                        <img id="monsterSprite" class="fighter-sprite" alt="Quái vật">
+                    </div>
+                </div>
+            </div>
+
+            <!-- BÀN ĐẤU THẺ BÀI CỔ NGỮ -->
+            <div class="board-zone">
+                <div class="rune-mat" id="runeMat">
+                    <div id="cardsGrid" class="cards-grid"></div>
+                </div>
+            </div>
+
+            <!-- THANH VẬT PHẨM HỖ TRỢ (MỖI LOẠI DÙNG 1 LẦN) -->
+            <div class="hud-bottom">
+                <button class="powerup-btn" id="btnTrueSight" onclick="useTrueSight()">
+                    <span class="pu-orb">👁️</span>
+                    <span>Mắt Thần</span>
+                    <span class="pu-count" id="countTrueSight">1</span>
+                </button>
+                <button class="powerup-btn scroll-btn" id="btnResonance" onclick="useResonanceScroll()">
+                    <span class="pu-orb">📜</span>
+                    <span>Cộng Hưởng</span>
+                    <span class="pu-count" id="countResonance">1</span>
+                </button>
+                <button class="powerup-btn shield-btn" id="btnMagicShield" onclick="useMagicShield()">
+                    <span class="pu-orb">🛡️</span>
+                    <span>Khiên Phép</span>
+                    <span class="pu-count" id="countMagicShield">1</span>
+                </button>
+            </div>
+
+            <!-- LỚP HIỆU ỨNG -->
+            <div id="fxLayer" class="fx-layer"></div>
+            <div id="peekBanner" class="peek-banner hidden"></div>
+        </div>
+    </div>
+
+    <!-- ================= 3. MODAL RƯƠNG KHO BÁU & TỔNG KẾT ================= -->
+    <div id="summaryModal" class="modal-backdrop hidden">
+        <div class="treasure-modal">
+            <div class="treasure-header">
+                <div class="chest-icon" id="summaryIcon">🧰</div>
+                <h2 id="summaryTitle" style="color:#fde047; font-size:22px; margin-top:4px;">CHIẾN THẮNG ĐẤU TRƯỜNG!</h2>
+                <p id="summarySub" style="color:#cbd5e1; font-size:13px; margin-top:2px;">Rương kho báu cổ ngữ đã mở khóa toàn bộ từ vựng</p>
+            </div>
+
+            <div class="summary-stats">
+                <div class="stat-box">
+                    <div class="val" id="sumScore">0</div>
+                    <div class="lbl">Điểm đạt được</div>
+                </div>
+                <div class="stat-box">
+                    <div class="val" id="sumPairs">0/0</div>
+                    <div class="lbl">Cặp từ ghép đúng</div>
+                </div>
+                <div class="stat-box">
+                    <div class="val" id="sumMoves">0</div>
+                    <div class="lbl">Số lượt lật</div>
+                </div>
+                <div class="stat-box">
+                    <div class="val" id="sumTime">0s</div>
+                    <div class="lbl">Thời gian</div>
+                </div>
+            </div>
+
+            <div style="font-size:13px; font-weight:700; color:#fde68a; margin-bottom:6px;">
+                📖 Danh sách từ vựng trong bài (Bấm loa để nghe lại phát âm):
+            </div>
+            <div id="vocabReviewList" class="vocab-review-list"></div>
+
+            <div class="modal-actions">
+                <button class="btn-start" style="background:linear-gradient(135deg, #0284c7, #0369a1);" onclick="replayCurrentLesson()">🔄 Chơi lại bài này</button>
+                <button class="btn-start" onclick="backToLessonList()">📋 Chọn bài khác</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sfxemmslukpximsfpwok.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        } else {
+            const cls = currentUser.class_name ? ` (Lớp ${currentUser.class_name})` : '';
+            document.getElementById('studentNameLabel').textContent = `${currentUser.full_name}${cls}`;
+            document.getElementById('heroNameHud').textContent = currentUser.full_name;
+        }
+
+        const MONSTER_ROSTER = [
+            { base: 'qv1game7', name: 'Yêu Tinh Rừng' },
+            { base: 'qv3game7', name: 'Nấm Đỏ Tinh Nghịch' },
+            { base: 'qv4game7', name: 'Tiểu Ác Dơi Tím' },
+            { base: 'qv2game7', name: 'Golem Đá Cổ Ngữ' },
+            { base: 'qv5game7', name: 'Rồng Lửa Nhí' }
+        ];
+
+        const spriteCache = {};
+
+        function loadCleanSprite(baseName) {
+            if (spriteCache[baseName]) return Promise.resolve(spriteCache[baseName]);
+
+            return new Promise((resolve) => {
+                const img = new Image();
+                let triedJpg = false;
+
+                img.onload = () => {
+                    try {
+                        const w = img.naturalWidth;
+                        const h = img.naturalHeight;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const data = imgData.data;
+
+                        const isCornerBlack = (x, y) => {
+                            const idx = (y * w + x) * 4;
+                            return data[idx + 3] > 200 && data[idx] < 28 && data[idx + 1] < 28 && data[idx + 2] < 28;
+                        };
+
+                        if (isCornerBlack(0, 0) && isCornerBlack(w - 1, 0) && isCornerBlack(0, h - 1)) {
+                            const wmX = Math.floor(w * 0.90);
+                            const wmY = Math.floor(h * 0.90);
+                            for (let y = wmY; y < h; y++) {
+                                for (let x = wmX; x < w; x++) {
+                                    const i = (y * w + x) * 4;
+                                    data[i] = 0; data[i + 1] = 0; data[i + 2] = 0;
+                                }
+                            }
+
+                            const visited = new Uint8Array(w * h);
+                            const queue = new Int32Array(w * h);
+                            let head = 0, tail = 0;
+
+                            const pushIfBg = (x, y) => {
+                                const pos = y * w + x;
+                                if (visited[pos]) return;
+                                const idx = pos * 4;
+                                const maxC = Math.max(data[idx], data[idx + 1], data[idx + 2]);
+                                if (maxC < 36) {
+                                    visited[pos] = 1;
+                                    queue[tail++] = pos;
+                                }
+                            };
+
+                            for (let x = 0; x < w; x++) {
+                                pushIfBg(x, 0);
+                                pushIfBg(x, h - 1);
+                            }
+                            for (let y = 0; y < h; y++) {
+                                pushIfBg(0, y);
+                                pushIfBg(w - 1, y);
+                            }
+
+                            while (head < tail) {
+                                const pos = queue[head++];
+                                const idx = pos * 4;
+                                data[idx + 3] = 0;
+
+                                const x = pos % w;
+                                const y = (pos - x) / w;
+                                if (x > 0) pushIfBg(x - 1, y);
+                                if (x < w - 1) pushIfBg(x + 1, y);
+                                if (y > 0) pushIfBg(x, y - 1);
+                                if (y < h - 1) pushIfBg(x, y + 1);
+                            }
+
+                            for (let y = 1; y < h - 1; y++) {
+                                for (let x = 1; x < w - 1; x++) {
+                                    const pos = y * w + x;
+                                    if (visited[pos]) continue;
+                                    const hasBgNeighbor = visited[pos - 1] || visited[pos + 1] || visited[pos - w] || visited[pos + w];
+                                    if (hasBgNeighbor) {
+                                        const idx = pos * 4;
+                                        const maxC = Math.max(data[idx], data[idx + 1], data[idx + 2]);
+                                        if (maxC < 65) {
+                                            data[idx + 3] = Math.round(((maxC - 20) / 45) * 255);
+                                        }
+                                    }
+                                }
+                            }
+
+                            ctx.putImageData(imgData, 0, 0);
+                            const cleanUrl = canvas.toDataURL('image/png');
+                            spriteCache[baseName] = cleanUrl;
+                            resolve(cleanUrl);
+                            return;
+                        }
+                    } catch (e) {}
+
+                    spriteCache[baseName] = img.src;
+                    resolve(img.src);
+                };
+
+                img.onerror = () => {
+                    if (!triedJpg) {
+                        triedJpg = true;
+                        img.src = `anhgame7/${baseName}.jpg`;
+                    } else {
+                        resolve('');
+                    }
+                };
+
+                img.src = `anhgame7/${baseName}.png`;
+            });
+        }
+
+        loadCleanSprite('nvcgame7').then(url => {
+            if (url) document.getElementById('heroSprite').src = url;
+        });
+        MONSTER_ROSTER.forEach(m => loadCleanSprite(m.base));
+
+        function speakEnglish(word) {
+            if (!word || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(word);
+                utter.lang = 'en-US';
+                utter.rate = 0.92;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function speakCardWord(idx) {
+            const card = boardCards[idx];
+            if (card && card.text) speakEnglish(card.text);
+        }
+
+        function speakSummaryWord(idx) {
+            const item = allLessonWords[idx];
+            if (item && item.en) speakEnglish(item.en);
+        }
+
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClass = (studentClassStr || '').trim().toLowerCase();
+            return stuClass !== '' && allowed.includes(stuClass);
+        }
+
+        // Đọc cấu hình Máu quái (số cặp/trận) & Máu nhân vật từ giaovien.html
+        function resolveGame7Config(lessonObj, metaObj = {}) {
+            const rawMonsterHp =
+                metaObj.pairCount ??
+                lessonObj?.grid_size ??
+                metaObj.pairsPerWave ??
+                metaObj.monsterHp ??
+                metaObj.monster_hp ??
+                lessonObj?.pairs_per_wave ??
+                lessonObj?.monster_hp ??
+                6;
+
+            const rawHeroHp =
+                metaObj.playerHp ??
+                metaObj.heroMaxHp ??
+                metaObj.heroHp ??
+                metaObj.hero_hp ??
+                lessonObj?.hero_max_hp ??
+                lessonObj?.hero_hp ??
+                5;
+
+            return {
+                pairsPerWave: Math.max(2, Math.min(20, Number(rawMonsterHp) || 6)),
+                heroMaxHp: Math.max(1, Math.min(50, Number(rawHeroHp) || 5))
+            };
+        }
+
+        let lessonsList = [];
+        let lessonMetaMap = {};
+
+        async function loadLessons() {
+            if (!currentUser) return;
+
+            const [lessonsRes, metaRes] = await Promise.all([
+                supabaseClient
+                    .from('vocab_lessons')
+                    .select('*')
+                    .eq('game_type', 'game7')
+                    .order('id', { ascending: false }),
+                supabaseClient
+                    .from('vocab_words')
+                    .select('lesson_id, meaning')
+                    .eq('english_word', '__GAME7_META__')
+            ]);
+
+            const grid = document.getElementById('lessonGrid');
+            if (lessonsRes.error) {
+                grid.innerHTML = `<div style="color:#fca5a5;">Lỗi tải danh sách bài học: ${escapeHtml(lessonsRes.error.message)}</div>`;
+                return;
+            }
+
+            lessonMetaMap = {};
+            (metaRes.data || []).forEach(row => {
+                try {
+                    lessonMetaMap[row.lesson_id] = JSON.parse(row.meaning);
+                } catch (e) {}
+            });
+
+            const byTeacher = currentUser.teacher_username
+                ? (lessonsRes.data || []).filter(ls => ls.teacher_username === currentUser.teacher_username)
+                : (lessonsRes.data || []).filter(ls => !ls.teacher_username);
+
+            lessonsList = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+
+            if (!lessonsList.length) {
+                grid.innerHTML = `<div style="color:#fde68a; background:rgba(15,23,42,0.85); padding:18px; border-radius:12px;">Chưa có bài học Game 7 nào được giao cho lớp của bạn.</div>`;
+                return;
+            }
+
+            grid.innerHTML = lessonsList.map(ls => {
+                const dur = ls.duration || 5;
+                const cfg = resolveGame7Config(ls, lessonMetaMap[ls.id] || {});
+                const maxSc = Number(ls.max_score ?? 10);
+                const plusPt = Number(ls.plus_point ?? 1);
+                const minusPt = Number(ls.minus_point ?? 0.5);
+
+                return `
+                    <div class="lesson-card">
+                        <div>
+                            <h3>⚔️ ${escapeHtml(ls.title)}</h3>
+                            <div class="lesson-meta">
+                                • Thời gian đấu: <b>${dur} phút</b><br>
+                                • Máu quái / đợt: <b>${cfg.pairsPerWave} HP (${cfg.pairsPerWave} cặp = ${cfg.pairsPerWave * 2} thẻ)</b><br>
+                                • Máu nhân vật: <b>${cfg.heroMaxHp} HP ❤️</b><br>
+                                • Thang điểm: <b>${maxSc > 0 ? maxSc + 'đ' : 'Tự do'}</b> (Đúng +${plusPt}đ | Sai −${minusPt}đ)
+                            </div>
+                        </div>
+                        <button class="btn-start" onclick="startLesson(${ls.id})">Vào Đấu Trường ⚡</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= TRẠNG THÁI TRẬN ĐẤU =================
+        let activeLesson = null;
+        let allLessonWords = [];
+        let wordProgressMap = {};
+        let wavesQueue = [];
+        let currentWaveIdx = 0;
+
+        let pairsPerWave = 6;
+        let heroMaxHp = 5;
+        let heroHp = 5;
+        let monsterMaxHp = 6;
+        let monsterHp = 6;
+
+        let boardCards = [];
+        let flippedCards = [];
+        let lockBoard = true;
+        let resonanceMode = false;
+        let shieldActive = false;
+        let wrongStreak = 0;
+
+        let score = 0;
+        let moves = 0;
+        let matchedPairsTotal = 0;
+        let timeLeft = 300;
+        let totalDuration = 300;
+        let timerInterval = null;
+        let peekInterval = null;
+        let waveToken = 0;
+        let sessionEnded = false;
+
+        // Mỗi chức năng đặc biệt chỉ dùng 1 lần
+        let powerups = {
+            trueSight: 1,
+            resonance: 1,
+            shield: 1
+        };
+
+        function clearWaveTimers() {
+            waveToken++;
+            clearInterval(peekInterval);
+            peekInterval = null;
+            document.getElementById('peekBanner').classList.add('hidden');
+            document.getElementById('fxLayer').innerHTML = '';
+        }
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function roundScore(val) {
+            return Math.round(val * 100) / 100;
+        }
+
+        async function startLesson(lessonId) {
+            const [lessonRes, wordsRes] = await Promise.all([
+                supabaseClient
+                    .from('vocab_lessons')
+                    .select('*')
+                    .eq('id', lessonId)
+                    .single(),
+                supabaseClient
+                    .from('vocab_words')
+                    .select('*')
+                    .eq('lesson_id', lessonId)
+                    .order('id', { ascending: true })
+            ]);
+
+            activeLesson = lessonRes.data || lessonsList.find(l => l.id === lessonId);
+            if (!activeLesson) return;
+
+            const words = wordsRes.data;
+            if (wordsRes.error || !words || !words.length) {
+                alert('Bài học này chưa có từ vựng nào!');
+                return;
+            }
+
+            let meta = { ...(lessonMetaMap[lessonId] || {}) };
+            const metaRow = words.find(w => w.english_word === '__GAME7_META__');
+            if (metaRow && metaRow.meaning) {
+                try {
+                    meta = { ...meta, ...JSON.parse(metaRow.meaning) };
+                    lessonMetaMap[lessonId] = meta;
+                } catch (e) {}
+            }
+
+            const cfg = resolveGame7Config(activeLesson, meta);
+            pairsPerWave = cfg.pairsPerWave;
+            heroMaxHp = cfg.heroMaxHp;
+
+            const clueWords = words.filter(w => w.english_word !== '__GAME7_META__');
+            allLessonWords = clueWords.map((w, idx) => ({
+                pairId: w.id || (idx + 1),
+                en: (w.english_word || '').split('||')[0].trim(),
+                vi: (w.meaning || '').trim()
+            })).filter(w => w.en && w.vi);
+
+            if (!allLessonWords.length) {
+                alert('Bài học này chưa có cặp từ vựng hợp lệ!');
+                return;
+            }
+
+            wordProgressMap = {};
+            allLessonWords.forEach(w => {
+                wordProgressMap[w.pairId] = {
+                    meaning: w.vi,
+                    correct: w.en,
+                    wrongTries: [],
+                    isCorrect: false,
+                    status: 'Chưa hoàn thành'
+                };
+            });
+
+            // Chia từ vựng thành các đợt quái theo đúng số cặp (Máu quái) giáo viên cài
+            const shuffledWords = shuffleArray(allLessonWords);
+            wavesQueue = [];
+            for (let i = 0; i < shuffledWords.length; i += pairsPerWave) {
+                wavesQueue.push(shuffledWords.slice(i, i + pairsPerWave));
+            }
+
+            clearWaveTimers();
+            clearInterval(timerInterval);
+
+            // Reset chỉ số toàn trận theo cơ chế điểm giáo viên
+            currentWaveIdx = 0;
+            heroHp = heroMaxHp;
+            const startSc = Number(activeLesson.start_score ?? 0);
+            const maxSc = Number(activeLesson.max_score ?? 10);
+            score = maxSc > 0 ? Math.min(roundScore(startSc), maxSc) : roundScore(startSc);
+
+            moves = 0;
+            matchedPairsTotal = 0;
+            wrongStreak = 0;
+            shieldActive = false;
+            resonanceMode = false;
+            sessionEnded = false;
+
+            powerups = { trueSight: 1, resonance: 1, shield: 1 };
+            updatePowerupUI();
+
+            totalDuration = (activeLesson.duration || 5) * 60;
+            timeLeft = totalDuration;
+
+            document.getElementById('hudLessonTitle').textContent = activeLesson.title;
+            document.getElementById('selectScreen').classList.add('hidden');
+            document.getElementById('summaryModal').classList.add('hidden');
+            document.getElementById('arenaWrapper').classList.remove('hidden');
+
+            if (window.GameSound) GameSound.playBgm('nhacgame3');
+
+            startTimer();
+            setupWave(0);
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            renderHudNumbers();
+            timerInterval = setInterval(() => {
+                if (sessionEnded) return;
+                timeLeft--;
+                renderHudNumbers();
+                if (timeLeft <= 0) {
+                    finishGame(false, 'Hết giờ thi đấu!');
+                }
+            }, 1000);
+        }
+
+        function renderHudNumbers() {
+            const maxSc = Number(activeLesson?.max_score ?? 10);
+            document.getElementById('hudMoves').textContent = moves;
+            document.getElementById('hudScore').textContent = maxSc > 0 ? `${score}/${maxSc}` : `${score}`;
+
+            const mins = Math.floor(Math.max(0, timeLeft) / 60);
+            const secs = Math.max(0, timeLeft) % 60;
+            document.getElementById('hudTimer').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById(`rageDot${i}`).classList.toggle('active', wrongStreak >= i);
+            }
+
+            document.getElementById('heroShieldDome').classList.toggle('hidden', !shieldActive);
+        }
+
+        function renderHpBars() {
+            const heroBar = document.getElementById('heroHpBar');
+            heroBar.innerHTML = '';
+            for (let i = 0; i < heroMaxHp; i++) {
+                const seg = document.createElement('div');
+                seg.className = 'hp-seg hero' + (i >= heroHp ? ' lost' : '');
+                heroBar.appendChild(seg);
+            }
+            document.getElementById('heroHpText').textContent = `${heroHp}/${heroMaxHp}`;
+
+            const monBar = document.getElementById('monsterHpBar');
+            monBar.innerHTML = '';
+            for (let i = 0; i < monsterMaxHp; i++) {
+                const seg = document.createElement('div');
+                seg.className = 'hp-seg monster' + (i >= monsterHp ? ' lost' : '');
+                monBar.appendChild(seg);
+            }
+            document.getElementById('monsterHpText').textContent = `${monsterHp}/${monsterMaxHp}`;
+        }
+
+        async function setupWave(waveIdx) {
+            clearWaveTimers();
+            const myToken = waveToken;
+
+            currentWaveIdx = waveIdx;
+            const waveWords = wavesQueue[waveIdx];
+            monsterMaxHp = waveWords.length;
+            monsterHp = waveWords.length;
+            wrongStreak = 0;
+            flippedCards = [];
+            lockBoard = true;
+            resonanceMode = false;
+            document.getElementById('btnResonance').classList.remove('active-mode');
+
+            document.getElementById('hudWave').textContent = `🌊 Đợt ${waveIdx + 1}/${wavesQueue.length}`;
+
+            const monsterInfo = MONSTER_ROSTER[waveIdx % MONSTER_ROSTER.length];
+            document.getElementById('monsterNameHud').textContent = monsterInfo.name;
+            const monImg = document.getElementById('monsterSprite');
+            monImg.className = 'fighter-sprite';
+            const cleanUrl = await loadCleanSprite(monsterInfo.base);
+            if (myToken !== waveToken || sessionEnded) return;
+            if (cleanUrl) monImg.src = cleanUrl;
+
+            renderHpBars();
+            renderHudNumbers();
+
+            const rawCards = [];
+            waveWords.forEach(w => {
+                rawCards.push({
+                    uid: `en_${w.pairId}`,
+                    pairId: w.pairId,
+                    type: 'en',
+                    text: w.en,
+                    matched: false
+                });
+                rawCards.push({
+                    uid: `vi_${w.pairId}`,
+                    pairId: w.pairId,
+                    type: 'vi',
+                    text: w.vi,
+                    matched: false
+                });
+            });
+
+            boardCards = shuffleArray(rawCards);
+            renderCardsGrid();
+            runPeekPhase(myToken);
+        }
+
+        // Tự động căn chỉnh số cột/hàng, độ rộng khung bàn đấu và cỡ chữ theo số cặp thẻ
+        function renderCardsGrid() {
+            const mat = document.getElementById('runeMat');
+            const grid = document.getElementById('cardsGrid');
+            const total = boardCards.length;
+
+            let cols = 4;
+            let matWidth = '66%';
+
+            if (total <= 4) {
+                cols = 2;
+                matWidth = '42%';
+            } else if (total <= 6) {
+                cols = 3;
+                matWidth = '54%';
+            } else if (total <= 8) {
+                cols = 4;
+                matWidth = '64%';
+            } else if (total <= 10) {
+                cols = 5;
+                matWidth = '70%';
+            } else if (total <= 12) {
+                cols = 4;
+                matWidth = '64%';
+            } else if (total <= 15) {
+                cols = 5;
+                matWidth = '70%';
+            } else if (total <= 16) {
+                cols = 4;
+                matWidth = '66%';
+            } else if (total <= 18) {
+                cols = 6;
+                matWidth = '74%';
+            } else if (total <= 20) {
+                cols = 5;
+                matWidth = '71%';
+            } else if (total <= 24) {
+                cols = 6;
+                matWidth = '75%';
+            } else {
+                cols = 8;
+                matWidth = '79%';
+            }
+
+            const rows = Math.ceil(total / cols);
+            const maxWordLen = boardCards.reduce((max, c) => Math.max(max, (c.text || '').length), 0);
+
+            mat.style.width = matWidth;
+            grid.classList.remove('grid-dense', 'grid-ultra', 'text-long');
+            if (total >= 20) grid.classList.add('grid-ultra');
+            else if (total >= 14) grid.classList.add('grid-dense');
+            if (maxWordLen >= 16) grid.classList.add('text-long');
+
+            grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+
+            grid.innerHTML = boardCards.map((c, idx) => {
+                const audioBtn = c.type === 'en'
+                    ? `<button type="button" class="btn-card-audio" title="Nghe phát âm" onclick="event.stopPropagation(); speakCardWord(${idx})">🔊</button>`
+                    : '';
+                return `
+                    <div class="rune-card" id="card_${idx}" data-idx="${idx}" onclick="onCardClick(${idx})">
+                        <div class="card-face card-back">
+                            <div class="card-back-emblem">✦</div>
+                        </div>
+                        <div class="card-face card-front ${c.type === 'en' ? 'type-en' : 'type-vi'}">
+                            ${audioBtn}
+                            <span>${escapeHtml(c.text)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function runPeekPhase(myToken) {
+            lockBoard = true;
+            const banner = document.getElementById('peekBanner');
+            banner.classList.remove('hidden');
+
+            boardCards.forEach((_, idx) => {
+                const el = document.getElementById(`card_${idx}`);
+                if (el) el.classList.add('flipped');
+            });
+
+            let count = 3;
+            banner.textContent = `👁️ Ghi nhớ vị trí thẻ bài: ${count}...`;
+
+            clearInterval(peekInterval);
+            peekInterval = setInterval(() => {
+                if (myToken !== waveToken || sessionEnded) {
+                    clearInterval(peekInterval);
+                    return;
+                }
+                count--;
+                if (count > 0) {
+                    banner.textContent = `👁️ Ghi nhớ vị trí thẻ bài: ${count}...`;
+                } else {
+                    clearInterval(peekInterval);
+                    peekInterval = null;
+                    banner.classList.add('hidden');
+                    boardCards.forEach((c, idx) => {
+                        if (!c.matched) {
+                            const el = document.getElementById(`card_${idx}`);
+                            if (el) el.classList.remove('flipped');
+                        }
+                    });
+                    lockBoard = false;
+                }
+            }, 1050);
+        }
+
+        function onCardClick(idx) {
+            if (lockBoard || sessionEnded) return;
+            const card = boardCards[idx];
+            if (!card || card.matched) return;
+
+            const cardEl = document.getElementById(`card_${idx}`);
+            if (!cardEl || cardEl.classList.contains('flipped')) return;
+
+            if (resonanceMode) {
+                resonanceMode = false;
+                document.getElementById('btnResonance').classList.remove('active-mode');
+                triggerResonanceForCard(idx);
+            }
+
+            cardEl.classList.add('flipped');
+            if (card.type === 'en') speakEnglish(card.text);
+
+            flippedCards.push(idx);
+
+            if (flippedCards.length === 2) {
+                lockBoard = true;
+                moves++;
+                renderHudNumbers();
+                evaluatePair(flippedCards[0], flippedCards[1]);
+            }
+        }
+
+        function evaluatePair(idx1, idx2) {
+            const myToken = waveToken;
+            const c1 = boardCards[idx1];
+            const c2 = boardCards[idx2];
+            const el1 = document.getElementById(`card_${idx1}`);
+            const el2 = document.getElementById(`card_${idx2}`);
+
+            const plusPt = Number(activeLesson.plus_point ?? 1);
+            const minusPt = Number(activeLesson.minus_point ?? 0.5);
+            const maxSc = Number(activeLesson.max_score ?? 10);
+
+            // GHÉP ĐÚNG CẶP: Cộng điểm theo thang giáo viên
+            if (c1.pairId === c2.pairId && c1.type !== c2.type) {
+                if (window.GameSound) GameSound.playCorrect();
+
+                c1.matched = true;
+                c2.matched = true;
+                matchedPairsTotal++;
+                wrongStreak = 0;
+
+                if (wordProgressMap[c1.pairId]) {
+                    wordProgressMap[c1.pairId].isCorrect = true;
+                    wordProgressMap[c1.pairId].status = 'Đúng';
+                }
+
+                let nextScore = roundScore(score + plusPt);
+                if (maxSc > 0 && nextScore > maxSc) nextScore = maxSc;
+                score = nextScore;
+
+                el1.querySelector('.card-front').classList.add('match-glow');
+                el2.querySelector('.card-front').classList.add('match-glow');
+
+                launchCardAttack(el1, el2, plusPt, myToken);
+
+                setTimeout(() => {
+                    if (myToken !== waveToken || sessionEnded) return;
+                    el1.classList.add('matched');
+                    el2.classList.add('matched');
+                    flippedCards = [];
+
+                    monsterHp = Math.max(0, monsterHp - 1);
+                    renderHpBars();
+                    renderHudNumbers();
+
+                    if (monsterHp === 0) {
+                        handleMonsterDefeated(myToken);
+                    } else {
+                        lockBoard = false;
+                    }
+                }, 480);
+
+            } else {
+                // GHÉP SAI CẶP: Trừ điểm theo thang giáo viên và úp lại sau 1 giây
+                if (window.GameSound) GameSound.playWrong();
+                wrongStreak++;
+
+                if (wordProgressMap[c1.pairId]) {
+                    wordProgressMap[c1.pairId].wrongTries.push(`${c1.text} ↔ ${c2.text}`);
+                }
+
+                if (minusPt > 0) {
+                    score = Math.max(0, roundScore(score - minusPt));
+                    const stageRect = document.getElementById('arenaStage').getBoundingClientRect();
+                    const r2 = el2.getBoundingClientRect();
+                    spawnFloatingText(
+                        r2.left + r2.width / 2 - stageRect.left,
+                        r2.top + r2.height / 2 - stageRect.top,
+                        `-${minusPt}đ`,
+                        'hero-hurt'
+                    );
+                }
+
+                renderHudNumbers();
+
+                setTimeout(() => {
+                    if (myToken !== waveToken || sessionEnded) return;
+                    el1.classList.remove('flipped');
+                    el2.classList.remove('flipped');
+                    flippedCards = [];
+
+                    if (wrongStreak >= 3) {
+                        triggerMonsterCounterAttack(myToken);
+                    } else {
+                        lockBoard = false;
+                    }
+                }, 1000);
+            }
+        }
+
+        function launchCardAttack(el1, el2, gainedPoints, myToken) {
+            const stage = document.getElementById('arenaStage');
+            const fx = document.getElementById('fxLayer');
+            const stageRect = stage.getBoundingClientRect();
+            const r1 = el1.getBoundingClientRect();
+            const r2 = el2.getBoundingClientRect();
+            const heroRect = document.getElementById('heroSprite').getBoundingClientRect();
+            const monRect = document.getElementById('monsterSprite').getBoundingClientRect();
+
+            const heroX = heroRect.left + heroRect.width * 0.65 - stageRect.left;
+            const heroY = heroRect.top + heroRect.height * 0.45 - stageRect.top;
+            const monX = monRect.left + monRect.width * 0.5 - stageRect.left;
+            const monY = monRect.top + monRect.height * 0.48 - stageRect.top;
+
+            [r1, r2].forEach(rect => {
+                const orb = document.createElement('div');
+                orb.className = 'magic-projectile';
+                orb.style.left = `${rect.left + rect.width / 2 - stageRect.left}px`;
+                orb.style.top = `${rect.top + rect.height / 2 - stageRect.top}px`;
+                fx.appendChild(orb);
+
+                requestAnimationFrame(() => {
+                    orb.style.left = `${heroX}px`;
+                    orb.style.top = `${heroY}px`;
+                });
+                setTimeout(() => orb.remove(), 360);
+            });
+
+            setTimeout(() => {
+                if (myToken !== waveToken || sessionEnded) return;
+                const heroImg = document.getElementById('heroSprite');
+                heroImg.classList.add('shoot-recoil');
+                setTimeout(() => heroImg.classList.remove('shoot-recoil'), 220);
+
+                const arrow = document.createElement('div');
+                arrow.className = 'arrow-beam';
+                arrow.style.left = `${heroX}px`;
+                arrow.style.top = `${heroY}px`;
+                fx.appendChild(arrow);
+
+                requestAnimationFrame(() => {
+                    arrow.style.left = `${monX}px`;
+                    arrow.style.top = `${monY}px`;
+                });
+
+                setTimeout(() => {
+                    arrow.remove();
+                    if (myToken !== waveToken || sessionEnded) return;
+                    const monImg = document.getElementById('monsterSprite');
+                    monImg.classList.add('hit-flash');
+                    setTimeout(() => monImg.classList.remove('hit-flash'), 130);
+
+                    triggerScreenShake();
+                    spawnStarBurst(monX, monY, 7);
+                    spawnFloatingText(
+                        monX,
+                        monY - 25,
+                        gainedPoints > 0 ? `+${gainedPoints}đ` : '-1 ❤️',
+                        ''
+                    );
+                }, 270);
+            }, 300);
+        }
+
+        function triggerMonsterCounterAttack(myToken) {
+            wrongStreak = 0;
+            renderHudNumbers();
+
+            const stage = document.getElementById('arenaStage');
+            const stageRect = stage.getBoundingClientRect();
+            const heroRect = document.getElementById('heroSprite').getBoundingClientRect();
+            const heroX = heroRect.left + heroRect.width * 0.5 - stageRect.left;
+            const heroY = heroRect.top + heroRect.height * 0.45 - stageRect.top;
+
+            const monImg = document.getElementById('monsterSprite');
+            monImg.classList.add('monster-lunge');
+            setTimeout(() => monImg.classList.remove('monster-lunge'), 320);
+
+            setTimeout(() => {
+                if (myToken !== waveToken || sessionEnded) return;
+                if (shieldActive) {
+                    shieldActive = false;
+                    renderHudNumbers();
+                    spawnStarBurst(heroX, heroY, 8);
+                    spawnFloatingText(heroX, heroY - 24, '🛡️ ĐÃ CHẶN ĐÒN!', 'shield-block');
+                    lockBoard = false;
+                    return;
+                }
+
+                heroHp = Math.max(0, heroHp - 1);
+                renderHpBars();
+                triggerScreenShake();
+                spawnFloatingText(heroX, heroY - 24, '-1 ❤️ PHẢN CÔNG!', 'hero-hurt');
+
+                if (heroHp <= 0) {
+                    clearInterval(timerInterval);
+                    setTimeout(() => finishGame(false, 'Nhân vật đã cạn máu!'), 500);
+                } else {
+                    lockBoard = false;
+                }
+            }, 220);
+        }
+
+        function handleMonsterDefeated(myToken) {
+            const isFinalWave = currentWaveIdx + 1 >= wavesQueue.length;
+            if (isFinalWave) {
+                clearInterval(timerInterval);
+            }
+
+            const stage = document.getElementById('arenaStage');
+            const stageRect = stage.getBoundingClientRect();
+            const monRect = document.getElementById('monsterSprite').getBoundingClientRect();
+            const monX = monRect.left + monRect.width * 0.5 - stageRect.left;
+            const monY = monRect.top + monRect.height * 0.5 - stageRect.top;
+
+            const monImg = document.getElementById('monsterSprite');
+            monImg.classList.add('monster-defeated');
+            spawnStarBurst(monX, monY, 16);
+
+            if (heroHp < heroMaxHp) heroHp++;
+            renderHpBars();
+            renderHudNumbers();
+
+            setTimeout(() => {
+                if (myToken !== waveToken || sessionEnded) return;
+                if (!isFinalWave) {
+                    setupWave(currentWaveIdx + 1);
+                } else {
+                    finishGame(true, 'Bạn đã hạ gục toàn bộ quái vật cổ ngữ!');
+                }
+            }, 950);
+        }
+
+        // ================= 3 VẬT PHẨM HỖ TRỢ (MỖI LOẠI 1 LẦN) =================
+        function updatePowerupUI() {
+            document.getElementById('countTrueSight').textContent = powerups.trueSight;
+            document.getElementById('countResonance').textContent = powerups.resonance;
+            document.getElementById('countMagicShield').textContent = powerups.shield;
+
+            document.getElementById('btnTrueSight').disabled = powerups.trueSight <= 0;
+            document.getElementById('btnResonance').disabled = powerups.resonance <= 0;
+            document.getElementById('btnMagicShield').disabled = powerups.shield <= 0;
+        }
+
+        function useTrueSight() {
+            if (lockBoard || sessionEnded || powerups.trueSight <= 0) return;
+            const myToken = waveToken;
+            powerups.trueSight = 0;
+            updatePowerupUI();
+
+            lockBoard = true;
+            const keepFlipped = new Set(flippedCards);
+
+            boardCards.forEach((c, idx) => {
+                if (!c.matched) {
+                    document.getElementById(`card_${idx}`).classList.add('flipped');
+                }
+            });
+
+            const banner = document.getElementById('peekBanner');
+            banner.textContent = '👁️ Mắt Thần kích hoạt! (2 giây)';
+            banner.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (myToken !== waveToken || sessionEnded) return;
+                banner.classList.add('hidden');
+                boardCards.forEach((c, idx) => {
+                    if (!c.matched && !keepFlipped.has(idx)) {
+                        document.getElementById(`card_${idx}`).classList.remove('flipped');
+                    }
+                });
+                lockBoard = false;
+            }, 2000);
+        }
+
+        function useResonanceScroll() {
+            if (lockBoard || sessionEnded || resonanceMode || powerups.resonance <= 0) return;
+
+            powerups.resonance = 0;
+            updatePowerupUI();
+
+            if (flippedCards.length === 1) {
+                triggerResonanceForCard(flippedCards[0]);
+                return;
+            }
+
+            resonanceMode = true;
+            document.getElementById('btnResonance').classList.add('active-mode');
+        }
+
+        function triggerResonanceForCard(selectedIdx) {
+            const selected = boardCards[selectedIdx];
+            if (!selected) return;
+            const partnerIdx = boardCards.findIndex((c, i) => i !== selectedIdx && !c.matched && c.pairId === selected.pairId);
+            if (partnerIdx !== -1) {
+                const partnerEl = document.getElementById(`card_${partnerIdx}`);
+                partnerEl.classList.remove('resonating');
+                void partnerEl.offsetWidth;
+                partnerEl.classList.add('resonating');
+                setTimeout(() => partnerEl.classList.remove('resonating'), 1800);
+            }
+        }
+
+        function useMagicShield() {
+            if (sessionEnded || powerups.shield <= 0 || shieldActive) return;
+            powerups.shield = 0;
+            shieldActive = true;
+            updatePowerupUI();
+            renderHudNumbers();
+        }
+
+        // ================= HIỆU ỨNG BỔ TRỢ =================
+        function triggerScreenShake() {
+            const stage = document.getElementById('arenaStage');
+            stage.classList.remove('shake');
+            void stage.offsetWidth;
+            stage.classList.add('shake');
+        }
+
+        function spawnFloatingText(x, y, text, extraClass) {
+            const fx = document.getElementById('fxLayer');
+            const el = document.createElement('div');
+            el.className = `floating-dmg ${extraClass || ''}`;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.textContent = text;
+            fx.appendChild(el);
+            setTimeout(() => el.remove(), 980);
+        }
+
+        function spawnStarBurst(x, y, count) {
+            const fx = document.getElementById('fxLayer');
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'star-particle';
+                star.textContent = i % 2 === 0 ? '✨' : '⭐';
+                star.style.left = `${x}px`;
+                star.style.top = `${y}px`;
+                const angle = (Math.PI * 2 * i) / count;
+                const dist = 35 + Math.random() * 45;
+                star.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+                star.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+                fx.appendChild(star);
+                setTimeout(() => star.remove(), 720);
+            }
+        }
+
+        // ================= KẾT THÚC & LƯU KẾT QUẢ =================
+        async function finishGame(isVictory, subtitle) {
+            if (sessionEnded) return;
+            sessionEnded = true;
+            lockBoard = true;
+            clearInterval(timerInterval);
+            clearWaveTimers();
+
+            const timeSpent = Math.max(1, totalDuration - Math.max(0, timeLeft));
+            const totalPairs = allLessonWords.length;
+            const maxSc = Number(activeLesson.max_score ?? 10);
+            const scoreDisplay = maxSc > 0 ? `${score} / ${maxSc}` : `${score}`;
+
+            document.getElementById('summaryIcon').textContent = isVictory ? '👑' : '🧰';
+            document.getElementById('summaryTitle').textContent = isVictory
+                ? 'CHIẾN THẮNG ĐẤU TRƯỜNG CỔ NGỮ!'
+                : 'TỔNG KẾT TRẬN ĐẤU';
+            document.getElementById('summarySub').textContent = subtitle;
+
+            document.getElementById('sumScore').textContent = scoreDisplay;
+            document.getElementById('sumPairs').textContent = `${matchedPairsTotal}/${totalPairs}`;
+            document.getElementById('sumMoves').textContent = moves;
+            document.getElementById('sumTime').textContent = `${timeSpent}s`;
+
+            document.getElementById('vocabReviewList').innerHTML = allLessonWords.map((w, idx) => `
+                <div class="vocab-row">
+                    <div>
+                        <b style="color:#38bdf8; font-size:15px;">${escapeHtml(w.en)}</b>
+                        <span style="color:#94a3b8;"> — </span>
+                        <span style="color:#fde68a;">${escapeHtml(w.vi)}</span>
+                    </div>
+                    <button type="button" class="btn-speak-row" onclick="speakSummaryWord(${idx})">🔊 Nghe</button>
+                </div>
+            `).join('');
+
+            document.getElementById('summaryModal').classList.remove('hidden');
+
+            const detailItems = allLessonWords.map(w => wordProgressMap[w.pairId] || {
+                meaning: w.vi,
+                correct: w.en,
+                wrongTries: [],
+                isCorrect: false,
+                status: 'Chưa hoàn thành'
+            });
+
+            try {
+                await supabaseClient.from('game_submissions').insert([{
+                    game_name: 'Game 7: Đấu Trường Cổ Ngữ',
+                    username: currentUser.username,
+                    student_name: currentUser.full_name,
+                    teacher_username: currentUser.teacher_username || '',
+                    lesson_title: activeLesson.title,
+                    correct_count: matchedPairsTotal,
+                    total_questions: totalPairs,
+                    score: scoreDisplay,
+                    time_spent: timeSpent,
+                    details: JSON.stringify(detailItems)
+                }]);
+            } catch (e) {}
+        }
+
+        function exitArena() {
+            if (!confirm('Thoát khỏi đấu trường hiện tại? Tiến trình ván này sẽ không được lưu.')) return;
+            clearInterval(timerInterval);
+            clearWaveTimers();
+            sessionEnded = true;
+            backToLessonList();
+        }
+
+        function backToLessonList() {
+            document.getElementById('summaryModal').classList.add('hidden');
+            document.getElementById('arenaWrapper').classList.add('hidden');
+            document.getElementById('selectScreen').classList.remove('hidden');
+            loadLessons();
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
+        }
+
+        function replayCurrentLesson() {
+            if (activeLesson) startLesson(activeLesson.id);
+        }
+
+        if (currentUser) loadLessons();
+    </script>
+    <script src="sound.js"></script>
+    <script>if (window.GameSound) GameSound.playBgm('nhacsanh1');</script>
+</body>
+</html>

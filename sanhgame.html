@@ -66,6 +66,7 @@
         .game-card.g4 { border-top-color: #0284c7; }
         .game-card.g5 { border-top-color: #0e7490; }
         .game-card.g6 { border-top-color: #7c3aed; }
+        .game-card.g7 { border-top-color: #ea580c; }
         .game-icon { font-size: 38px; margin-bottom: 10px; }
         .game-card h3 { font-size: 18px; color: #1c1e21; margin-bottom: 8px; }
         .game-card p { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 16px; }
@@ -83,6 +84,7 @@
         .g4 .badge-count { background: #e0f2fe; color: #0369a1; }
         .g5 .badge-count { background: #cffafe; color: #0e7490; }
         .g6 .badge-count { background: #ede9fe; color: #5b21b6; }
+        .g7 .badge-count { background: #ffedd5; color: #9a3412; }
     </style>
 </head>
 <body>
@@ -150,6 +152,15 @@
             </div>
             <div><span class="badge-count" id="game6Count">Đang tải...</span></div>
         </div>
+
+        <div class="game-card g7" onclick="window.location.href='game7.html'">
+            <div>
+                <div class="game-icon">⚔️</div>
+                <h3>Game 7: Đấu Trường Cổ Ngữ</h3>
+                <p>Ghi nhớ nhanh và lật đúng cặp thẻ Anh – Việt để tung chiêu hạ gục quái vật.</p>
+            </div>
+            <div><span class="badge-count" id="game7Count">Đang tải...</span></div>
+        </div>
     </div>
 
     <script>
@@ -187,6 +198,7 @@
             const g4 = assigned.filter(ls => ls.game_type === 'game4').length;
             const g5 = assigned.filter(ls => ls.game_type === 'game5').length;
             const g6 = assigned.filter(ls => ls.game_type === 'game6').length;
+            const g7 = assigned.filter(ls => ls.game_type === 'game7').length;
 
             document.getElementById('game1Count').textContent = `${g1} bài học`;
             document.getElementById('game2Count').textContent = `${g2} bài học`;
@@ -194,6 +206,7 @@
             document.getElementById('game4Count').textContent = `${g4} bài học`;
             document.getElementById('game5Count').textContent = `${g5} bài học`;
             document.getElementById('game6Count').textContent = `${g6} bài học`;
+            document.getElementById('game7Count').textContent = `${g7} bài học`;
         }
 
         countAssignedLessons();
