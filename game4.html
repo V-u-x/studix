@@ -18,7 +18,6 @@
             position: relative;
         }
 
-        /* Bờ cỏ & gợn sóng mặt hồ */
         .pond-bank {
             position: absolute;
             top: 20%;
@@ -43,7 +42,6 @@
             50% { transform: scale(1.12); opacity: 0.5; }
         }
 
-        /* Màn hình chọn bài học */
         .lesson-screen {
             position: fixed;
             inset: 0;
@@ -104,7 +102,6 @@
         }
         .btn-start-lesson:hover { background: #0369a1; }
 
-        /* Thanh HUD trên cùng */
         .top-hud {
             position: relative;
             z-index: 25;
@@ -167,7 +164,6 @@
         .hud-box span.val-orange { color: #ea580c; }
         .hud-box span.val-red { color: #dc2626; }
 
-        /* Khung câu tiếng Việt cần sắp xếp */
         .clue-panel {
             position: relative;
             z-index: 20;
@@ -218,7 +214,6 @@
             color: #64748b;
         }
 
-        /* Toàn bộ vùng chơi (chứa cả mặt hồ và hàng lá bèo để kéo thả tự do hai chiều) */
         .game-arena {
             position: relative;
             flex: 1;
@@ -236,7 +231,6 @@
             width: 100%;
         }
 
-        /* Chú vịt chở bảng chữ */
         .duck-actor {
             position: absolute;
             width: 168px;
@@ -253,7 +247,6 @@
             filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.42));
             transition: none !important;
         }
-        /* Trạng thái vịt ngồi trên lá bèo */
         .duck-actor.seated {
             z-index: 22;
             cursor: grab;
@@ -291,7 +284,6 @@
             transform: scaleX(-1);
         }
 
-        /* Chữ nằm chính giữa tấm bảng gỗ trên lưng vịt */
         .duck-sign-word {
             position: absolute;
             left: 17.5%;
@@ -318,7 +310,6 @@
             transform: rotate(7.5deg);
         }
 
-        /* Hàng lá bèo ở đáy hồ */
         .lilypad-dock {
             position: relative;
             z-index: 12;
@@ -428,7 +419,6 @@
             100% { opacity: 0; transform: translate(-50%, -46px) scale(1.2); }
         }
 
-        /* Bảng hiện đáp án đúng khi trả lời sai */
         .wrong-overlay {
             position: fixed;
             inset: 0;
@@ -523,7 +513,6 @@
         }
         .btn-continue-wrong:hover { background: #0369a1; }
 
-        /* Bảng kết quả cuối game */
         .result-overlay {
             position: fixed;
             inset: 0;
@@ -572,7 +561,6 @@
     </style>
 </head>
 <body>
-    <!-- Màn hình chọn bài học -->
     <div id="lessonScreen" class="lesson-screen">
         <div class="lesson-topbar">
             <div class="hud-left">
@@ -587,13 +575,11 @@
         </div>
     </div>
 
-    <!-- Cảnh hồ nước -->
     <div class="pond-bank"></div>
     <div class="pond-ripple" style="width:140px; height:36px; top:38%; left:14%;"></div>
     <div class="pond-ripple" style="width:180px; height:42px; top:54%; left:54%; animation-delay:1.5s;"></div>
     <div class="pond-ripple" style="width:120px; height:30px; top:45%; left:80%; animation-delay:2.6s;"></div>
 
-    <!-- Thanh HUD -->
     <div class="top-hud">
         <div class="hud-left">
             <a href="portal.html" class="logo-pill"><img src="logo.png" alt="Studix"></a>
@@ -620,7 +606,6 @@
         </div>
     </div>
 
-    <!-- Khung câu tiếng Việt cần sắp xếp -->
     <div class="clue-panel">
         <div class="clue-top-row">
             <span class="clue-label">Sắp xếp thành câu tiếng Anh:</span>
@@ -630,13 +615,11 @@
         <div class="clue-hint" id="clueHintText">Kéo vịt lên lá bèo để ghép câu • Muốn đổi lại chỉ cần kéo vịt trên lá bèo thả xuống nước</div>
     </div>
 
-    <!-- Khu vực chơi thống nhất (mặt hồ + lá bèo) -->
     <div class="game-arena" id="gameArena">
         <div class="pond-stage" id="pondStage"></div>
         <div class="lilypad-dock" id="lilypadDock"></div>
     </div>
 
-    <!-- Bảng hiển thị đáp án đúng khi trả lời sai -->
     <div id="wrongFeedbackModal" class="wrong-overlay hidden">
         <div class="wrong-card">
             <h3>CHƯA CHÍNH XÁC!</h3>
@@ -653,7 +636,6 @@
         </div>
     </div>
 
-    <!-- Bảng tổng kết -->
     <div id="resultOverlay" class="result-overlay hidden">
         <div class="result-card">
             <h2 id="resultHeading">HOÀN THÀNH BÀI HỌC!</h2>
@@ -677,23 +659,24 @@
         const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
         if (!currentUser) {
             window.location.href = 'index.html';
         }
 
         const ALL_DUCK_SKINS = [
-            'duck.png',
-            'duck1.png',
-            'duck3.png',
-            'duck4.png',
-            'duck5.png',
-            'duck6.png',
-            'duck7.png',
-            'duck8.png',
-            'duck9.png',
-            'duck10.png',
-            'duck11.png'
+            'duck.png', 'duck1.png', 'duck3.png', 'duck4.png',
+            'duck5.png', 'duck6.png', 'duck7.png', 'duck8.png',
+            'duck9.png', 'duck10.png', 'duck11.png'
         ];
 
         let lessonsCache = [];
@@ -802,6 +785,7 @@
         }
 
         async function loadLessonList() {
+            if (!currentUser) return;
             if (window.GameSound) GameSound.playBgm('nhacsanh1');
 
             const [lessonsRes, wordsRes] = await Promise.all([
@@ -831,7 +815,7 @@
                 return `
                     <div class="lesson-card">
                         <div>
-                            <h3>${ls.title}</h3>
+                            <h3>${escapeHtml(ls.title)}</h3>
                             <p>
                                 • Thời gian làm bài: <b>${dur} phút</b><br>
                                 • Số câu tiếng Anh: <b>${sentenceCount} câu</b><br>
@@ -857,27 +841,7 @@
                 return;
             }
 
-            activeLesson = ls;
-            const durMinutes = Number(ls.duration) > 0 ? Number(ls.duration) : 5;
-            totalDurationSec = durMinutes * 60;
-
-            rules = {
-                start_score: Number(ls.start_score ?? 0),
-                max_score: Number(ls.max_score ?? 10),
-                plus_point: Number(ls.plus_point ?? 1),
-                minus_point: Number(ls.minus_point ?? 0.5)
-            };
-
-            lessonDistractors = [];
-            distractorRows.forEach(dRow => {
-                parseDistractorTokens(dRow.english_word).forEach(tok => {
-                    if (!lessonDistractors.some(x => x.toLowerCase() === tok.toLowerCase())) {
-                        lessonDistractors.push(tok);
-                    }
-                });
-            });
-
-            sentencesList = sentenceRows.map(w => {
+            const validSentences = sentenceRows.map(w => {
                 const splitParts = String(w.english_word || '').split('||');
                 const mainEnglish = (splitParts[0] || '').trim();
                 const customDistractors = splitParts.length > 1
@@ -898,12 +862,39 @@
                 };
             }).filter(item => item.words.length > 0);
 
+            if (!validSentences.length) {
+                alert('Bài học này chưa có câu tiếng Anh hợp lệ nào!');
+                return;
+            }
+
+            activeLesson = ls;
+            sentencesList = validSentences;
+            const durMinutes = Number(ls.duration) > 0 ? Number(ls.duration) : 5;
+            totalDurationSec = durMinutes * 60;
+
+            rules = {
+                start_score: Number(ls.start_score ?? 0),
+                max_score: Number(ls.max_score ?? 10),
+                plus_point: Number(ls.plus_point ?? 1),
+                minus_point: Number(ls.minus_point ?? 0.5)
+            };
+
+            lessonDistractors = [];
+            distractorRows.forEach(dRow => {
+                parseDistractorTokens(dRow.english_word).forEach(tok => {
+                    if (!lessonDistractors.some(x => x.toLowerCase() === tok.toLowerCase())) {
+                        lessonDistractors.push(tok);
+                    }
+                });
+            });
+
             document.getElementById('lessonScreen').classList.add('hidden');
             startNewSession();
         }
 
         function backToLessonSelect() {
             isGameOver = true;
+            draggedDuck = null;
             if (countdownTimer) clearInterval(countdownTimer);
             if (animFrameId) cancelAnimationFrame(animFrameId);
             document.getElementById('wrongFeedbackModal').classList.add('hidden');
@@ -960,6 +951,7 @@
 
             isGameOver = false;
             isEvaluating = false;
+            draggedDuck = null;
             fullCorrectCount = 0;
             halfCorrectCount = 0;
             wrongAttemptsCount = 0;
@@ -1043,6 +1035,7 @@
 
         function setupSentence(index) {
             isEvaluating = false;
+            draggedDuck = null;
             updateHudDisplay();
 
             const item = sentencesList[index];
@@ -1260,7 +1253,7 @@
                 draggedDuck = duckObj;
                 duckObj.el.classList.remove('seated', 'celebrate');
                 duckObj.el.classList.add('dragging');
-                duckObj.el.setPointerCapture(e.pointerId);
+                try { duckObj.el.setPointerCapture(e.pointerId); } catch (err) {}
 
                 const rect = duckObj.el.getBoundingClientRect();
                 dragOffset.x = e.clientX - rect.left;
@@ -1426,11 +1419,11 @@
         }
 
         function showWrongAnswerModal(sentenceObj, studentWords, evaluationMap) {
-            document.getElementById('wrongMeaningText').innerHTML = `Nghĩa tiếng Việt: <b>${sentenceObj.meaning || '—'}</b>`;
+            document.getElementById('wrongMeaningText').innerHTML = `Nghĩa tiếng Việt: <b>${escapeHtml(sentenceObj.meaning || '—')}</b>`;
 
             const pillsHtml = studentWords.map((w, idx) => {
                 const ok = evaluationMap[idx];
-                return `<span class="word-pill ${ok ? 'ok' : 'bad'}">${w}</span>`;
+                return `<span class="word-pill ${ok ? 'ok' : 'bad'}">${escapeHtml(w)}</span>`;
             }).join('');
             document.getElementById('wrongAttemptPills').innerHTML = pillsHtml;
 

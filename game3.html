@@ -516,19 +516,32 @@
         async function loadLessonList() {
             if (window.GameSound) GameSound.playBgm('nhacsanh1');
 
-            const [lessonsRes, wordsRes] = await Promise.all([
-                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
-                supabaseClient.from('vocab_words').select('*')
-            ]);
+            const lessonsRes = await supabaseClient
+                .from('vocab_lessons')
+                .select('*')
+                .eq('game_type', 'game3')
+                .order('id', { ascending: true })
+                .limit(10000);
 
-            const rawLessons = (lessonsRes.data || []).filter(ls => ls.game_type === 'game3');
-            allWordsCache = wordsRes.data || [];
+            const rawLessons = lessonsRes.data || [];
 
             const byTeacher = currentUser.teacher_username
                 ? rawLessons.filter(ls => ls.teacher_username === currentUser.teacher_username)
                 : rawLessons.filter(ls => !ls.teacher_username);
 
             lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+
+            const lessonIds = lessonsCache.map(ls => ls.id);
+            let wordsData = [];
+            if (lessonIds.length > 0) {
+                const { data } = await supabaseClient
+                    .from('vocab_words')
+                    .select('*')
+                    .in('lesson_id', lessonIds)
+                    .limit(10000);
+                wordsData = data || [];
+            }
+            allWordsCache = wordsData;
 
             const grid = document.getElementById('lessonGrid');
             if (!lessonsCache.length) {

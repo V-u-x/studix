@@ -20,7 +20,6 @@
             position: relative;
         }
 
-        /* Màn hình chọn bài học */
         .lesson-screen {
             position: fixed;
             inset: 0;
@@ -79,7 +78,6 @@
         }
         .btn-start-lesson:hover { background: #023e8a; }
 
-        /* Thanh HUD trên cùng */
         .top-hud {
             width: 100%;
             max-width: 820px;
@@ -122,7 +120,6 @@
         }
         .hud-pill.score { color: #d9534f; border-color: #d9534f; }
 
-        /* Bảng nghĩa tiếng Việt cần bắt */
         .prompt-card {
             z-index: 15;
             background: rgba(255, 255, 255, 0.96);
@@ -136,7 +133,6 @@
         .prompt-sub { font-size: 13px; color: #0077b6; font-weight: 700; margin-bottom: 4px; }
         .prompt-word { font-size: 24px; font-weight: 900; color: #03045e; }
 
-        /* Khu vực bong bóng bay */
         .bubble-stage {
             position: fixed;
             inset: 0;
@@ -246,7 +242,6 @@
     </style>
 </head>
 <body>
-    <!-- Màn hình chọn bài học -->
     <div id="lessonScreen" class="lesson-screen">
         <div class="lesson-topbar">
             <div style="display:flex; align-items:center; gap:10px;">
@@ -261,7 +256,6 @@
         </div>
     </div>
 
-    <!-- Thanh HUD -->
     <div class="top-hud">
         <div style="display:flex; align-items:center; gap:8px;">
             <img src="logo.png" alt="Studix" style="height:34px; width:auto; display:block;">
@@ -274,16 +268,13 @@
         </div>
     </div>
 
-    <!-- Khung từ tiếng Việt cần bắt -->
     <div class="prompt-card">
         <div class="prompt-sub" id="progressText">Từ 1 / 1 — Chạm vào bong bóng tiếng Anh tương ứng</div>
         <div class="prompt-word" id="targetMeaningText">Đang tải...</div>
     </div>
 
-    <!-- Khu vực bong bóng bay -->
     <div class="bubble-stage" id="bubbleStage"></div>
 
-    <!-- Bảng kết quả -->
     <div id="resultOverlay" class="result-overlay hidden">
         <div class="result-card">
             <h2 id="resultHeading">HOÀN THÀNH BÀI HỌC!</h2>
@@ -307,7 +298,16 @@
         const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
         if (!currentUser) {
             window.location.href = 'index.html';
         }
@@ -366,6 +366,7 @@
         }
 
         async function loadLessonList() {
+            if (!currentUser) return;
             if (window.GameSound) GameSound.playBgm('nhacsanh1');
 
             const [lessonsRes, wordsRes] = await Promise.all([
@@ -395,7 +396,7 @@
                 return `
                     <div class="lesson-card">
                         <div>
-                            <h3>${ls.title}</h3>
+                            <h3>${escapeHtml(ls.title)}</h3>
                             <p>
                                 • Thời gian làm bài: <b>${dur} phút</b><br>
                                 • Số từ vựng: <b>${tCount} từ</b><br>
@@ -414,7 +415,7 @@
 
             const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
             const targets = lsWords.filter(w => w.meaning && w.meaning.trim() !== '');
-            const distractors = lsWords.filter(w => !w.meaning || w.meaning.trim() === '').map(w => w.english_word.trim());
+            const distractors = lsWords.filter(w => !w.meaning || w.meaning.trim() === '').map(w => String(w.english_word || '').trim()).filter(Boolean);
 
             if (!targets.length) {
                 alert('Bài học này chưa có từ vựng nào!');
@@ -434,13 +435,13 @@
 
             targetQueue = targets.map(w => ({
                 meaning: w.meaning.trim(),
-                english_word: w.english_word.trim(),
+                english_word: String(w.english_word || '').trim(),
                 isCorrect: false,
                 wrongTries: [],
                 status: 'Chưa hoàn thành'
-            }));
+            })).filter(t => t.meaning && t.english_word);
 
-            distractorPool = [...new Set([...distractors, ...targets.map(t => t.english_word.trim())])];
+            distractorPool = [...new Set([...distractors, ...targetQueue.map(t => t.english_word)])];
 
             document.getElementById('lessonBadge').textContent = ls.title;
             document.getElementById('lessonScreen').classList.add('hidden');
@@ -511,7 +512,6 @@
             document.getElementById('targetMeaningText').textContent = currentTarget.meaning;
         }
 
-        // Chọn từ cho bong bóng mới xuất hiện từ đáy: luôn đảm bảo đáp án đúng có mặt trên màn hình
         function pickWordForNewBubble(ignoreBubble = null) {
             const currentTarget = targetQueue[currentIndex];
             if (!currentTarget) return '';
@@ -597,11 +597,11 @@
             const lanes = shuffleArray([0, 1, 2, 3, 4]);
             const stageH = window.innerHeight;
 
-            // Thả các bong bóng lệch nhịp nhau từ dưới lên để bay thành dòng tự nhiên
             initialWords.forEach((wordText, i) => {
                 const startY = stageH - 70 + i * 85;
                 createSingleBubble(wordText, startY, lanes[i % lanes.length]);
             });
+            topUpBubblesFromBottom();
         }
 
         function topUpBubblesFromBottom() {
@@ -619,7 +619,6 @@
             const currentTarget = targetQueue[currentIndex];
             if (!currentTarget) return;
 
-            // Tách bong bóng vừa bấm khỏi danh sách đang bay để không bấm lặp lại
             activeBubbles = activeBubbles.filter(b => b !== bubbleObj);
 
             if (bubbleObj.word.toLowerCase() === currentTarget.english_word.toLowerCase()) {
@@ -640,7 +639,6 @@
                     return;
                 }
 
-                // Đổi sang câu mới nhưng giữ nguyên các bong bóng khác đang bay
                 updatePromptCard();
                 topUpBubblesFromBottom();
             } else {
@@ -675,7 +673,6 @@
                 const rawX = b.baseX + Math.sin(b.swayPhase) * b.swayAmp;
                 b.x = Math.max(8, Math.min(stageW - 125, rawX));
 
-                // Bong bóng bay quá đỉnh màn hình thì vòng xuống đáy mang từ mới bay lên tiếp
                 if (b.y < topExitY) {
                     b.y = stageH + 25;
                     b.baseX = Math.max(14, Math.min(stageW - 130, 20 + Math.random() * (stageW - 150)));
