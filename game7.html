@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Đấu Trường Cổ Ngữ - Game 7 | Studix</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="sound.js"></script>
     <link rel="icon" href="./favicon.png?v=2">
     <style>
         * {
@@ -473,8 +474,8 @@
         .cards-grid.grid-dense .card-front.type-vi { font-size: clamp(10px, 1vw, 13.5px); }
         .cards-grid.grid-ultra .card-front.type-en { font-size: clamp(9.5px, 0.92vw, 12.5px); padding: 14px 4px 3px; }
         .cards-grid.grid-ultra .card-front.type-vi { font-size: clamp(9px, 0.88vw, 12px); padding: 3px 4px; }
-        .cards-grid.text-long .card-front.type-en { font-size: clamp(9px, 0.85vw, 12px); }
-        .cards-grid.text-long .card-front.type-vi { font-size: clamp(8.5px, 0.82vw, 11.5px); }
+        .card-front.type-en.long-text { font-size: clamp(9.5px, 0.95vw, 13px); }
+        .card-front.type-vi.long-text { font-size: clamp(9px, 0.9vw, 12.5px); }
 
         .card-front.match-glow {
             border-color: #fde047 !important;
@@ -904,6 +905,43 @@
                 .replace(/'/g, '&#39;');
         }
 
+        async function fetchAllPaginated(buildQueryFn) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+            while (true) {
+                const { data, error } = await buildQueryFn().range(from, from + pageSize - 1);
+                if (error) {
+                    console.error('Supabase fetch error:', error);
+                    break;
+                }
+                if (!data || data.length === 0) break;
+                allRows = allRows.concat(data);
+                if (data.length < pageSize) break;
+                from += pageSize;
+            }
+            return allRows;
+        }
+
+        async function fetchMetaByLessonIds(lessonIds) {
+            if (!lessonIds.length) return [];
+            let allRows = [];
+            const chunkSize = 200;
+            for (let i = 0; i < lessonIds.length; i += chunkSize) {
+                const chunk = lessonIds.slice(i, i + chunkSize);
+                const rows = await fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('lesson_id, meaning')
+                        .eq('english_word', '__GAME7_META__')
+                        .in('lesson_id', chunk)
+                        .order('id', { ascending: true })
+                );
+                allRows = allRows.concat(rows);
+            }
+            return allRows;
+        }
+
         const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
         if (!currentUser) {
             window.location.href = 'index.html';
@@ -1061,13 +1099,22 @@
             if (item && item.en) speakEnglish(item.en);
         }
 
-        function matchesClass(itemClassStr, studentClassStr) {
-            if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
-            if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
-            return stuClass !== '' && allowed.includes(stuClass);
-        }
+       function matchesTeacher(itemTeacherStr, targetUsername) {
+    if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
+    if (!targetUsername || !targetUsername.trim()) return false;
+    const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    return itemTeachers.some(t => userTeachers.includes(t));
+}
+
+function matchesClass(itemClassStr, studentClassStr) {
+    if (!itemClassStr || !itemClassStr.trim()) return true;
+    const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
+    const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
+    if (!allowed.length) return true;
+    const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
+    return stuClasses.some(sc => allowed.includes(sc));
+}
 
         function resolveGame7Config(lessonObj, metaObj = {}) {
             const rawMonsterHp =
@@ -1100,38 +1147,30 @@
 
         async function loadLessons() {
             if (!currentUser) return;
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
 
-            const [lessonsRes, metaRes] = await Promise.all([
+            const rawLessons = await fetchAllPaginated(() =>
                 supabaseClient
                     .from('vocab_lessons')
                     .select('*')
                     .eq('game_type', 'game7')
-                    .order('id', { ascending: false }),
-                supabaseClient
-                    .from('vocab_words')
-                    .select('lesson_id, meaning')
-                    .eq('english_word', '__GAME7_META__')
-            ]);
+                    .order('id', { ascending: false })
+            );
 
-            const grid = document.getElementById('lessonGrid');
-            if (lessonsRes.error) {
-                grid.innerHTML = `<div style="color:#fca5a5;">Lỗi tải danh sách bài học: ${escapeHtml(lessonsRes.error.message)}</div>`;
-                return;
-            }
+          // ĐOẠN MỚI:
+const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
 
+            lessonsList = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+
+            const metaRows = await fetchMetaByLessonIds(lessonsList.map(ls => ls.id));
             lessonMetaMap = {};
-            (metaRes.data || []).forEach(row => {
+            metaRows.forEach(row => {
                 try {
                     lessonMetaMap[row.lesson_id] = JSON.parse(row.meaning);
                 } catch (e) {}
             });
 
-            const byTeacher = currentUser.teacher_username
-                ? (lessonsRes.data || []).filter(ls => ls.teacher_username === currentUser.teacher_username)
-                : (lessonsRes.data || []).filter(ls => !ls.teacher_username);
-
-            lessonsList = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
-
+            const grid = document.getElementById('lessonGrid');
             if (!lessonsList.length) {
                 grid.innerHTML = `<div style="color:#fde68a; background:rgba(15,23,42,0.85); padding:18px; border-radius:12px;">Chưa có bài học Game 7 nào được giao cho lớp của bạn.</div>`;
                 return;
@@ -1219,24 +1258,25 @@
         }
 
         async function startLesson(lessonId) {
-            const [lessonRes, wordsRes] = await Promise.all([
+            const [lessonRes, words] = await Promise.all([
                 supabaseClient
                     .from('vocab_lessons')
                     .select('*')
                     .eq('id', lessonId)
                     .single(),
-                supabaseClient
-                    .from('vocab_words')
-                    .select('*')
-                    .eq('lesson_id', lessonId)
-                    .order('id', { ascending: true })
+                fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('*')
+                        .eq('lesson_id', lessonId)
+                        .order('id', { ascending: true })
+                )
             ]);
 
             activeLesson = lessonRes.data || lessonsList.find(l => l.id === lessonId);
             if (!activeLesson) return;
 
-            const words = wordsRes.data;
-            if (wordsRes.error || !words || !words.length) {
+            if (!words || !words.length) {
                 alert('Bài học này chưa có từ vựng nào!');
                 return;
             }
@@ -1460,13 +1500,11 @@
             }
 
             const rows = Math.ceil(total / cols);
-            const maxWordLen = boardCards.reduce((max, c) => Math.max(max, (c.text || '').length), 0);
 
             mat.style.width = matWidth;
-            grid.classList.remove('grid-dense', 'grid-ultra', 'text-long');
+            grid.classList.remove('grid-dense', 'grid-ultra');
             if (total >= 20) grid.classList.add('grid-ultra');
             else if (total >= 14) grid.classList.add('grid-dense');
-            if (maxWordLen >= 16) grid.classList.add('text-long');
 
             grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
             grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
@@ -1475,12 +1513,13 @@
                 const audioBtn = c.type === 'en'
                     ? `<button type="button" class="btn-card-audio" title="Nghe phát âm" onclick="event.stopPropagation(); speakCardWord(${idx})">🔊</button>`
                     : '';
+                const longCls = (c.text || '').length >= 16 ? ' long-text' : '';
                 return `
                     <div class="rune-card" id="card_${idx}" data-idx="${idx}" onclick="onCardClick(${idx})">
                         <div class="card-face card-back">
                             <div class="card-back-emblem">✦</div>
                         </div>
-                        <div class="card-face card-front ${c.type === 'en' ? 'type-en' : 'type-vi'}">
+                        <div class="card-face card-front ${c.type === 'en' ? 'type-en' : 'type-vi'}${longCls}">
                             ${audioBtn}
                             <span>${escapeHtml(c.text)}</span>
                         </div>
@@ -1937,7 +1976,7 @@
                     game_name: 'Game 7: Đấu Trường Cổ Ngữ',
                     username: currentUser.username,
                     student_name: currentUser.full_name,
-                    teacher_username: currentUser.teacher_username || '',
+                    teacher_username: currentUser.teacher_username || activeLesson.teacher_username || '',
                     lesson_title: activeLesson.title,
                     correct_count: matchedPairsTotal,
                     total_questions: totalPairs,
@@ -1961,7 +2000,6 @@
             document.getElementById('arenaWrapper').classList.add('hidden');
             document.getElementById('selectScreen').classList.remove('hidden');
             loadLessons();
-            if (window.GameSound) GameSound.playBgm('nhacsanh1');
         }
 
         function replayCurrentLesson() {
@@ -1970,7 +2008,5 @@
 
         if (currentUser) loadLessons();
     </script>
-    <script src="sound.js"></script>
-    <script>if (window.GameSound) GameSound.playBgm('nhacsanh1');</script>
 </body>
 </html>

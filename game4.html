@@ -668,6 +668,42 @@
                 .replace(/'/g, '&#39;');
         }
 
+        async function fetchAllPaginated(buildQueryFn) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+            while (true) {
+                const { data, error } = await buildQueryFn().range(from, from + pageSize - 1);
+                if (error) {
+                    console.error('Supabase fetch error:', error);
+                    break;
+                }
+                if (!data || data.length === 0) break;
+                allRows = allRows.concat(data);
+                if (data.length < pageSize) break;
+                from += pageSize;
+            }
+            return allRows;
+        }
+
+        async function fetchWordsByLessonIds(lessonIds) {
+            if (!lessonIds.length) return [];
+            let allWords = [];
+            const chunkSize = 200;
+            for (let i = 0; i < lessonIds.length; i += chunkSize) {
+                const chunk = lessonIds.slice(i, i + chunkSize);
+                const rows = await fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('*')
+                        .in('lesson_id', chunk)
+                        .order('id', { ascending: true })
+                );
+                allWords = allWords.concat(rows);
+            }
+            return allWords;
+        }
+
         const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
         if (!currentUser) {
             window.location.href = 'index.html';
@@ -705,6 +741,21 @@
         let wrongAttemptsCount = 0;
         let isGameOver = true;
         let isEvaluating = false;
+
+        function matchesTeacher(itemTeacherStr, studentTeacherStr) {
+            const itemList = String(itemTeacherStr || '')
+                .split(',')
+                .map(t => t.trim().toLowerCase())
+                .filter(Boolean);
+            const stuList = String(studentTeacherStr || '')
+                .split(',')
+                .map(t => t.trim().toLowerCase())
+                .filter(Boolean);
+
+            if (!itemList.length) return stuList.length === 0;
+            if (!stuList.length) return false;
+            return itemList.some(t => stuList.includes(t));
+        }
 
         function matchesClass(itemClassStr, studentClassStr) {
             if (!itemClassStr || !itemClassStr.trim()) return true;
@@ -788,19 +839,17 @@
             if (!currentUser) return;
             if (window.GameSound) GameSound.playBgm('nhacsanh1');
 
-            const [lessonsRes, wordsRes] = await Promise.all([
-                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
-                supabaseClient.from('vocab_words').select('*')
-            ]);
+            const rawLessons = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from('vocab_lessons')
+                    .select('*')
+                    .eq('game_type', 'game4')
+                    .order('id', { ascending: true })
+            );
 
-            const rawLessons = (lessonsRes.data || []).filter(ls => ls.game_type === 'game4');
-            allWordsCache = wordsRes.data || [];
-
-            const byTeacher = currentUser.teacher_username
-                ? rawLessons.filter(ls => ls.teacher_username === currentUser.teacher_username)
-                : rawLessons.filter(ls => !ls.teacher_username);
-
+            const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
             lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+            allWordsCache = await fetchWordsByLessonIds(lessonsCache.map(ls => ls.id));
 
             const grid = document.getElementById('lessonGrid');
             if (!lessonsCache.length) {
@@ -1558,7 +1607,7 @@
             }
         }
 
-        loadLessonList();
+        if (currentUser) loadLessonList();
     </script>
 </body>
 </html>

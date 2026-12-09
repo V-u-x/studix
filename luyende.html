@@ -8,12 +8,11 @@
     
     <link rel="icon" href="./favicon.png?v=2">
     <style>
-        
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
         body { background: #f0f2f5; padding: 16px; }
         .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fff; padding: 14px 20px; border-radius: 10px; margin-bottom: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-        .header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .btn-back { text-decoration: none; background: #e4e6eb; color: #1c1e21; padding: 7px 12px; border-radius: 6px; font-size: 14px; font-weight: bold; }
+        .btn-back:hover { background: #d8dadf; }
         .container { max-width: 1100px; margin: 0 auto; }
         .section-title { font-size: 18px; color: #1c1e21; margin-bottom: 14px; }
         .exam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin-bottom: 26px; }
@@ -31,13 +30,14 @@
         th { background: #f8f9fa; }
 
         .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
+        .brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
     </style>
 </head>
 <body>
     <div class="header">
         <div class="brand-left">
             <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+            <a href="portal.html" class="btn-back">← Cổng chính</a>
             <h2>HỆ THỐNG HỌC TẬP TRỰC TUYẾN</h2>
         </div>
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -91,6 +91,38 @@
             window.location.href = 'index.html';
         }
 
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        async function fetchAllPaginated(buildQueryFn) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+            while (true) {
+                const { data, error } = await buildQueryFn().range(from, from + pageSize - 1);
+                if (error) return { data: allRows, error };
+                if (!data || data.length === 0) break;
+                allRows = allRows.concat(data);
+                if (data.length < pageSize) break;
+                from += pageSize;
+            }
+            return { data: allRows, error: null };
+        }
+
+        function matchesTeacher(itemTeacherStr, studentTeacherStr) {
+            const itemTeachers = (itemTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const studentTeachers = (studentTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            if (!studentTeachers.length) return itemTeachers.length === 0;
+            if (!itemTeachers.length) return false;
+            return itemTeachers.some(t => studentTeachers.includes(t));
+        }
+
         function matchesClass(itemClassStr, studentClassStr) {
             if (!itemClassStr || !itemClassStr.trim()) return true;
             const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
@@ -100,18 +132,14 @@
         }
 
         async function loadStudentExams() {
-            const { data, error } = await supabaseClient
-                .from('exams')
-                .select('*')
-                .order('id', { ascending: false });
+            const { data, error } = await fetchAllPaginated(() =>
+                supabaseClient.from('exams').select('*').order('id', { ascending: false })
+            );
 
             const grid = document.getElementById('examGrid');
             const rawExams = data || [];
 
-            const byTeacher = currentUser.teacher_username
-                ? rawExams.filter(ex => ex.teacher_username === currentUser.teacher_username)
-                : rawExams.filter(ex => !ex.teacher_username);
-
+            const byTeacher = rawExams.filter(ex => matchesTeacher(ex.teacher_username, currentUser.teacher_username));
             const myExams = byTeacher.filter(ex => matchesClass(ex.class_name, currentUser.class_name));
 
             if (error || !myExams.length) {
@@ -123,28 +151,37 @@
                 const dur = exam.duration || 60;
                 let infoText = '';
                 if (exam.exam_type === 'tn2025') {
-                    const parsed = JSON.parse(exam.answer_key);
-                    infoText = `TN 2025 (${parsed.p1.answers.length} TN - ${parsed.p2.answers.length} Đ/S - ${parsed.p3.answers.length} TLN) • ${dur} phút`;
+                    try {
+                        const parsed = JSON.parse(exam.answer_key);
+                        const c1 = parsed?.p1?.answers?.length || 0;
+                        const c2 = parsed?.p2?.answers?.length || 0;
+                        const c3 = parsed?.p3?.answers?.length || 0;
+                        infoText = `TN 2025 (${c1} TN - ${c2} Đ/S - ${c3} TLN) • ${dur} phút`;
+                    } catch (e) {
+                        infoText = `TN 2025 • ${dur} phút`;
+                    }
                 } else {
-                    infoText = `Trắc nghiệm (${exam.answer_key.length} câu) • ${dur} phút`;
+                    infoText = `Trắc nghiệm (${(exam.answer_key || '').length} câu) • ${dur} phút`;
                 }
                 return `
                     <div class="exam-card">
                         <div>
-                            <h3>${exam.title}</h3>
-                            <span class="badge">${infoText}</span>
+                            <h3>${escapeHtml(exam.title)}</h3>
+                            <span class="badge">${escapeHtml(infoText)}</span>
                         </div>
-                        <a href="hocsinh.html?id=${exam.id}" class="btn-start">Vào làm bài</a>
+                        <a href="hocsinh.html?id=${encodeURIComponent(exam.id)}" class="btn-start">Vào làm bài</a>
                     </div>`;
             }).join('');
         }
 
         async function loadExamHistory() {
-            const { data, error } = await supabaseClient
-                .from('submissions')
-                .select('*')
-                .eq('username', currentUser.username)
-                .order('id', { ascending: false });
+            const { data, error } = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from('submissions')
+                    .select('*')
+                    .eq('username', currentUser.username)
+                    .order('id', { ascending: false })
+            );
 
             const tbody = document.getElementById('examHistory');
             if (error || !data || !data.length) {
@@ -154,10 +191,10 @@
 
             tbody.innerHTML = data.map(sub => `
                 <tr>
-                    <td><b>${sub.exam_title}</b></td>
-                    <td>${sub.correct_count} câu/ý</td>
-                    <td style="color:#d9534f; font-weight:bold;">${sub.score}</td>
-                    <td>${new Date(sub.created_at).toLocaleString('vi-VN')}</td>
+                    <td><b>${escapeHtml(sub.exam_title)}</b></td>
+                    <td>${escapeHtml(sub.correct_count)} câu/ý</td>
+                    <td style="color:#d9534f; font-weight:bold;">${escapeHtml(sub.score)}</td>
+                    <td>${sub.created_at ? new Date(sub.created_at).toLocaleString('vi-VN') : ''}</td>
                 </tr>
             `).join('');
         }
@@ -165,5 +202,7 @@
         loadStudentExams();
         loadExamHistory();
     </script>
+    <script src="sound.js"></script>
+    <script>GameSound.playBgm('nhacsanh1');</script>
 </body>
 </html>

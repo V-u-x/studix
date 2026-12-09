@@ -7,6 +7,7 @@
         nhacgame4: 'nhacgame4.mp3',
         nhacgame5: 'nhacgame5.mp3',
         nhacgame6: 'nhacgame6.mp3',
+        nhacgame8: 'nhacgame8.mp3',
     };
 
     const STATE_KEY = 'studix_bgm_state';

@@ -67,6 +67,7 @@
         .game-card.g5 { border-top-color: #0e7490; }
         .game-card.g6 { border-top-color: #7c3aed; }
         .game-card.g7 { border-top-color: #ea580c; }
+        .game-card.g8 { border-top-color: #4f46e5; }
         .game-icon { font-size: 38px; margin-bottom: 10px; }
         .game-card h3 { font-size: 18px; color: #1c1e21; margin-bottom: 8px; }
         .game-card p { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 16px; }
@@ -85,6 +86,7 @@
         .g5 .badge-count { background: #cffafe; color: #0e7490; }
         .g6 .badge-count { background: #ede9fe; color: #5b21b6; }
         .g7 .badge-count { background: #ffedd5; color: #9a3412; }
+        .g8 .badge-count { background: #e0e7ff; color: #3730a3; }
     </style>
 </head>
 <body>
@@ -161,6 +163,15 @@
             </div>
             <div><span class="badge-count" id="game7Count">Đang tải...</span></div>
         </div>
+
+        <div class="game-card g8" onclick="window.location.href='game8.html'">
+            <div>
+                <div class="game-icon">🛸</div>
+                <h3>Game 8: Đập Chuột Vũ Trụ</h3>
+                <p>Quan sát nghĩa tiếng Việt và dùng búa năng lượng đập trúng chú chuột mang từ tiếng Anh đúng.</p>
+            </div>
+            <div><span class="badge-count" id="game8Count">Đang tải...</span></div>
+        </div>
     </div>
 
     <script>
@@ -176,6 +187,14 @@
             document.getElementById('studentInfo').textContent = `${currentUser.full_name}${clsText}`;
         }
 
+        function matchesTeacher(itemTeacherStr, studentTeacherStr) {
+            const itemTeachers = (itemTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const studentTeachers = (studentTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            if (!studentTeachers.length) return itemTeachers.length === 0;
+            if (!itemTeachers.length) return false;
+            return itemTeachers.some(t => studentTeachers.includes(t));
+        }
+
         function matchesClass(itemClassStr, studentClassStr) {
             if (!itemClassStr || !itemClassStr.trim()) return true;
             const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
@@ -187,9 +206,7 @@
         async function countAssignedLessons() {
             const { data } = await supabaseClient.from('vocab_lessons').select('*');
             const raw = data || [];
-            const byTeacher = currentUser.teacher_username
-                ? raw.filter(ls => ls.teacher_username === currentUser.teacher_username)
-                : raw.filter(ls => !ls.teacher_username);
+            const byTeacher = raw.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
             const assigned = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
 
             const g1 = assigned.filter(ls => !ls.game_type || ls.game_type === 'game1').length;
@@ -199,6 +216,7 @@
             const g5 = assigned.filter(ls => ls.game_type === 'game5').length;
             const g6 = assigned.filter(ls => ls.game_type === 'game6').length;
             const g7 = assigned.filter(ls => ls.game_type === 'game7').length;
+            const g8 = assigned.filter(ls => ls.game_type === 'game8').length;
 
             document.getElementById('game1Count').textContent = `${g1} bài học`;
             document.getElementById('game2Count').textContent = `${g2} bài học`;
@@ -207,6 +225,7 @@
             document.getElementById('game5Count').textContent = `${g5} bài học`;
             document.getElementById('game6Count').textContent = `${g6} bài học`;
             document.getElementById('game7Count').textContent = `${g7} bài học`;
+            document.getElementById('game8Count').textContent = `${g8} bài học`;
         }
 
         countAssignedLessons();

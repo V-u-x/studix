@@ -360,7 +360,7 @@
             justify-content: center;
         }
 
-        /* Mặt úp: Đá cổ ngữ xanh tím giống ảnh minh họa */
+        /* Mặt úp: Đá cổ ngữ xanh tím */
         .cw-front {
             background: linear-gradient(145deg, #4b6196 0%, #2a3963 100%);
             border: 2.5px solid #8da2d6;
@@ -842,7 +842,52 @@
         const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        async function fetchAllPaginated(buildQueryFn) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+            while (true) {
+                const { data, error } = await buildQueryFn().range(from, from + pageSize - 1);
+                if (error) {
+                    console.error('Supabase fetch error:', error);
+                    break;
+                }
+                if (!data || data.length === 0) break;
+                allRows = allRows.concat(data);
+                if (data.length < pageSize) break;
+                from += pageSize;
+            }
+            return allRows;
+        }
+
+        async function fetchWordsByLessonIds(lessonIds) {
+            if (!lessonIds.length) return [];
+            let allWords = [];
+            const chunkSize = 200;
+            for (let i = 0; i < lessonIds.length; i += chunkSize) {
+                const chunk = lessonIds.slice(i, i + chunkSize);
+                const rows = await fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('*')
+                        .in('lesson_id', chunk)
+                        .order('id', { ascending: true })
+                );
+                allWords = allWords.concat(rows);
+            }
+            return allWords;
+        }
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
         if (!currentUser) {
             window.location.href = 'index.html';
         }
@@ -1033,13 +1078,22 @@
             }
         }
 
-        function matchesClass(itemClassStr, studentClassStr) {
-            if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
-            if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
-            return stuClass !== '' && allowed.includes(stuClass);
-        }
+        function matchesTeacher(itemTeacherStr, targetUsername) {
+    if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
+    if (!targetUsername || !targetUsername.trim()) return false;
+    const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    return itemTeachers.some(t => userTeachers.includes(t));
+}
+
+function matchesClass(itemClassStr, studentClassStr) {
+    if (!itemClassStr || !itemClassStr.trim()) return true;
+    const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
+    const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
+    if (!allowed.length) return true;
+    const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
+    return stuClasses.some(sc => allowed.includes(sc));
+}
 
         function normalizeWord(str) {
             return String(str || '').replace(/\s+/g, '').toUpperCase();
@@ -1089,7 +1143,6 @@
                 return wordChars.findIndex(ch => stripAccents(ch) === foldedTarget);
             }
 
-            // Ưu tiên giữ nguyên thứ tự giáo viên nhập nếu đã khớp sẵn, nếu không tự hoán vị tìm lời giải
             function backtrack(k) {
                 if (k === K) return true;
                 const targetChar = kwChars[k];
@@ -1111,7 +1164,6 @@
             if (K > 0 && backtrack(0)) {
                 alignedRows = chosen;
             } else {
-                // Dự phòng nếu thiếu chữ cái: vẫn hiển thị từng hàng theo chữ đầu tiên
                 alignedRows = rows.map((r, idx) => {
                     const targetChar = kwChars[idx] || r.chars[0] || '';
                     const pIdx = Math.max(0, findCharIndex(r.chars, targetChar));
@@ -1158,7 +1210,9 @@
         let totalDurationSec = 300;
         let timeLeftSec = 300;
         let countdownTimer = null;
+        let sessionToken = 0;
         let isGameOver = true;
+        let isFlippingRow = false;
         let keywordSolvedEarly = false;
         let keywordBonusEarned = 0;
         let wrongPenaltyTotal = 0;
@@ -1167,7 +1221,7 @@
             let meta = {
                 keyword: '',
                 keywordHint: '',
-                keywordPlus: Number(ls.keyword_plus ?? ls.plus_point * 2 ?? 2),
+                keywordPlus: Number(ls.keyword_plus ?? (Number(ls.plus_point ?? 1) * 2) ?? 2),
                 keywordMinus: Number(ls.keyword_minus ?? ls.minus_point ?? 1)
             };
 
@@ -1211,21 +1265,22 @@
         }
 
         async function loadLessonList() {
+            if (!currentUser) return;
             if (window.GameSound) GameSound.playBgm('nhacsanh1');
 
-            const [lessonsRes, wordsRes] = await Promise.all([
-                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }),
-                supabaseClient.from('vocab_words').select('*')
-            ]);
+            const rawLessons = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from('vocab_lessons')
+                    .select('*')
+                    .eq('game_type', 'game6')
+                    .order('id', { ascending: true })
+            );
 
-            const rawLessons = (lessonsRes.data || []).filter(ls => ls.game_type === 'game6');
-            allWordsCache = wordsRes.data || [];
-
-            const byTeacher = currentUser.teacher_username
-                ? rawLessons.filter(ls => ls.teacher_username === currentUser.teacher_username)
-                : rawLessons.filter(ls => !ls.teacher_username);
+           // ĐOẠN MỚI:
+const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
 
             lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+            allWordsCache = await fetchWordsByLessonIds(lessonsCache.map(ls => ls.id));
 
             const grid = document.getElementById('lessonGrid');
             if (!lessonsCache.length) {
@@ -1240,7 +1295,7 @@
                 return `
                     <div class="lesson-card">
                         <div>
-                            <h3>${ls.title}</h3>
+                            <h3>${escapeHtml(ls.title)}</h3>
                             <p>
                                 • Thời gian giải mã: <b>${dur} phút</b><br>
                                 • Số hàng ngang: <b>${clueRows.length} câu hỏi</b> (Từ khóa ${normalizeWord(meta.keyword).length} chữ cái)<br>
@@ -1285,6 +1340,7 @@
 
         function backToLessonSelect() {
             isGameOver = true;
+            sessionToken++;
             if (countdownTimer) clearInterval(countdownTimer);
             document.getElementById('keywordModal').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
@@ -1370,7 +1426,7 @@
         }
 
         function selectRow(rIdx) {
-            if (!boardData || isGameOver) return;
+            if (!boardData || isGameOver || isFlippingRow) return;
             activeRowIdx = rIdx;
 
             boardData.rows.forEach((_, idx) => {
@@ -1400,14 +1456,14 @@
             }
         }
 
-        function flipRowTiles(rIdx, callback) {
+        function flipRowTiles(rIdx, myToken, callback) {
             const row = boardData.rows[rIdx];
             const rowEl = document.getElementById(`cw-row-${rIdx}`);
             const badgeEl = document.getElementById(`row-badge-${rIdx}`);
             const gridEl = document.getElementById('crosswordGrid');
 
             row.solved = true;
-            rowEl.classList.add('solved-row');
+            if (rowEl) rowEl.classList.add('solved-row');
             if (badgeEl) badgeEl.textContent = '✓';
 
             // Lật xoay 180 độ lần lượt từ trái sang phải
@@ -1415,6 +1471,7 @@
                 const cellEl = document.getElementById(`cw-cell-${rIdx}-${cIdx}`);
                 if (cellEl) {
                     setTimeout(() => {
+                        if (myToken !== sessionToken || isGameOver) return;
                         cellEl.classList.add('is-flipped');
                     }, cIdx * 110);
                 }
@@ -1423,14 +1480,22 @@
             // Kích hoạt xung sáng cột dọc từ khóa khi lộ ký tự
             const keywordFlipDelay = row.pivotIndex * 110 + 180;
             setTimeout(() => {
+                if (myToken !== sessionToken || isGameOver) return;
                 updateColumnEnergy();
-                gridEl.classList.remove('column-surge');
-                void gridEl.offsetWidth;
-                gridEl.classList.add('column-surge');
+                if (gridEl) {
+                    gridEl.classList.remove('column-surge');
+                    void gridEl.offsetWidth;
+                    gridEl.classList.add('column-surge');
+                }
             }, keywordFlipDelay);
 
             const totalAnimTime = row.chars.length * 110 + 420;
-            if (callback) setTimeout(callback, totalAnimTime);
+            if (callback) {
+                setTimeout(() => {
+                    if (myToken !== sessionToken || isGameOver) return;
+                    callback();
+                }, totalAnimTime);
+            }
         }
 
         function computeCurrentScore() {
@@ -1458,7 +1523,7 @@
         }
 
         function submitActiveRow() {
-            if (isGameOver || !boardData) return;
+            if (isGameOver || isFlippingRow || !boardData) return;
             const row = boardData.rows[activeRowIdx];
             if (!row || row.solved) return;
 
@@ -1474,10 +1539,18 @@
                 triggerMascotReaction('happy', 'Tuyệt vời! Ô chữ phép thuật đang sáng lên!');
                 showFloatingScore(`+${rules.plus_point}đ`, true);
 
+                isFlippingRow = true;
                 inputEl.disabled = true;
                 document.getElementById('btnSubmitRow').disabled = true;
 
-                flipRowTiles(activeRowIdx, () => {
+                const isLastRemainingRow = boardData.rows.filter(r => !r.solved).length === 1;
+                if (isLastRemainingRow && countdownTimer) {
+                    clearInterval(countdownTimer);
+                }
+
+                const myToken = sessionToken;
+                flipRowTiles(activeRowIdx, myToken, () => {
+                    isFlippingRow = false;
                     updateHud();
                     const nextUnsolved = boardData.rows.findIndex(r => !r.solved);
                     if (nextUnsolved === -1) {
@@ -1516,7 +1589,7 @@
 
         // Cơ chế Đoán Từ Khóa Sớm
         function openKeywordModal() {
-            if (isGameOver || !boardData) return;
+            if (isGameOver || isFlippingRow || !boardData) return;
 
             const hintEl = document.getElementById('keywordHintText');
             hintEl.textContent = rules.keyword_hint
@@ -1530,7 +1603,7 @@
             const previewEl = document.getElementById('kwSlotsPreview');
             previewEl.innerHTML = boardData.rows.map(r => {
                 const ch = r.solved ? r.keywordChar : '?';
-                return `<div class="kw-slot-box">${ch}</div>`;
+                return `<div class="kw-slot-box">${escapeHtml(ch)}</div>`;
             }).join('');
 
             const guessInput = document.getElementById('keywordGuessInput');
@@ -1544,7 +1617,7 @@
         }
 
         function submitMainKeyword() {
-            if (isGameOver || !boardData) return;
+            if (isGameOver || isFlippingRow || !boardData) return;
             const guessInput = document.getElementById('keywordGuessInput');
             const userKw = normalizeWord(guessInput.value);
             if (!userKw) {
@@ -1554,21 +1627,26 @@
 
             if (userKw === boardData.keyword) {
                 closeKeywordModal();
+                if (countdownTimer) clearInterval(countdownTimer);
                 if (window.GameSound) GameSound.playCorrect();
+                isFlippingRow = true;
                 keywordSolvedEarly = true;
                 keywordBonusEarned = rules.keyword_plus;
                 triggerMascotReaction('happy', 'XUẤT SẮC! Bạn đã phá giải từ khóa bí mật!');
                 showFloatingScore(`+${rules.keyword_plus}đ Từ Khóa!`, true);
 
+                const myToken = sessionToken;
                 // Lật mở toàn bộ các hàng còn lại trên bảng
                 boardData.rows.forEach((r, idx) => {
                     if (!r.solved) {
-                        flipRowTiles(idx);
+                        flipRowTiles(idx, myToken);
                     }
                 });
                 updateHud();
 
                 setTimeout(() => {
+                    if (myToken !== sessionToken || isGameOver) return;
+                    isFlippingRow = false;
                     endGame('GIẢI MÃ THÀNH CÔNG TỪ KHÓA CHÍNH!');
                 }, 1250);
             } else {
@@ -1610,7 +1688,9 @@
         function startNewSession() {
             if (window.GameSound) GameSound.playBgm('nhacgame6');
 
+            sessionToken++;
             isGameOver = false;
+            isFlippingRow = false;
             keywordSolvedEarly = false;
             keywordBonusEarned = 0;
             wrongPenaltyTotal = 0;
@@ -1637,6 +1717,7 @@
         async function endGame(headingTitle) {
             if (isGameOver) return;
             isGameOver = true;
+            sessionToken++;
             if (countdownTimer) clearInterval(countdownTimer);
             closeKeywordModal();
 
@@ -1667,6 +1748,7 @@
 
             const statusEl = document.getElementById('saveStatusText');
             statusEl.textContent = 'Đang lưu kết quả lên hệ thống...';
+            statusEl.style.color = '#94a3b8';
             document.getElementById('resultOverlay').classList.remove('hidden');
 
             const { error } = await supabaseClient.from('game_submissions').insert([{

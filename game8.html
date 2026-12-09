@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Đập Chuột Vũ Trụ - Game 8 | Studix</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="sound.js"></script>
+    <link rel="icon" href="./favicon.png?v=2">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: #060918;
+            color: #fff;
+            min-height: 100dvh;
+            overflow-x: hidden;
+        }
+
+        .hidden { display: none !important; }
+
+        /* ================= MÀN HÌNH CHỌN BÀI ================= */
+        .select-screen {
+            min-height: 100dvh;
+            background:
+                radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.18), transparent 42%),
+                radial-gradient(circle at 82% 24%, rgba(129, 140, 248, 0.2), transparent 45%),
+                linear-gradient(180deg, #070b1e 0%, #0f172a 60%, #1e1b4b 100%);
+            padding: 16px;
+        }
+
+        .topbar {
+            max-width: 1120px;
+            margin: 0 auto 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1.5px solid rgba(56, 189, 248, 0.45);
+            backdrop-filter: blur(8px);
+            padding: 12px 18px;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .brand-logo { height: 40px; width: auto; object-fit: contain; display: block; }
+        .btn-back {
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1.5px solid #38bdf8;
+            background: rgba(56, 189, 248, 0.14);
+            color: #bae6fd;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn-back:hover { background: rgba(56, 189, 248, 0.28); }
+
+        .lesson-grid {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+            gap: 16px;
+        }
+
+        .lesson-card {
+            background: linear-gradient(160deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.96));
+            border: 2px solid rgba(99, 102, 241, 0.48);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+            transition: transform 0.16s, border-color 0.16s;
+        }
+        .lesson-card:hover { transform: translateY(-4px); border-color: #38bdf8; }
+        .lesson-card h3 { font-size: 18px; color: #7dd3fc; margin-bottom: 10px; }
+        .lesson-meta { font-size: 13px; color: #cbd5e1; line-height: 1.65; margin-bottom: 14px; }
+        .btn-start {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #4f46e5, #0284c7);
+            color: #fff;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+        }
+        .btn-start:hover { filter: brightness(1.08); }
+
+        /* ================= ĐẤU TRƯỜNG VŨ TRỤ TOÀN MÀN HÌNH ================= */
+        .arena-wrapper {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: #050814;
+            overflow: hidden;
+        }
+
+        .arena-stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #070b1a;
+            background-image:
+                radial-gradient(2px 2px at 12% 14%, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 28% 8%, #bae6fd, transparent),
+                radial-gradient(2px 2px at 46% 19%, #fef08a, transparent),
+                radial-gradient(1.5px 1.5px at 67% 11%, #fff, transparent),
+                radial-gradient(2px 2px at 84% 16%, #c7d2fe, transparent),
+                radial-gradient(1.5px 1.5px at 92% 28%, #fff, transparent),
+                radial-gradient(circle at 82% 16%, rgba(129, 140, 248, 0.25), transparent 28%),
+                radial-gradient(ellipse 130% 62% at 50% 102%, #334155 0%, #1e293b 52%, #0f172a 78%, #070b1a 100%);
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: none;
+        }
+
+        .arena-stage.has-custom-bg {
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-7px, 4px); }
+            40% { transform: translate(7px, -4px); }
+            60% { transform: translate(-5px, -3px); }
+            80% { transform: translate(5px, 3px); }
+        }
+        .shake { animation: screenShake 0.32s ease; }
+
+        /* --- 1. THANH HUD TRÊN --- */
+        .hud-top {
+            position: relative;
+            z-index: 65;
+            min-height: 44px;
+            padding: 8px 1.6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: linear-gradient(180deg, rgba(9, 13, 28, 0.88), rgba(9, 13, 28, 0.25) 85%, transparent);
+            cursor: default;
+        }
+
+        .hud-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .hud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1.5px solid rgba(56, 189, 248, 0.55);
+            font-size: clamp(11px, 1.05vw, 14px);
+            font-weight: 700;
+            color: #e0f2fe;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .hud-pill.combo-pill {
+            border-color: #818cf8;
+            color: #e0e7ff;
+            transition: all 0.25s ease;
+        }
+
+        .hud-pill.combo-gold {
+            background: linear-gradient(135deg, rgba(180, 83, 9, 0.95), rgba(217, 119, 6, 0.95));
+            border-color: #fde047;
+            color: #fef08a;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+            transform: scale(1.05);
+        }
+
+        .hud-btn {
+            padding: 5px 12px;
+            border-radius: 999px;
+            border: 1.5px solid #94a3b8;
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            font-size: clamp(11px, 1.05vw, 13px);
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .hud-btn:hover { border-color: #38bdf8; color: #7dd3fc; }
+
+        /* --- 2. BẢNG HIỂN THỊ CÂU HỎI HOLOGRAM --- */
+        .question-zone {
+            position: relative;
+            z-index: 65;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 12px;
+            cursor: default;
+        }
+
+        .holo-question-board {
+            position: relative;
+            width: min(92vw, 660px);
+            min-height: 76px;
+            padding: 10px 22px 12px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(14, 116, 144, 0.46), rgba(15, 23, 42, 0.9));
+            border: 2.5px solid #38bdf8;
+            box-shadow:
+                0 0 24px rgba(56, 189, 248, 0.45),
+                inset 0 0 18px rgba(56, 189, 248, 0.25);
+            backdrop-filter: blur(6px);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .holo-question-board.has-custom-board {
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            border-color: rgba(56, 189, 248, 0.75);
+        }
+
+        .holo-label {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            color: #7dd3fc;
+            margin-bottom: 4px;
+        }
+
+        .question-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .holo-question-text {
+            font-size: clamp(18px, 2.3vw, 26px);
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 2px 10px rgba(14, 165, 233, 0.9);
+            line-height: 1.25;
+        }
+
+        .btn-replay-audio {
+            padding: 5px 13px;
+            border-radius: 999px;
+            border: 1.5px solid #38bdf8;
+            background: rgba(2, 132, 199, 0.42);
+            color: #e0f2fe;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.15s;
+        }
+        .btn-replay-audio:hover {
+            background: #0284c7;
+            color: #fff;
+            transform: scale(1.06);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+        }
+
+        .wave-bar-track {
+            width: 82%;
+            height: 6px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 999px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .wave-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #facc15);
+            border-radius: 999px;
+            transition: width 0.08s linear;
+        }
+
+        /* --- 3. BÃI 8 HỐ PHÂN BỐ NGẪU NHIÊN TRÊN MẶT TRĂNG --- */
+        .crater-field {
+            position: relative;
+            z-index: 15;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .crater-slot {
+            position: absolute;
+            width: clamp(148px, 16.5vw, 224px);
+            height: clamp(152px, 24.5vh, 220px);
+            transform: translate(-50%, -100%) scale(var(--slot-scale, 1));
+            transform-origin: 50% 92%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            cursor: none;
+            transition: left 0.35s ease, top 0.35s ease;
+        }
+
+        .crater-img-back {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: clamp(56px, 8.4vh, 84px);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .crater-img-back img,
+        .crater-img-front img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .crater-img-back img {
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+        }
+
+        .crater-img-front {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: clamp(56px, 8.4vh, 84px);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .crater-fallback-pit {
+            width: 88%;
+            height: 60%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, #334155 15%, #475569 75%, #94a3b8 100%);
+            border: 3px solid #cbd5e1;
+        }
+
+        .mole-mask {
+            position: absolute;
+            bottom: clamp(16px, 2.5vh, 27px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 96%;
+            height: calc(100% - 10px);
+            overflow: hidden;
+            border-radius: 0 0 46% 46% / 0 0 18% 18%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .mole-actor {
+            position: relative;
+            width: clamp(114px, 18vh, 174px);
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translateY(115%);
+            transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+            pointer-events: auto;
+            cursor: none;
+        }
+
+        .mole-actor.up {
+            transform: translateY(4%);
+        }
+
+        .mole-actor.bonked-ok {
+            transform: translateY(8%) scale(1.07);
+            filter: drop-shadow(0 0 18px #fde047);
+        }
+
+        .mole-actor.bonked-err {
+            transform: translateY(14%) rotate(-6deg) scale(0.95);
+            filter: drop-shadow(0 0 16px #ef4444);
+        }
+
+        .mole-sprite-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+        }
+
+        /* Chữ tiếng Anh nằm gọn trong khung bảng hologram xanh của chuột */
+        .mole-holo-word {
+            position: absolute;
+            top: 14.5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 74%;
+            height: 22.5%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2px 5px;
+            font-size: clamp(11px, 1.25vw, 16px);
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow:
+                0 0 8px #0284c7,
+                0 0 14px #38bdf8,
+                0 2px 3px rgba(0, 0, 0, 0.98);
+            letter-spacing: 0.2px;
+            line-height: 1.08;
+            overflow-wrap: break-word;
+            word-break: break-word;
+            pointer-events: none;
+            z-index: 6;
+            border-radius: 7px;
+            background: rgba(4, 22, 42, 0.72);
+            border: 1px solid rgba(56, 189, 248, 0.55);
+        }
+
+        .mole-holo-word.long-text {
+            font-size: clamp(9.5px, 1.02vw, 13px);
+            line-height: 1.03;
+            padding: 1px 4px;
+        }
+
+        .mole-holo-word.hit-correct {
+            color: #fef08a;
+            background: rgba(161, 98, 7, 0.78);
+            border-color: #fde047;
+            text-shadow: 0 0 12px #facc15, 0 2px 4px #000;
+        }
+
+        .mole-holo-word.hit-wrong {
+            color: #fecaca;
+            background: rgba(153, 27, 27, 0.82);
+            border-color: #f87171;
+            text-shadow: 0 0 12px #ef4444, 0 2px 4px #000;
+        }
+
+        /* --- 4. BÚA NĂNG LƯỢNG / BÚA VÀNG TƯƠNG TÁC --- */
+        .hammer-cursor {
+            position: fixed;
+            width: 96px;
+            height: 96px;
+            pointer-events: none;
+            z-index: 60;
+            transform: translate(-26%, -68%) rotate(16deg);
+            transform-origin: 74% 78%;
+            transition: filter 0.2s ease;
+            filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.8));
+        }
+
+        .hammer-cursor.golden {
+            filter: drop-shadow(0 0 20px #facc15) drop-shadow(0 0 36px #f59e0b) brightness(1.12);
+        }
+
+        @keyframes hammerSmash {
+            0% { transform: translate(-26%, -68%) rotate(22deg) scale(1.06); }
+            45% { transform: translate(-26%, -68%) rotate(-56deg) scale(1.18); }
+            100% { transform: translate(-26%, -68%) rotate(16deg) scale(1); }
+        }
+
+        .hammer-cursor.smashing {
+            animation: hammerSmash 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* --- 5. THANH ĐIỀU KHIỂN DƯỚI --- */
+        .hud-bottom {
+            position: relative;
+            z-index: 65;
+            min-height: 44px;
+            padding: 4px 16px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: linear-gradient(0deg, rgba(9, 13, 28, 0.9), transparent);
+            cursor: default;
+        }
+
+        .action-pill-btn {
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(148, 163, 184, 0.55);
+            background: rgba(15, 23, 42, 0.9);
+            color: #e2e8f0;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .action-pill-btn:hover { border-color: #38bdf8; color: #7dd3fc; }
+
+        /* --- MÀN ĐẾM NGƯỢC 3 - 2 - 1 --- */
+        .countdown-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 80;
+            background: rgba(5, 8, 22, 0.68);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: all;
+            cursor: default;
+        }
+
+        .countdown-sub {
+            font-size: clamp(14px, 1.8vw, 20px);
+            font-weight: 800;
+            color: #bae6fd;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .countdown-num {
+            font-size: clamp(78px, 14vw, 138px);
+            font-weight: 900;
+            line-height: 1;
+            color: #fef08a;
+            text-shadow:
+                0 0 24px #38bdf8,
+                0 0 48px #0284c7,
+                0 6px 0 #0c4a6e;
+            animation: countPop 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .countdown-num.go-text {
+            font-size: clamp(46px, 8vw, 84px);
+            color: #4ade80;
+            text-shadow:
+                0 0 26px #22c55e,
+                0 0 48px #15803d,
+                0 5px 0 #14532d;
+        }
+
+        @keyframes countPop {
+            0% { opacity: 0; transform: scale(1.9); }
+            35% { opacity: 1; transform: scale(0.94); }
+            70% { opacity: 1; transform: scale(1.04); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- LỚP HIỆU ỨNG BAY --- */
+        .fx-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 55;
+            overflow: hidden;
+        }
+
+        .floating-dmg {
+            position: absolute;
+            font-weight: 900;
+            font-size: clamp(18px, 2.2vw, 26px);
+            color: #38bdf8;
+            text-shadow: 0 2px 0 #0c4a6e, 0 0 14px #0284c7;
+            animation: floatDmg 0.95s ease-out forwards;
+            white-space: nowrap;
+        }
+        .floating-dmg.golden-bonus {
+            color: #fde047;
+            font-size: clamp(20px, 2.5vw, 30px);
+            text-shadow: 0 2px 0 #78350f, 0 0 18px #f59e0b;
+        }
+        .floating-dmg.hurt {
+            color: #fca5a5;
+            text-shadow: 0 2px 0 #7f1d1d, 0 0 14px #dc2626;
+        }
+
+        @keyframes floatDmg {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.75); }
+            25% { opacity: 1; transform: translate(-50%, -16px) scale(1.15); }
+            100% { opacity: 0; transform: translate(-50%, -52px) scale(0.95); }
+        }
+
+        .shock-ring {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 4px solid #38bdf8;
+            transform: translate(-50%, -50%);
+            animation: ringExpand 0.45s ease-out forwards;
+        }
+        .shock-ring.gold { border-color: #facc15; box-shadow: 0 0 20px #facc15; }
+
+        @keyframes ringExpand {
+            0% { width: 20px; height: 20px; opacity: 1; }
+            100% { width: 150px; height: 150px; opacity: 0; }
+        }
+
+        .star-particle {
+            position: absolute;
+            font-size: 18px;
+            animation: starBurst 0.68s ease-out forwards;
+        }
+        @keyframes starBurst {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+            100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.25); }
+        }
+
+        /* ================= MODAL TỔNG KẾT ================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 9, 24, 0.85);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .summary-modal {
+            width: 100%;
+            max-width: 640px;
+            max-height: 90vh;
+            background: linear-gradient(165deg, #1e293b, #0f172a);
+            border: 2.5px solid #38bdf8;
+            border-radius: 20px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75), 0 0 30px rgba(56, 189, 248, 0.28);
+        }
+
+        .summary-header { text-align: center; margin-bottom: 14px; }
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .stat-box {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 10px;
+            padding: 8px;
+            text-align: center;
+        }
+        .stat-box .val { font-size: 18px; font-weight: 800; color: #7dd3fc; }
+        .stat-box .lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+        .vocab-review-list {
+            flex: 1;
+            overflow-y: auto;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+        }
+        .vocab-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 4px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+            font-size: 14px;
+        }
+        .vocab-row:last-child { border-bottom: none; }
+        .btn-speak-row {
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid #38bdf8;
+            background: rgba(2, 132, 199, 0.25);
+            color: #7dd3fc;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-speak-row:hover { background: #0284c7; color: #fff; }
+        .modal-actions { display: flex; gap: 10px; }
+
+        @media (max-width: 680px) {
+            .summary-stats { grid-template-columns: repeat(2, 1fr); }
+            .arena-stage, .crater-slot, .mole-actor { cursor: pointer; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. MÀN HÌNH CHỌN BÀI ================= -->
+    <div id="selectScreen" class="select-screen">
+        <div class="topbar">
+            <div class="brand-left">
+                <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+                <div>
+                    <div style="font-size:17px; font-weight:800; color:#7dd3fc;">🛸 ĐẬP CHUỘT VŨ TRỤ (GAME 8)</div>
+                    <div style="font-size:13px; color:#cbd5e1;">Học sinh: <b id="studentNameLabel" style="color:#38bdf8;"></b></div>
+                </div>
+            </div>
+            <button class="btn-back" onclick="window.location.href='sanhgame.html'">← Sảnh trò chơi</button>
+        </div>
+
+        <div id="lessonGrid" class="lesson-grid">
+            <div style="color:#e2e8f0; font-size:15px;">Đang tải danh sách bài học...</div>
+        </div>
+    </div>
+
+    <!-- ================= 2. ĐẤU TRƯỜNG ĐẬP CHUỘT VŨ TRỤ ================= -->
+    <div id="arenaWrapper" class="arena-wrapper hidden">
+        <div id="arenaStage" class="arena-stage">
+            <!-- HUD TRÊN -->
+            <div class="hud-top">
+                <div class="hud-group">
+                    <button class="hud-btn" onclick="exitArena()">← Thoát</button>
+                    <div class="hud-pill" id="hudLessonTitle">Bài học</div>
+                    <div class="hud-pill" id="hudProgress">🎯 Câu 1/1</div>
+                </div>
+                <div class="hud-group">
+                    <div class="hud-pill combo-pill" id="hudCombo">⚡ COMBO: 0/3</div>
+                    <div class="hud-pill">🏆 Điểm: <span id="hudScore">0</span></div>
+                    <div class="hud-pill">⏱️ <span id="hudTimer">05:00</span></div>
+                </div>
+            </div>
+
+            <!-- BẢNG HIỂN THỊ CÂU HỎI HOLOGRAM -->
+            <div class="question-zone">
+                <div class="holo-question-board" id="holoQuestionBoard">
+                    <div class="holo-label">🛸 NGHE VÀ ĐẬP TỪ TIẾNG ANH TƯƠNG ỨNG</div>
+                    <div class="question-row">
+                        <div class="holo-question-text" id="questionText">Chuẩn bị sẵn sàng...</div>
+                        <button type="button" class="btn-replay-audio" onclick="replayCurrentQuestionAudio()">🔊 Nghe lại</button>
+                    </div>
+                    <div class="wave-bar-track">
+                        <div class="wave-bar-fill" id="waveBarFill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BÃI 8 HỐ THIÊN THẠCH NGẪU NHIÊN -->
+            <div class="crater-field" id="craterField"></div>
+
+            <!-- THANH HỖ TRỢ DƯỚI -->
+            <div class="hud-bottom">
+                <button class="action-pill-btn" onclick="rearrangeCratersAndWave()">🔄 Đổi hố chuột</button>
+                <button class="action-pill-btn" onclick="skipCurrentQuestion()">⏭️ Bỏ qua câu này</button>
+            </div>
+
+            <!-- ĐẾM NGƯỢC 3 - 2 - 1 -->
+            <div id="countdownOverlay" class="countdown-overlay hidden">
+                <div class="countdown-sub">Sẵn sàng đập chuột vũ trụ</div>
+                <div id="countdownNumber" class="countdown-num">3</div>
+            </div>
+
+            <!-- BÚA NĂNG LƯỢNG / BÚA VÀNG -->
+            <div id="hammerCursor" class="hammer-cursor hidden"></div>
+
+            <!-- LỚP HIỆU ỨNG -->
+            <div id="fxLayer" class="fx-layer"></div>
+        </div>
+    </div>
+
+    <!-- ================= 3. MODAL TỔNG KẾT ================= -->
+    <div id="summaryModal" class="modal-backdrop hidden">
+        <div class="summary-modal">
+            <div class="summary-header">
+                <div style="font-size:48px;" id="summaryIcon">🏆</div>
+                <h2 id="summaryTitle" style="color:#7dd3fc; font-size:22px; margin-top:4px;">HOÀN THÀNH NHIỆM VỤ VŨ TRỤ!</h2>
+                <p id="summarySub" style="color:#cbd5e1; font-size:13px; margin-top:2px;">Kết quả của bạn đã được lưu lên hệ thống</p>
+            </div>
+
+            <div class="summary-stats">
+                <div class="stat-box">
+                    <div class="val" id="sumScore">0</div>
+                    <div class="lbl">Điểm đạt được</div>
+                </div>
+                <div class="stat-box">
+                    <div class="val" id="sumCorrect">0/0</div>
+                    <div class="lbl">Số câu đúng</div>
+                </div>
+                <div class="stat-box">
+                    <div class="val" id="sumMaxCombo">0</div>
+                    <div class="lbl">Combo cao nhất</div>
+                </div>
+                <div class="stat-box">
+                    <div class="val" id="sumTime">0s</div>
+                    <div class="lbl">Thời gian</div>
+                </div>
+            </div>
+
+            <div style="font-size:13px; font-weight:700; color:#7dd3fc; margin-bottom:6px;">
+                📖 Danh sách từ vựng trong bài (Bấm loa để nghe phát âm):
+            </div>
+            <div id="vocabReviewList" class="vocab-review-list"></div>
+
+            <div class="modal-actions">
+                <button class="btn-start" style="background:linear-gradient(135deg, #0284c7, #0369a1);" onclick="replayCurrentLesson()">🔄 Chơi lại bài này</button>
+                <button class="btn-start" onclick="backToLessonList()">📋 Chọn bài khác</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sfxemmslukpximsfpwok.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        async function fetchAllPaginated(buildQueryFn) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+            while (true) {
+                const { data, error } = await buildQueryFn().range(from, from + pageSize - 1);
+                if (error) {
+                    console.error('Supabase fetch error:', error);
+                    break;
+                }
+                if (!data || data.length === 0) break;
+                allRows = allRows.concat(data);
+                if (data.length < pageSize) break;
+                from += pageSize;
+            }
+            return allRows;
+        }
+
+        async function fetchMetaByLessonIds(lessonIds) {
+            if (!lessonIds.length) return [];
+            let allRows = [];
+            const chunkSize = 200;
+            for (let i = 0; i < lessonIds.length; i += chunkSize) {
+                const chunk = lessonIds.slice(i, i + chunkSize);
+                const rows = await fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('lesson_id, meaning')
+                        .eq('english_word', '__GAME8_META__')
+                        .in('lesson_id', chunk)
+                        .order('id', { ascending: true })
+                );
+                allRows = allRows.concat(rows);
+            }
+            return allRows;
+        }
+
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        } else {
+            const cls = currentUser.class_name ? ` (Lớp ${currentUser.class_name})` : '';
+            document.getElementById('studentNameLabel').textContent = `${currentUser.full_name}${cls}`;
+        }
+
+        // ================= TẢI & TÁCH NỀN TÀI NGUYÊN TỪ anhgame8/ =================
+        const customAssets = {
+            bg: '',
+            moleNormal: '',
+            moleDizzy: '',
+            craterFull: '',
+            craterFront: '',
+            hammer: '',
+            board: ''
+        };
+
+        function loadCleanedSpriteFromPaths(paths, mode) {
+            return new Promise((resolve) => {
+                let idx = 0;
+                const tryNext = () => {
+                    if (idx >= paths.length) {
+                        resolve(null);
+                        return;
+                    }
+                    const srcPath = paths[idx++];
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const w = img.naturalWidth;
+                            const h = img.naturalHeight;
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0);
+
+                            const imgData = ctx.getImageData(0, 0, w, h);
+                            const data = imgData.data;
+
+                            // Xóa watermark nhỏ góc dưới phải
+                            const wmX = Math.floor(w * 0.88);
+                            const wmY = Math.floor(h * 0.88);
+                            for (let y = wmY; y < h; y++) {
+                                for (let x = wmX; x < w; x++) {
+                                    const i = (y * w + x) * 4;
+                                    if (mode === 'black') {
+                                        data[i] = 0; data[i + 1] = 0; data[i + 2] = 0;
+                                    } else {
+                                        data[i + 3] = 0;
+                                    }
+                                }
+                            }
+
+                            if (mode === 'black') {
+                                const visited = new Uint8Array(w * h);
+                                const queue = new Int32Array(w * h);
+                                let head = 0, tail = 0;
+
+                                const pushIfBlack = (x, y) => {
+                                    const pos = y * w + x;
+                                    if (visited[pos]) return;
+                                    const p = pos * 4;
+                                    const maxC = Math.max(data[p], data[p + 1], data[p + 2]);
+                                    if (maxC < 28) {
+                                        visited[pos] = 1;
+                                        queue[tail++] = pos;
+                                    }
+                                };
+
+                                for (let x = 0; x < w; x++) {
+                                    pushIfBlack(x, 0);
+                                    pushIfBlack(x, h - 1);
+                                }
+                                for (let y = 0; y < h; y++) {
+                                    pushIfBlack(0, y);
+                                    pushIfBlack(w - 1, y);
+                                }
+
+                                while (head < tail) {
+                                    const pos = queue[head++];
+                                    data[pos * 4 + 3] = 0;
+                                    const x = pos % w;
+                                    const y = (pos - x) / w;
+                                    if (x > 0) pushIfBlack(x - 1, y);
+                                    if (x < w - 1) pushIfBlack(x + 1, y);
+                                    if (y > 0) pushIfBlack(x, y - 1);
+                                    if (y < h - 1) pushIfBlack(x, y + 1);
+                                }
+
+                                for (let y = 1; y < h - 1; y++) {
+                                    for (let x = 1; x < w - 1; x++) {
+                                        const pos = y * w + x;
+                                        if (visited[pos]) continue;
+                                        if (visited[pos - 1] || visited[pos + 1] || visited[pos - w] || visited[pos + w]) {
+                                            const p = pos * 4;
+                                            const maxC = Math.max(data[p], data[p + 1], data[p + 2]);
+                                            if (maxC < 54) {
+                                                data[p + 3] = Math.round(((maxC - 16) / 38) * 255);
+                                            }
+                                        }
+                                    }
+                                }
+                            } else if (mode === 'white') {
+                                for (let i = 0; i < data.length; i += 4) {
+                                    const r = data[i], g = data[i + 1], b = data[i + 2];
+                                    const minC = Math.min(r, g, b);
+                                    if (minC > 240) {
+                                        data[i + 3] = 0;
+                                    } else if (minC > 220) {
+                                        data[i + 3] = Math.round(((240 - minC) / 20) * data[i + 3]);
+                                    }
+                                }
+                            }
+
+                            ctx.putImageData(imgData, 0, 0);
+                            const fullUrl = canvas.toDataURL('image/png');
+
+                            let frontUrl = '';
+                            if (mode === 'white') {
+                                const frontCanvas = document.createElement('canvas');
+                                frontCanvas.width = w;
+                                frontCanvas.height = h;
+                                const fCtx = frontCanvas.getContext('2d');
+                                const splitY = Math.floor(h * 0.50);
+                                fCtx.drawImage(canvas, 0, splitY, w, h - splitY, 0, splitY, w, h - splitY);
+                                frontUrl = frontCanvas.toDataURL('image/png');
+                            }
+
+                            resolve({ fullUrl, frontUrl });
+                        } catch (e) {
+                            resolve({ fullUrl: img.src, frontUrl: '' });
+                        }
+                    };
+                    img.onerror = tryNext;
+                    img.src = srcPath;
+                };
+                tryNext();
+            });
+        }
+
+        function tryLoadRawImage(paths, callback) {
+            let idx = 0;
+            const next = () => {
+                if (idx >= paths.length) return;
+                const img = new Image();
+                img.onload = () => callback(img.src);
+                img.onerror = next;
+                img.src = paths[idx++];
+            };
+            next();
+        }
+
+        function buildFallbackMoleDataUrl(isDizzy) {
+            const eyes = isDizzy
+                ? `<text x="41" y="54" font-size="11" fill="#fde047" font-weight="bold">X</text><text x="72" y="54" font-size="11" fill="#fde047" font-weight="bold">X</text>`
+                : `<circle cx="44" cy="49" r="3" fill="#fff"/><circle cx="75" cy="49" r="3" fill="#fff"/>`;
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+                    <rect x="14" y="10" width="92" height="34" rx="8" fill="rgba(14,116,144,0.65)" stroke="#38bdf8" stroke-width="3"/>
+                    <circle cx="34" cy="54" r="14" fill="#9a7b65" stroke="#5c4033" stroke-width="2"/>
+                    <circle cx="86" cy="54" r="14" fill="#9a7b65" stroke="#5c4033" stroke-width="2"/>
+                    <path d="M28 114 C28 66, 38 42, 60 42 C82 42, 92 66, 92 114 Z" fill="#b08968" stroke="#5c4033" stroke-width="2.5"/>
+                    <rect x="35" y="42" width="50" height="18" rx="9" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+                    ${eyes}
+                    <ellipse cx="60" cy="66" rx="5" ry="3.5" fill="#fb7185"/>
+                </svg>
+            `;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        const assetsReadyPromise = Promise.all([
+            loadCleanedSpriteFromPaths([
+                'anhgame8/chuot_5.png',
+                'anhgame8/chuot_5.jpg',
+                'anhgame8/chuot_4.png',
+                'anhgame8/chuot_4.jpg',
+                'anhgame8/chuot_3.png',
+                'anhgame8/chuot_3.jpg',
+                'anhgame8/chuot.png',
+                'anhgame8/chuot.jpg',
+                'anhgame8/chuotgame8.png',
+                'anhgame8/chuotgame8.jpg',
+                'chuot_5.png',
+                'chuot_5.jpg',
+                'chuot_4.jpg',
+                'chuot_3.jpg'
+            ], 'black').then(res => {
+                customAssets.moleNormal = res ? res.fullUrl : buildFallbackMoleDataUrl(false);
+            }),
+
+            loadCleanedSpriteFromPaths([
+                'anhgame8/chuotbigo_5.png',
+                'anhgame8/chuotbigo_5.jpg',
+                'anhgame8/chuotbigo_4.png',
+                'anhgame8/chuotbigo_4.jpg',
+                'anhgame8/chuotbigo_3.png',
+                'anhgame8/chuotbigo_3.jpg',
+                'anhgame8/chuotbigo.png',
+                'anhgame8/chuotbigo.jpg',
+                'chuotbigo_4.jpg',
+                'chuotbigo_3.jpg'
+            ], 'black').then(res => {
+                customAssets.moleDizzy = res ? res.fullUrl : buildFallbackMoleDataUrl(true);
+            }),
+
+            loadCleanedSpriteFromPaths([
+                'anhgame8/hogame8_4.png',
+                'anhgame8/hogame8_4.jpg',
+                'anhgame8/hogame8_3.png',
+                'anhgame8/hogame8_3.jpg',
+                'anhgame8/hogame8.png',
+                'hogame8_4.png',
+                'hogame8_3.png'
+            ], 'white').then(res => {
+                if (res) {
+                    customAssets.craterFull = res.fullUrl;
+                    customAssets.craterFront = res.frontUrl;
+                }
+            }),
+
+            loadCleanedSpriteFromPaths([
+                'anhgame8/bua_4.png',
+                'anhgame8/bua_4.jpg',
+                'anhgame8/bua_3.png',
+                'anhgame8/bua_3.jpg',
+                'anhgame8/bua.png',
+                'anhgame8/bua.jpg',
+                'anhgame8/buagame8.png',
+                'anhgame8/buagame8.jpg',
+                'bua_4.png',
+                'bua_4.jpg',
+                'bua_3.jpg'
+            ], 'black').then(res => {
+                if (res && res.fullUrl) {
+                    customAssets.hammer = res.fullUrl;
+                    renderHammerGraphic();
+                }
+            })
+        ]);
+
+        tryLoadRawImage([
+            'anhgame8/nengame8_3.jpg',
+            'anhgame8/nengame8_3.png',
+            'anhgame8/nengame8.jpg',
+            'anhgame8/nengame8.png',
+            'nengame8_3.jpg'
+        ], url => {
+            customAssets.bg = url;
+            const stage = document.getElementById('arenaStage');
+            stage.style.backgroundImage = `url('${url}')`;
+            stage.classList.add('has-custom-bg');
+        });
+
+        tryLoadRawImage([
+            'anhgame8/banggame8.png',
+            'anhgame8/banggame8.jpg'
+        ], url => {
+            customAssets.board = url;
+            const board = document.getElementById('holoQuestionBoard');
+            board.style.backgroundImage = `url('${url}')`;
+            board.classList.add('has-custom-board');
+        });
+
+        function getHammerSvg(isGolden) {
+            const headMain = isGolden ? '#facc15' : '#38bdf8';
+            const headRim = isGolden ? '#fef08a' : '#bae6fd';
+            const coreGlow = isGolden ? '#f97316' : '#818cf8';
+            return `
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="45" y="40" width="10" height="52" rx="5" fill="#334155" stroke="${headRim}" stroke-width="2"/>
+                    <rect x="16" y="14" width="68" height="32" rx="10" fill="${headMain}" stroke="${headRim}" stroke-width="3"/>
+                    <circle cx="50" cy="30" r="9" fill="${coreGlow}" stroke="#fff" stroke-width="2"/>
+                </svg>
+            `;
+        }
+
+        function renderHammerGraphic() {
+            const el = document.getElementById('hammerCursor');
+            if (!el) return;
+            el.classList.toggle('golden', isGoldenHammer);
+            if (customAssets.hammer) {
+                el.innerHTML = `<img src="${customAssets.hammer}" alt="Búa" style="width:100%; height:100%; object-fit:contain;">`;
+            } else {
+                el.innerHTML = getHammerSvg(isGoldenHammer);
+            }
+        }
+
+        // Phát hiệu ứng âm thanh đúng / sai từ sound.js
+        function playJudgeSound(isCorrect) {
+            const key = isCorrect ? 'dung' : 'sai';
+            if (window.GameSound) {
+                if (isCorrect && typeof GameSound.playCorrect === 'function') {
+                    GameSound.playCorrect();
+                    return;
+                }
+                if (!isCorrect && typeof GameSound.playWrong === 'function') {
+                    GameSound.playWrong();
+                    return;
+                }
+                if (typeof GameSound.playSfx === 'function') {
+                    GameSound.playSfx(key);
+                    return;
+                }
+                if (typeof GameSound.play === 'function') {
+                    GameSound.play(key);
+                    return;
+                }
+            }
+            try {
+                const audio = new Audio(`${key}.mp3`);
+                audio.play().catch(() => {});
+            } catch (e) {}
+        }
+
+        function speakEnglish(word) {
+            if (!word || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(word);
+                utter.lang = 'en-US';
+                utter.rate = 0.92;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function replayCurrentQuestionAudio() {
+            const qObj = allQuestions[currentQIdx];
+            if (qObj && qObj.en) speakEnglish(qObj.en);
+        }
+
+        function speakSummaryWord(idx) {
+            const item = allQuestions[idx];
+            if (item && item.en) speakEnglish(item.en);
+        }
+
+        function matchesTeacher(itemTeacherStr, targetUsername) {
+    if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
+    if (!targetUsername || !targetUsername.trim()) return false;
+    const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    return itemTeachers.some(t => userTeachers.includes(t));
+}
+
+function matchesClass(itemClassStr, studentClassStr) {
+    if (!itemClassStr || !itemClassStr.trim()) return true;
+    const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
+    const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
+    if (!allowed.length) return true;
+    const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
+    return stuClasses.some(sc => allowed.includes(sc));
+}
+
+        function resolveGame8Config(lessonObj, metaObj = {}) {
+            return {
+                moleDuration: Math.max(0.8, Math.min(15, Number(metaObj.moleDuration) || 2.5)),
+                activeMoles: Math.max(2, Math.min(8, Number(metaObj.activeMoles) || 3)),
+                comboTarget: Math.max(2, Math.min(10, Number(metaObj.comboTarget ?? lessonObj?.grid_size) || 3)),
+                comboBonus: metaObj.comboBonus !== undefined ? Math.max(0, Number(metaObj.comboBonus)) : 0.5
+            };
+        }
+
+        let lessonsList = [];
+        let lessonMetaMap = {};
+
+        async function loadLessons() {
+            if (!currentUser) return;
+            if (window.GameSound) GameSound.playBgm('nhacsanh1');
+
+            const rawLessons = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from('vocab_lessons')
+                    .select('*')
+                    .eq('game_type', 'game8')
+                    .order('id', { ascending: false })
+            );
+
+           // ĐOẠN MỚI:
+const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
+
+            lessonsList = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
+
+            const metaRows = await fetchMetaByLessonIds(lessonsList.map(ls => ls.id));
+            lessonMetaMap = {};
+            metaRows.forEach(row => {
+                try {
+                    lessonMetaMap[row.lesson_id] = JSON.parse(row.meaning);
+                } catch (e) {}
+            });
+
+            const grid = document.getElementById('lessonGrid');
+            if (!lessonsList.length) {
+                grid.innerHTML = `<div style="color:#bae6fd; background:rgba(15,23,42,0.88); padding:18px; border-radius:12px;">Chưa có bài học Game 8 nào được giao cho lớp của bạn.</div>`;
+                return;
+            }
+
+            grid.innerHTML = lessonsList.map(ls => {
+                const dur = ls.duration || 5;
+                const cfg = resolveGame8Config(ls, lessonMetaMap[ls.id] || {});
+                const maxSc = Number(ls.max_score ?? 10);
+                const plusPt = Number(ls.plus_point ?? 1);
+                const minusPt = Number(ls.minus_point ?? 0.5);
+
+                return `
+                    <div class="lesson-card">
+                        <div>
+                            <h3>🛸 ${escapeHtml(ls.title)}</h3>
+                            <div class="lesson-meta">
+                                • Thời gian chơi: <b>${dur} phút</b> (<b>8 hố thiên thạch</b>)<br>
+                                • Tốc độ chuột: <b>${cfg.moleDuration}s/lượt</b> (<b>${cfg.activeMoles} chuột</b> cùng lúc)<br>
+                                • Búa Vàng: <b>Combo x${cfg.comboTarget}</b> (+${cfg.comboBonus}đ)<br>
+                                • Thang điểm: <b>${maxSc > 0 ? maxSc + 'đ' : 'Tự do'}</b> (Đúng +${plusPt}đ | Sai −${minusPt}đ)
+                            </div>
+                        </div>
+                        <button class="btn-start" onclick="startLesson(${ls.id})">Vào Trạm Vũ Trụ 🚀</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= TRẠNG THÁI TRÒ CHƠI =================
+        const TOTAL_CRATERS = 8;
+        const FALLBACK_DECOYS = ['Galaxy', 'Rocket', 'Planet', 'Meteor', 'Orbit', 'Nebula', 'Comet', 'Cosmos'];
+
+        let activeLesson = null;
+        let gameConfig = { moleDuration: 2.5, activeMoles: 3, comboTarget: 3, comboBonus: 0.5 };
+        let allQuestions = [];
+        let distractorPool = [];
+        let questionProgress = [];
+
+        let currentQIdx = 0;
+        let score = 0;
+        let comboStreak = 0;
+        let maxComboReached = 0;
+        let isGoldenHammer = false;
+
+        let timeLeft = 300;
+        let totalDuration = 300;
+        let timerInterval = null;
+        let countdownTimeout = null;
+        let countdownToken = 0;
+        let waveTimeout = null;
+        let repopTimeout = null;
+        let barAnimFrame = null;
+        let waveStartTime = 0;
+        let waveToken = 0;
+        let waveLock = true;
+        let sessionEnded = false;
+
+        let activeSlotMap = {};
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function roundScore(val) {
+            return Math.round(val * 100) / 100;
+        }
+
+        // Sinh 8 vị trí hố phân bố ngẫu nhiên trên bãi mặt trăng, không đè nhau và tránh trạm vũ trụ bên phải
+        function generateOrganicCraterPositions() {
+            const baseZones = [
+                { cx: 15, cy: 43 },
+                { cx: 43, cy: 41 },
+                { cx: 70, cy: 44 },
+                { cx: 24, cy: 66 },
+                { cx: 54, cy: 65 },
+                { cx: 83, cy: 67 },
+                { cx: 20, cy: 91 },
+                { cx: 64, cy: 91 }
+            ];
+
+            const placed = [];
+            const shuffledZones = shuffleArray(baseZones);
+
+            for (let i = 0; i < TOTAL_CRATERS; i++) {
+                const z = shuffledZones[i];
+                let best = null;
+
+                for (let attempt = 0; attempt < 45; attempt++) {
+                    const rx = Math.max(12, Math.min(88, z.cx + (Math.random() * 10 - 5)));
+                    const ry = Math.max(39, Math.min(94, z.cy + (Math.random() * 8 - 4)));
+
+                    // Tránh vùng trạm vũ trụ ở góc trên phải
+                    if (rx > 76 && ry < 52) continue;
+
+                    const tooClose = placed.some(p => {
+                        const dx = Math.abs(p.x - rx);
+                        const dy = Math.abs(p.y - ry);
+                        return dx < 18 && dy < 20;
+                    });
+
+                    if (!tooClose) {
+                        best = { x: rx, y: ry };
+                        break;
+                    }
+                }
+
+                if (!best) {
+                    best = { x: z.cx, y: z.cy };
+                }
+
+                const depthRatio = (best.y - 39) / (94 - 39);
+                best.scale = (0.82 + depthRatio * 0.22).toFixed(3);
+                best.zIndex = Math.round(10 + best.y);
+                placed.push(best);
+            }
+
+            return placed;
+        }
+
+        function applyRandomCraterLayout() {
+            const positions = generateOrganicCraterPositions();
+            for (let i = 0; i < TOTAL_CRATERS; i++) {
+                const slot = document.querySelector(`.crater-slot[data-slot="${i}"]`);
+                const pos = positions[i];
+                if (slot && pos) {
+                    slot.style.left = `${pos.x.toFixed(1)}%`;
+                    slot.style.top = `${pos.y.toFixed(1)}%`;
+                    slot.style.setProperty('--slot-scale', pos.scale);
+                    slot.style.zIndex = pos.zIndex;
+                }
+            }
+        }
+
+        function buildCraterSlots() {
+            const field = document.getElementById('craterField');
+            const moleSrc = customAssets.moleNormal || buildFallbackMoleDataUrl(false);
+
+            const craterBackHtml = customAssets.craterFull
+                ? `<img src="${customAssets.craterFull}" alt="Hố thiên thạch">`
+                : `<div class="crater-fallback-pit"></div>`;
+
+            const craterFrontHtml = customAssets.craterFront
+                ? `<img src="${customAssets.craterFront}" alt="">`
+                : '';
+
+            let html = '';
+            for (let i = 0; i < TOTAL_CRATERS; i++) {
+                html += `
+                    <div class="crater-slot" data-slot="${i}" onclick="onSlotClick(${i}, event)">
+                        <div class="crater-img-back">${craterBackHtml}</div>
+                        <div class="mole-mask">
+                            <div class="mole-actor" id="moleActor_${i}">
+                                <img class="mole-sprite-img" id="moleImg_${i}" src="${moleSrc}" alt="Chuột vũ trụ">
+                                <div class="mole-holo-word" id="moleSign_${i}">---</div>
+                            </div>
+                        </div>
+                        ${craterFrontHtml ? `<div class="crater-img-front">${craterFrontHtml}</div>` : ''}
+                    </div>
+                `;
+            }
+            field.innerHTML = html;
+            applyRandomCraterLayout();
+        }
+
+        function clearWaveTimers() {
+            waveToken++;
+            clearTimeout(waveTimeout);
+            clearTimeout(repopTimeout);
+            cancelAnimationFrame(barAnimFrame);
+            waveTimeout = null;
+            repopTimeout = null;
+            barAnimFrame = null;
+        }
+
+        function runStartCountdown(onComplete) {
+            clearTimeout(countdownTimeout);
+            const myCdToken = ++countdownToken;
+            const overlay = document.getElementById('countdownOverlay');
+            const numEl = document.getElementById('countdownNumber');
+            overlay.classList.remove('hidden');
+
+            const steps = [
+                { text: '3', isGo: false, delay: 780 },
+                { text: '2', isGo: false, delay: 780 },
+                { text: '1', isGo: false, delay: 780 },
+                { text: 'BẮT ĐẦU! 🚀', isGo: true, delay: 560 }
+            ];
+
+            let idx = 0;
+            const showStep = () => {
+                if (myCdToken !== countdownToken || sessionEnded) {
+                    overlay.classList.add('hidden');
+                    return;
+                }
+                if (idx >= steps.length) {
+                    overlay.classList.add('hidden');
+                    onComplete();
+                    return;
+                }
+                const step = steps[idx++];
+                numEl.textContent = step.text;
+                numEl.className = step.isGo ? 'countdown-num go-text' : 'countdown-num';
+                void numEl.offsetWidth;
+                countdownTimeout = setTimeout(showStep, step.delay);
+            };
+
+            showStep();
+        }
+
+        async function startLesson(lessonId) {
+            await assetsReadyPromise;
+
+            const [lessonRes, words] = await Promise.all([
+                supabaseClient
+                    .from('vocab_lessons')
+                    .select('*')
+                    .eq('id', lessonId)
+                    .single(),
+                fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('*')
+                        .eq('lesson_id', lessonId)
+                        .order('id', { ascending: true })
+                )
+            ]);
+
+            activeLesson = lessonRes.data || lessonsList.find(l => l.id === lessonId);
+            if (!activeLesson) return;
+
+            if (!words || !words.length) {
+                alert('Bài học này chưa có câu hỏi nào!');
+                return;
+            }
+
+            let meta = { ...(lessonMetaMap[lessonId] || {}) };
+            const metaRow = words.find(w => w.english_word === '__GAME8_META__');
+            if (metaRow && metaRow.meaning) {
+                try {
+                    meta = { ...meta, ...JSON.parse(metaRow.meaning) };
+                    lessonMetaMap[lessonId] = meta;
+                } catch (e) {}
+            }
+
+            gameConfig = resolveGame8Config(activeLesson, meta);
+
+            const contentRows = words.filter(w => w.english_word !== '__GAME8_META__');
+            const targetRows = contentRows.filter(w => w.meaning && w.meaning.trim() !== '');
+            const decoyRows = contentRows.filter(w => !w.meaning || w.meaning.trim() === '');
+
+            if (!targetRows.length) {
+                alert('Bài học này chưa có câu hỏi hợp lệ!');
+                return;
+            }
+
+            allQuestions = shuffleArray(targetRows.map((w, idx) => ({
+                qIdx: idx,
+                meaning: w.meaning.trim(),
+                en: w.english_word.trim()
+            })));
+
+            distractorPool = [
+                ...new Set([
+                    ...decoyRows.map(d => d.english_word.trim()).filter(Boolean),
+                    ...allQuestions.map(q => q.en)
+                ])
+            ];
+
+            questionProgress = allQuestions.map(q => ({
+                meaning: q.meaning,
+                correct: q.en,
+                wrongTries: [],
+                isCorrect: false,
+                status: 'Chưa hoàn thành'
+            }));
+
+            clearWaveTimers();
+            clearInterval(timerInterval);
+            clearTimeout(countdownTimeout);
+            countdownToken++;
+
+            currentQIdx = 0;
+            comboStreak = 0;
+            maxComboReached = 0;
+            isGoldenHammer = false;
+            sessionEnded = false;
+            waveLock = true;
+
+            const startSc = Number(activeLesson.start_score ?? 0);
+            const maxSc = Number(activeLesson.max_score ?? 10);
+            score = maxSc > 0 ? Math.min(roundScore(startSc), maxSc) : roundScore(startSc);
+
+            totalDuration = (activeLesson.duration || 5) * 60;
+            timeLeft = totalDuration;
+
+            buildCraterSlots();
+            renderHammerGraphic();
+            renderHud();
+
+            document.getElementById('hudLessonTitle').textContent = activeLesson.title;
+            document.getElementById('questionText').textContent = 'Chuẩn bị sẵn sàng...';
+            document.getElementById('waveBarFill').style.width = '100%';
+            document.getElementById('selectScreen').classList.add('hidden');
+            document.getElementById('summaryModal').classList.add('hidden');
+            document.getElementById('arenaWrapper').classList.remove('hidden');
+            document.getElementById('fxLayer').innerHTML = '';
+
+            if (window.GameSound) GameSound.playBgm('nhacgame8');
+
+            runStartCountdown(() => {
+                if (sessionEnded) return;
+                startTimer();
+                loadQuestion(0);
+            });
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            renderHud();
+            timerInterval = setInterval(() => {
+                if (sessionEnded) return;
+                timeLeft--;
+                renderHud();
+                if (timeLeft <= 0) {
+                    finishGame(false, 'Hết giờ thi đấu!');
+                }
+            }, 1000);
+        }
+
+        function renderHud() {
+            const maxSc = Number(activeLesson?.max_score ?? 10);
+            document.getElementById('hudProgress').textContent = `🎯 Câu ${Math.min(currentQIdx + 1, allQuestions.length)}/${allQuestions.length}`;
+            document.getElementById('hudScore').textContent = maxSc > 0 ? `${score}/${maxSc}` : `${score}`;
+
+            const comboEl = document.getElementById('hudCombo');
+            const modStreak = comboStreak % gameConfig.comboTarget;
+            if (isGoldenHammer) {
+                comboEl.className = 'hud-pill combo-pill combo-gold';
+                comboEl.textContent = `🔨 BÚA VÀNG (COMBO x${comboStreak})!`;
+            } else {
+                comboEl.className = 'hud-pill combo-pill';
+                comboEl.textContent = `⚡ COMBO: ${modStreak}/${gameConfig.comboTarget}`;
+            }
+
+            const mins = Math.floor(Math.max(0, timeLeft) / 60);
+            const secs = Math.max(0, timeLeft) % 60;
+            document.getElementById('hudTimer').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function hideAllMoles() {
+            activeSlotMap = {};
+            const normalSrc = customAssets.moleNormal || buildFallbackMoleDataUrl(false);
+            for (let i = 0; i < TOTAL_CRATERS; i++) {
+                const actor = document.getElementById(`moleActor_${i}`);
+                const sign = document.getElementById(`moleSign_${i}`);
+                const img = document.getElementById(`moleImg_${i}`);
+                if (actor) actor.className = 'mole-actor';
+                if (sign) sign.className = 'mole-holo-word';
+                if (img) img.src = normalSrc;
+            }
+        }
+
+        function pickDecoysForTarget(targetWord, count) {
+            const targetLower = targetWord.toLowerCase();
+            const candidates = shuffleArray(
+                distractorPool.filter(w => w.toLowerCase() !== targetLower)
+            );
+            const picked = [];
+            for (const w of candidates) {
+                if (!picked.some(p => p.toLowerCase() === w.toLowerCase())) {
+                    picked.push(w);
+                }
+                if (picked.length >= count) break;
+            }
+            if (picked.length < count) {
+                for (const fb of shuffleArray(FALLBACK_DECOYS)) {
+                    if (fb.toLowerCase() !== targetLower && !picked.some(p => p.toLowerCase() === fb.toLowerCase())) {
+                        picked.push(fb);
+                    }
+                    if (picked.length >= count) break;
+                }
+            }
+            return picked;
+        }
+
+        function loadQuestion(qIdx) {
+            if (sessionEnded) return;
+            if (qIdx >= allQuestions.length) {
+                finishGame(true, 'Bạn đã hoàn thành toàn bộ câu hỏi!');
+                return;
+            }
+
+            currentQIdx = qIdx;
+            const qObj = allQuestions[qIdx];
+            document.getElementById('questionText').textContent = qObj.meaning;
+            renderHud();
+
+            // Chỉ tự động đọc từ tiếng Anh 1 lần duy nhất lúc đầu câu hỏi
+            speakEnglish(qObj.en);
+            spawnMoleWave();
+        }
+
+        function spawnMoleWave() {
+            if (sessionEnded) return;
+            clearWaveTimers();
+            const myToken = waveToken;
+            hideAllMoles();
+
+            const qObj = allQuestions[currentQIdx];
+            if (!qObj) return;
+
+            const moleCount = Math.min(TOTAL_CRATERS, gameConfig.activeMoles);
+            const allIndices = Array.from({ length: TOTAL_CRATERS }, (_, idx) => idx);
+            const chosenSlots = shuffleArray(allIndices).slice(0, moleCount);
+            const decoys = pickDecoysForTarget(qObj.en, moleCount - 1);
+
+            const moleItems = shuffleArray([
+                { word: qObj.en, isTarget: true },
+                ...decoys.map(d => ({ word: d, isTarget: false }))
+            ]);
+
+            const normalSrc = customAssets.moleNormal || buildFallbackMoleDataUrl(false);
+
+            chosenSlots.forEach((slotIdx, i) => {
+                const item = moleItems[i];
+                activeSlotMap[slotIdx] = { ...item, hit: false };
+                const signEl = document.getElementById(`moleSign_${slotIdx}`);
+                const actorEl = document.getElementById(`moleActor_${slotIdx}`);
+                const imgEl = document.getElementById(`moleImg_${slotIdx}`);
+                if (imgEl) imgEl.src = normalSrc;
+                if (signEl) {
+                    signEl.textContent = item.word;
+                    const isLong = (item.word || '').length >= 12;
+                    signEl.className = isLong ? 'mole-holo-word long-text' : 'mole-holo-word';
+                }
+                if (actorEl) {
+                    actorEl.className = 'mole-actor up';
+                }
+            });
+
+            waveLock = false;
+            const durationMs = gameConfig.moleDuration * 1000;
+            waveStartTime = performance.now();
+
+            const updateBar = (now) => {
+                if (myToken !== waveToken || waveLock || sessionEnded) return;
+                const elapsed = now - waveStartTime;
+                const pct = Math.max(0, 100 - (elapsed / durationMs) * 100);
+                document.getElementById('waveBarFill').style.width = `${pct}%`;
+                if (elapsed < durationMs) {
+                    barAnimFrame = requestAnimationFrame(updateBar);
+                }
+            };
+            barAnimFrame = requestAnimationFrame(updateBar);
+
+            waveTimeout = setTimeout(() => {
+                if (myToken !== waveToken || waveLock || sessionEnded) return;
+                waveLock = true;
+                hideAllMoles();
+                document.getElementById('waveBarFill').style.width = '0%';
+                repopTimeout = setTimeout(() => {
+                    if (myToken !== waveToken || sessionEnded) return;
+                    spawnMoleWave();
+                }, 420);
+            }, durationMs);
+        }
+
+        function onSlotClick(slotIdx, evt) {
+            if (sessionEnded) return;
+            const slotEl = document.querySelector(`.crater-slot[data-slot="${slotIdx}"]`);
+            const rect = slotEl ? slotEl.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+            const hitX = evt && evt.clientX ? evt.clientX : rect.left + rect.width / 2;
+            const hitY = evt && evt.clientY ? evt.clientY : rect.top + rect.height * 0.45;
+
+            triggerHammerSmash(hitX, hitY);
+
+            if (waveLock) return;
+            const moleData = activeSlotMap[slotIdx];
+            if (!moleData || moleData.hit) return;
+
+            moleData.hit = true;
+            const actorEl = document.getElementById(`moleActor_${slotIdx}`);
+            const signEl = document.getElementById(`moleSign_${slotIdx}`);
+            const imgEl = document.getElementById(`moleImg_${slotIdx}`);
+            const dizzySrc = customAssets.moleDizzy || buildFallbackMoleDataUrl(true);
+
+            const plusPt = Number(activeLesson.plus_point ?? 1);
+            const minusPt = Number(activeLesson.minus_point ?? 0.5);
+            const maxSc = Number(activeLesson.max_score ?? 10);
+
+            if (moleData.isTarget) {
+                waveLock = true;
+                clearWaveTimers();
+                const myToken = waveToken;
+
+                const isFinalQuestion = currentQIdx + 1 >= allQuestions.length;
+                if (isFinalQuestion) {
+                    clearInterval(timerInterval);
+                }
+
+                playJudgeSound(true);
+
+                if (imgEl) imgEl.src = dizzySrc;
+                if (actorEl) actorEl.className = 'mole-actor up bonked-ok';
+                if (signEl) {
+                    signEl.classList.remove('hit-wrong');
+                    signEl.classList.add('hit-correct');
+                }
+
+                const prog = questionProgress[currentQIdx];
+                if (prog) {
+                    prog.isCorrect = true;
+                    prog.status = 'Đúng';
+                }
+
+                comboStreak++;
+                if (comboStreak > maxComboReached) maxComboReached = comboStreak;
+
+                const reachedComboMilestone =
+                    comboStreak >= gameConfig.comboTarget &&
+                    comboStreak % gameConfig.comboTarget === 0;
+
+                if (reachedComboMilestone) {
+                    isGoldenHammer = true;
+                    renderHammerGraphic();
+                }
+
+                const bonusEarned = reachedComboMilestone ? gameConfig.comboBonus : 0;
+                const totalEarned = plusPt + bonusEarned;
+
+                let nextScore = roundScore(score + totalEarned);
+                if (maxSc > 0 && nextScore > maxSc) nextScore = maxSc;
+                score = nextScore;
+
+                spawnShockRing(hitX, hitY, reachedComboMilestone || isGoldenHammer);
+                spawnStarBurst(hitX, hitY, reachedComboMilestone ? 14 : 8);
+
+                if (reachedComboMilestone) {
+                    triggerScreenShake();
+                    spawnFloatingText(
+                        hitX,
+                        hitY - 26,
+                        `🔨 BÚA VÀNG x${comboStreak}! +${roundScore(totalEarned)}đ`,
+                        'golden-bonus'
+                    );
+                } else {
+                    spawnFloatingText(hitX, hitY - 22, `+${plusPt}đ`, '');
+                }
+
+                renderHud();
+
+                repopTimeout = setTimeout(() => {
+                    if (myToken !== waveToken || sessionEnded) return;
+                    loadQuestion(currentQIdx + 1);
+                }, 680);
+
+            } else {
+                const myToken = waveToken;
+                playJudgeSound(false);
+
+                if (imgEl) imgEl.src = dizzySrc;
+                if (actorEl) actorEl.className = 'mole-actor up bonked-err';
+                if (signEl) {
+                    signEl.classList.remove('hit-correct');
+                    signEl.classList.add('hit-wrong');
+                }
+
+                const prog = questionProgress[currentQIdx];
+                if (prog) {
+                    prog.wrongTries.push(moleData.word);
+                }
+
+                comboStreak = 0;
+                if (isGoldenHammer) {
+                    isGoldenHammer = false;
+                    renderHammerGraphic();
+                }
+
+                if (minusPt > 0) {
+                    score = Math.max(0, roundScore(score - minusPt));
+                }
+
+                triggerScreenShake();
+                spawnFloatingText(
+                    hitX,
+                    hitY - 22,
+                    minusPt > 0 ? `-${minusPt}đ` : 'Đập nhầm!',
+                    'hurt'
+                );
+                renderHud();
+
+                setTimeout(() => {
+                    if (myToken !== waveToken || sessionEnded || waveLock) return;
+                    if (actorEl) actorEl.className = 'mole-actor';
+                }, 420);
+            }
+        }
+
+        function rearrangeCratersAndWave() {
+            if (sessionEnded || !document.getElementById('countdownOverlay').classList.contains('hidden')) return;
+            applyRandomCraterLayout();
+            spawnMoleWave();
+        }
+
+        function skipCurrentQuestion() {
+            if (sessionEnded || !document.getElementById('countdownOverlay').classList.contains('hidden')) return;
+            clearWaveTimers();
+            waveLock = true;
+            const prog = questionProgress[currentQIdx];
+            if (prog && !prog.isCorrect) {
+                prog.status = 'Bỏ qua';
+            }
+            comboStreak = 0;
+            isGoldenHammer = false;
+            renderHammerGraphic();
+            renderHud();
+            loadQuestion(currentQIdx + 1);
+        }
+
+        // ================= ĐIỀU KHIỂN BÚA & HIỆU ỨNG =================
+        const arenaStageEl = document.getElementById('arenaStage');
+        const hammerEl = document.getElementById('hammerCursor');
+
+        arenaStageEl.addEventListener('mousemove', (e) => {
+            if (sessionEnded) return;
+            if (e.target.closest('.hud-top, .question-zone, .hud-bottom, .modal-backdrop, .countdown-overlay')) {
+                hammerEl.classList.add('hidden');
+                return;
+            }
+            hammerEl.classList.remove('hidden');
+            hammerEl.style.left = `${e.clientX}px`;
+            hammerEl.style.top = `${e.clientY}px`;
+        });
+
+        arenaStageEl.addEventListener('mouseleave', () => {
+            hammerEl.classList.add('hidden');
+        });
+
+        function triggerHammerSmash(x, y) {
+            hammerEl.classList.remove('hidden');
+            hammerEl.style.left = `${x}px`;
+            hammerEl.style.top = `${y}px`;
+            hammerEl.classList.remove('smashing');
+            void hammerEl.offsetWidth;
+            hammerEl.classList.add('smashing');
+        }
+
+        function triggerScreenShake() {
+            arenaStageEl.classList.remove('shake');
+            void arenaStageEl.offsetWidth;
+            arenaStageEl.classList.add('shake');
+        }
+
+        function spawnFloatingText(x, y, text, extraClass) {
+            const fx = document.getElementById('fxLayer');
+            const el = document.createElement('div');
+            el.className = `floating-dmg ${extraClass || ''}`;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.textContent = text;
+            fx.appendChild(el);
+            setTimeout(() => el.remove(), 980);
+        }
+
+        function spawnShockRing(x, y, isGold) {
+            const fx = document.getElementById('fxLayer');
+            const ring = document.createElement('div');
+            ring.className = `shock-ring ${isGold ? 'gold' : ''}`;
+            ring.style.left = `${x}px`;
+            ring.style.top = `${y}px`;
+            fx.appendChild(ring);
+            setTimeout(() => ring.remove(), 480);
+        }
+
+        function spawnStarBurst(x, y, count) {
+            const fx = document.getElementById('fxLayer');
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'star-particle';
+                star.textContent = i % 2 === 0 ? '⚡' : '⭐';
+                star.style.left = `${x}px`;
+                star.style.top = `${y}px`;
+                const angle = (Math.PI * 2 * i) / count;
+                const dist = 36 + Math.random() * 48;
+                star.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+                star.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+                fx.appendChild(star);
+                setTimeout(() => star.remove(), 700);
+            }
+        }
+
+        // ================= KẾT THÚC & LƯU KẾT QUẢ =================
+        async function finishGame(isVictory, subtitle) {
+            if (sessionEnded) return;
+            sessionEnded = true;
+            waveLock = true;
+            clearInterval(timerInterval);
+            clearWaveTimers();
+            clearTimeout(countdownTimeout);
+            countdownToken++;
+            document.getElementById('countdownOverlay').classList.add('hidden');
+            hammerEl.classList.add('hidden');
+
+            const timeSpent = Math.max(1, totalDuration - Math.max(0, timeLeft));
+            const totalQ = allQuestions.length;
+            const correctCount = questionProgress.filter(p => p.isCorrect).length;
+            const maxSc = Number(activeLesson.max_score ?? 10);
+            const scoreDisplay = maxSc > 0 ? `${score} / ${maxSc}` : `${score}`;
+
+            document.getElementById('summaryIcon').textContent = isVictory ? '🏆' : '🛸';
+            document.getElementById('summaryTitle').textContent = isVictory
+                ? 'CHIẾN THẮNG ĐẬP CHUỘT VŨ TRỤ!'
+                : 'TỔNG KẾT NHIỆM VỤ';
+            document.getElementById('summarySub').textContent = subtitle;
+
+            document.getElementById('sumScore').textContent = scoreDisplay;
+            document.getElementById('sumCorrect').textContent = `${correctCount}/${totalQ}`;
+            document.getElementById('sumMaxCombo').textContent = `x${maxComboReached}`;
+            document.getElementById('sumTime').textContent = `${timeSpent}s`;
+
+            document.getElementById('vocabReviewList').innerHTML = allQuestions.map((q, idx) => {
+                const prog = questionProgress[idx];
+                const okBadge = prog && prog.isCorrect
+                    ? `<span style="color:#4ade80; font-size:12px; font-weight:700;">✓ Đúng</span>`
+                    : `<span style="color:#f87171; font-size:12px; font-weight:700;">✗ ${escapeHtml(prog?.status || 'Chưa xong')}</span>`;
+                return `
+                    <div class="vocab-row">
+                        <div>
+                            <b style="color:#38bdf8; font-size:15px;">${escapeHtml(q.en)}</b>
+                            <span style="color:#94a3b8;"> — </span>
+                            <span style="color:#e2e8f0;">${escapeHtml(q.meaning)}</span>
+                            <span style="margin-left:6px;">${okBadge}</span>
+                        </div>
+                        <button type="button" class="btn-speak-row" onclick="speakSummaryWord(${idx})">🔊 Nghe</button>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('summaryModal').classList.remove('hidden');
+
+            try {
+                await supabaseClient.from('game_submissions').insert([{
+                    game_name: 'Game 8: Đập Chuột Vũ Trụ',
+                    username: currentUser.username,
+                    student_name: currentUser.full_name,
+                    teacher_username: currentUser.teacher_username || activeLesson.teacher_username || '',
+                    lesson_title: activeLesson.title,
+                    correct_count: correctCount,
+                    total_questions: totalQ,
+                    score: scoreDisplay,
+                    time_spent: timeSpent,
+                    details: JSON.stringify(questionProgress)
+                }]);
+            } catch (e) {}
+        }
+
+        function exitArena() {
+            if (!confirm('Thoát khỏi màn chơi hiện tại? Tiến trình ván này sẽ không được lưu.')) return;
+            clearInterval(timerInterval);
+            clearWaveTimers();
+            clearTimeout(countdownTimeout);
+            countdownToken++;
+            sessionEnded = true;
+            document.getElementById('countdownOverlay').classList.add('hidden');
+            hammerEl.classList.add('hidden');
+            backToLessonList();
+        }
+
+        function backToLessonList() {
+            document.getElementById('summaryModal').classList.add('hidden');
+            document.getElementById('arenaWrapper').classList.add('hidden');
+            document.getElementById('selectScreen').classList.remove('hidden');
+            loadLessons();
+        }
+
+        function replayCurrentLesson() {
+            if (activeLesson) startLesson(activeLesson.id);
+        }
+
+        if (currentUser) loadLessons();
+    </script>
+</body>
+</html>

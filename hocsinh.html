@@ -9,7 +9,6 @@
     
     <link rel="icon" href="./favicon.png?v=2">
     <style>
-        
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
         body { background-color: #f0f2f5; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
         .header { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; padding: 10px 14px; border-bottom: 1px solid #ddd; }
@@ -51,20 +50,20 @@
         }
 
         .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
+        .brand-logo { height: 42px; width: auto; object-fit: contain; display: block; }
     </style>
 </head>
 <body oncontextmenu="return false;">
     <header class="header">
-       <div class="brand-left">
-            <a href="portal.html"><img src="logo.png" alt="Studix" class="brand-logo"></a>
+        <div class="brand-left">
+            <a href="portal.html" onclick="event.preventDefault(); confirmExit('portal.html');"><img src="logo.png" alt="Studix" class="brand-logo"></a>
             <h2 id="examTitle">Đang tải đề...</h2>
         </div>
         <div class="actions">
             <span id="studentTag" style="font-weight: 500; color: #333; font-size: 14px;"></span>
             <span class="timer" id="timer">--:--</span>
-            <button class="btn-submit" id="submitBtn" onclick="submitExam()">NỘP BÀI</button>
-            <button class="btn-back" onclick="window.location.href='luyende.html'">Thoát</button>
+            <button class="btn-submit" id="submitBtn" onclick="submitExam(false)">NỘP BÀI</button>
+            <button class="btn-back" onclick="confirmExit('luyende.html')">Thoát</button>
         </div>
     </header>
 
@@ -106,18 +105,46 @@
         let zoomLevel = 1.0;
         let countdownInterval = null;
 
+        function confirmExit(targetUrl) {
+            if (isSubmitted || !currentExam) {
+                window.location.href = targetUrl;
+                return;
+            }
+            if (confirm('Bạn đang trong thời gian làm bài. Nếu thoát bây giờ bài làm sẽ không được lưu.\nBạn có chắc chắn muốn thoát không?')) {
+                isSubmitted = true;
+                clearInterval(countdownInterval);
+                window.location.href = targetUrl;
+            }
+        }
+
+        window.addEventListener('beforeunload', (e) => {
+            if (!isSubmitted && currentExam) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
         function renderAnswerSheet(exam) {
             const sheet = document.getElementById('answer-sheet');
             const header = document.getElementById('sheetHeader');
             sheet.innerHTML = '';
 
             if (exam.exam_type === 'tn2025') {
-                parsedTn2025 = JSON.parse(exam.answer_key);
+                try {
+                    parsedTn2025 = JSON.parse(exam.answer_key);
+                } catch (e) {
+                    sheet.innerHTML = '<p style="color:#dc3545; padding:10px;">Dữ liệu đáp án đề thi bị lỗi định dạng.</p>';
+                    return;
+                }
                 header.textContent = 'Phiếu trả lời (TN THPT 2025)';
 
-                if (parsedTn2025.p1.answers.length > 0) {
-                    sheet.innerHTML += `<div class="part-title">Phần I. Trắc nghiệm (${parsedTn2025.p1.answers.length} câu)</div>`;
-                    for (let i = 1; i <= parsedTn2025.p1.answers.length; i++) {
+                const p1List = parsedTn2025?.p1?.answers || [];
+                const p2List = parsedTn2025?.p2?.answers || [];
+                const p3List = parsedTn2025?.p3?.answers || [];
+
+                if (p1List.length > 0) {
+                    sheet.innerHTML += `<div class="part-title">Phần I. Trắc nghiệm (${p1List.length} câu)</div>`;
+                    for (let i = 1; i <= p1List.length; i++) {
                         sheet.innerHTML += `
                             <div class="question-row">
                                 <span class="q-num">Câu ${i}:</span>
@@ -129,9 +156,9 @@
                     }
                 }
 
-                if (parsedTn2025.p2.answers.length > 0) {
-                    sheet.innerHTML += `<div class="part-title">Phần II. Đúng / Sai (${parsedTn2025.p2.answers.length} câu)</div>`;
-                    for (let i = 1; i <= parsedTn2025.p2.answers.length; i++) {
+                if (p2List.length > 0) {
+                    sheet.innerHTML += `<div class="part-title">Phần II. Đúng / Sai (${p2List.length} câu)</div>`;
+                    for (let i = 1; i <= p2List.length; i++) {
                         let subHtml = '';
                         ['a', 'b', 'c', 'd'].forEach(sub => {
                             subHtml += `
@@ -147,9 +174,9 @@
                     }
                 }
 
-                if (parsedTn2025.p3.answers.length > 0) {
-                    sheet.innerHTML += `<div class="part-title">Phần III. Trả lời ngắn (${parsedTn2025.p3.answers.length} câu)</div>`;
-                    for (let i = 1; i <= parsedTn2025.p3.answers.length; i++) {
+                if (p3List.length > 0) {
+                    sheet.innerHTML += `<div class="part-title">Phần III. Trả lời ngắn (${p3List.length} câu)</div>`;
+                    for (let i = 1; i <= p3List.length; i++) {
                         sheet.innerHTML += `
                             <div class="sa-row">
                                 <span class="q-num">Câu ${i}:</span>
@@ -158,7 +185,8 @@
                     }
                 }
             } else {
-                const totalQ = exam.answer_key.length;
+                const key = exam.answer_key || '';
+                const totalQ = key.length;
                 header.textContent = `Phiếu trả lời (${totalQ} câu)`;
                 for (let i = 1; i <= totalQ; i++) {
                     sheet.innerHTML += `
@@ -174,23 +202,26 @@
         }
 
         function startTimer(minutes) {
-            let timeLeft = minutes * 60;
+            const endTime = Date.now() + minutes * 60 * 1000;
             const timerEl = document.getElementById('timer');
             const updateDisplay = () => {
-                const mins = Math.floor(timeLeft / 60);
-                const secs = timeLeft % 60;
+                const remainingSec = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+                const mins = Math.floor(remainingSec / 60);
+                const secs = remainingSec % 60;
                 timerEl.textContent = `${mins < 10 ? '0' + mins : mins}:${secs < 10 ? '0' + secs : secs}`;
+                return remainingSec;
             };
             updateDisplay();
             countdownInterval = setInterval(() => {
-                timeLeft--;
-                if (timeLeft <= 0) {
+                if (isSubmitted) {
                     clearInterval(countdownInterval);
-                    timerEl.textContent = '00:00';
-                    submitExam();
                     return;
                 }
-                updateDisplay();
+                const remaining = updateDisplay();
+                if (remaining <= 0) {
+                    clearInterval(countdownInterval);
+                    submitExam(true);
+                }
             }, 1000);
         }
 
@@ -266,8 +297,13 @@
             return String(val || '').trim().replace(/,/g, '.').replace(/\s+/g, '').toLowerCase();
         }
 
-        async function submitExam() {
+        async function submitExam(isAutoSubmit = false) {
             if (isSubmitted || !currentExam) return;
+
+            if (!isAutoSubmit) {
+                if (!confirm('Bạn có chắc chắn muốn nộp bài không?')) return;
+            }
+
             isSubmitted = true;
             clearInterval(countdownInterval);
 
@@ -282,7 +318,7 @@
 
             if (currentExam.exam_type === 'tn2025' && parsedTn2025) {
                 let p1Correct = 0;
-                const p1Ans = parsedTn2025.p1.answers;
+                const p1Ans = parsedTn2025.p1.answers || [];
                 const p1Details = [];
                 for (let i = 1; i <= p1Ans.length; i++) {
                     const sel = document.querySelector(`input[name="p1_q${i}"]:checked`);
@@ -291,11 +327,11 @@
                     if (isRight) p1Correct++;
                     p1Details.push({ q: i, user: userVal, correct: p1Ans[i - 1], isCorrect: isRight });
                 }
-                const p1Score = p1Correct * parsedTn2025.p1.points;
+                const p1Score = p1Correct * (parsedTn2025.p1.points || 0);
 
                 let p2SubCorrectTotal = 0;
                 let p2Score = 0;
-                const p2Ans = parsedTn2025.p2.answers;
+                const p2Ans = parsedTn2025.p2.answers || [];
                 const tfPointTable = [0, 0.1, 0.25, 0.5, 1.0];
                 const p2Details = [];
                 for (let i = 1; i <= p2Ans.length; i++) {
@@ -314,10 +350,11 @@
                 }
 
                 let p3Correct = 0;
-                const p3Ans = parsedTn2025.p3.answers;
+                const p3Ans = parsedTn2025.p3.answers || [];
                 const p3Details = [];
                 for (let i = 1; i <= p3Ans.length; i++) {
-                    const userRaw = document.getElementById(`p3_q${i}`).value.trim();
+                    const inputEl = document.getElementById(`p3_q${i}`);
+                    const userRaw = inputEl ? inputEl.value.trim() : '';
                     const uNorm = normalizeShortAnswer(userRaw);
                     const kNorm = normalizeShortAnswer(p3Ans[i - 1]);
                     const isNumEqual = uNorm !== '' && !isNaN(Number(uNorm)) && !isNaN(Number(kNorm)) && Math.abs(Number(uNorm) - Number(kNorm)) < 1e-6;
@@ -325,14 +362,14 @@
                     if (isRight) p3Correct++;
                     p3Details.push({ q: i, user: userRaw || 'Bỏ trống', correct: p3Ans[i - 1], isCorrect: isRight });
                 }
-                const p3Score = p3Correct * parsedTn2025.p3.points;
+                const p3Score = p3Correct * (parsedTn2025.p3.points || 0);
 
                 correctCount = p1Correct + p2SubCorrectTotal + p3Correct;
                 totalScore = p1Score + p2Score + p3Score;
                 answerDetails = { type: 'tn2025', p1: p1Details, p2: p2Details, p3: p3Details };
                 summaryMsg = `Nộp bài thành công!\n- Phần I: ${p1Correct}/${p1Ans.length} câu (${p1Score.toFixed(2)}đ)\n- Phần II: ${p2SubCorrectTotal}/${p2Ans.length * 4} ý (${p2Score.toFixed(2)}đ)\n- Phần III: ${p3Correct}/${p3Ans.length} câu (${p3Score.toFixed(2)}đ)\n=> Tổng điểm: ${totalScore.toFixed(2)}`;
             } else {
-                const key = currentExam.answer_key;
+                const key = currentExam.answer_key || '';
                 const totalQ = key.length;
                 const mcqDetails = [];
                 for (let i = 1; i <= totalQ; i++) {
@@ -342,13 +379,13 @@
                     if (isRight) correctCount++;
                     mcqDetails.push({ q: i, user: userVal, correct: key[i - 1], isCorrect: isRight });
                 }
-                totalScore = (correctCount / totalQ) * 10;
+                totalScore = totalQ > 0 ? (correctCount / totalQ) * 10 : 0;
                 answerDetails = { type: 'mcq', items: mcqDetails };
                 summaryMsg = `Nộp bài thành công!\nSố câu đúng: ${correctCount}/${totalQ}\nĐiểm số: ${totalScore.toFixed(2)}/10`;
             }
 
             const finalScoreStr = totalScore.toFixed(2);
-            await supabaseClient.from('submissions').insert([{
+            const { error } = await supabaseClient.from('submissions').insert([{
                 username: currentUser.username,
                 student_name: currentUser.full_name,
                 teacher_username: currentUser.teacher_username || currentExam.teacher_username || '',
@@ -357,6 +394,14 @@
                 score: finalScoreStr,
                 details: JSON.stringify(answerDetails)
             }]);
+
+            if (error) {
+                isSubmitted = false;
+                btn.disabled = false;
+                btn.textContent = 'NỘP BÀI';
+                alert('Lỗi mạng khi nộp bài, dữ liệu bài làm của bạn vẫn được giữ nguyên. Vui lòng kiểm tra kết nối và bấm "NỘP BÀI" lại!\nChi tiết: ' + error.message);
+                return;
+            }
 
             alert(summaryMsg);
             window.location.href = 'luyende.html';
