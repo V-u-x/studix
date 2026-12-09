@@ -19,7 +19,7 @@
         body {
             background: #090d16;
             color: #fff;
-            min-height: 100vh;
+            min-height: 100dvh;
             overflow-x: hidden;
         }
 
@@ -27,7 +27,7 @@
 
         /* ================= MÀN HÌNH CHỌN BÀI ================= */
         .select-screen {
-            min-height: 100vh;
+            min-height: 100dvh;
             background: linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.85)),
                         url('anhgame7/nengame7.png') center/cover no-repeat fixed;
             padding: 16px;
@@ -99,30 +99,27 @@
         }
         .btn-start:hover { filter: brightness(1.08); }
 
-        /* ================= ĐẤU TRƯỜNG CHUẨN TỈ LỆ 16:9 ================= */
+        /* ================= ĐẤU TRƯỜNG TOÀN MÀN HÌNH ================= */
         .arena-wrapper {
+            position: fixed;
+            inset: 0;
             width: 100vw;
-            height: 100vh;
-            background: radial-gradient(circle at center, #1e293b 0%, #060911 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            height: 100dvh;
+            background: #060911;
             overflow: hidden;
         }
 
         .arena-stage {
             position: relative;
-            width: min(100vw, 177.78vh);
-            height: min(100vh, 56.25vw);
+            width: 100%;
+            height: 100%;
             background: url('anhgame7/nengame7.png') center / 100% 100% no-repeat;
-            box-shadow: 0 0 42px rgba(0, 0, 0, 0.85), 0 0 0 1.5px rgba(251, 191, 36, 0.35);
             overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
 
-        /* Rung khung hình khi trúng đòn */
         @keyframes screenShake {
             0%, 100% { transform: translate(0, 0); }
             20% { transform: translate(-7px, 4px); }
@@ -132,12 +129,12 @@
         }
         .shake { animation: screenShake 0.34s ease; }
 
-        /* --- 1. THANH HUD TRÊN (7.5%) --- */
+        /* --- 1. THANH HUD TRÊN (7%) --- */
         .hud-top {
             position: relative;
             z-index: 20;
-            height: 7.5%;
-            min-height: 36px;
+            height: 7%;
+            min-height: 38px;
             padding: 0 1.6%;
             display: flex;
             justify-content: space-between;
@@ -173,20 +170,20 @@
         }
         .hud-btn:hover { border-color: #fbbf24; color: #fde68a; }
 
-        /* --- 2. SÂN KHẤU CHIẾN ĐẤU (33.5%) - CĂN ĐÚNG 2 BỤC ĐÁ --- */
+        /* --- 2. SÂN KHẤU CHIẾN ĐẤU (35%) - CĂN ĐÚNG 2 BỤC ĐÁ --- */
         .battle-stage {
             position: relative;
             z-index: 10;
-            height: 33.5%;
+            height: 35%;
             width: 100%;
             pointer-events: none;
         }
 
         .combatant {
             position: absolute;
-            bottom: 0;
-            width: 22%;
-            height: 100%;
+            bottom: -5.5%;
+            width: 24%;
+            height: 106%;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -195,17 +192,17 @@
         }
 
         /* Tâm bục đá trái và bục đá phải trên nền nengame7.png */
-        .combatant.hero-side { left: 27.5%; }
-        .combatant.monster-side { left: 72.5%; }
+        .combatant.hero-side { left: 28.2%; }
+        .combatant.monster-side { left: 71.8%; }
 
         .status-box {
-            width: 100%;
-            max-width: 220px;
+            width: 92%;
+            max-width: 240px;
             background: rgba(15, 23, 42, 0.9);
             border: 1.5px solid rgba(255, 255, 255, 0.28);
             border-radius: 10px;
             padding: 4px 8px;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
             box-shadow: 0 4px 10px rgba(0,0,0,0.45);
         }
 
@@ -242,7 +239,7 @@
 
         .sprite-wrap {
             position: relative;
-            height: 75%;
+            height: 82%;
             aspect-ratio: 1 / 1;
             display: flex;
             align-items: flex-end;
@@ -282,10 +279,9 @@
             filter: brightness(2.5) blur(3px);
         }
 
-        /* Vòng khiên phép thuật quanh nhân vật */
         .magic-shield-dome {
             position: absolute;
-            inset: -6%;
+            inset: -4%;
             border-radius: 50%;
             border: 3px solid #38bdf8;
             background: radial-gradient(circle, rgba(56, 189, 248, 0.12), rgba(56, 189, 248, 0.36));
@@ -298,7 +294,6 @@
             50% { transform: scale(1.05); opacity: 1; }
         }
 
-        /* Thanh cảnh báo nộ phản công của quái (0/3) */
         .rage-dots {
             display: flex;
             align-items: center;
@@ -319,21 +314,21 @@
             box-shadow: 0 0 8px #f97316;
         }
 
-        /* --- 3. BÀN ĐẤU THẺ BÀI CỔ NGỮ (49%) - TỰ CĂN CHỈNH VỪA VÒNG SÂN ĐÁ --- */
+        /* --- 3. BÀN ĐẤU THẺ BÀI CỔ NGỮ (48.5%) --- */
         .board-zone {
             position: relative;
             z-index: 15;
-            height: 49%;
+            height: 48.5%;
             width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 3px 0;
+            padding: 4px 0;
         }
 
         .rune-mat {
             position: relative;
-            width: 68%;
+            width: 66%;
             height: 100%;
             background: rgba(20, 18, 16, 0.62);
             border: 2.5px solid rgba(251, 191, 36, 0.78);
@@ -474,7 +469,6 @@
             font-size: clamp(11px, 1.2vw, 15.5px);
         }
 
-        /* Tự thu nhỏ chữ khi bảng có nhiều thẻ (8-20 cặp) hoặc từ dài */
         .cards-grid.grid-dense .card-front.type-en { font-size: clamp(10.5px, 1.08vw, 14.5px); }
         .cards-grid.grid-dense .card-front.type-vi { font-size: clamp(10px, 1vw, 13.5px); }
         .cards-grid.grid-ultra .card-front.type-en { font-size: clamp(9.5px, 0.92vw, 12.5px); padding: 14px 4px 3px; }
@@ -506,11 +500,11 @@
         }
         .btn-card-audio:hover { background: #0284c7; color: #fff; }
 
-        /* --- 4. THANH POWER-UPS DƯỚI (10%) --- */
+        /* --- 4. THANH POWER-UPS DƯỚI (9.5%) --- */
         .hud-bottom {
             position: relative;
             z-index: 20;
-            height: 10%;
+            height: 9.5%;
             min-height: 44px;
             display: flex;
             align-items: center;
@@ -831,7 +825,7 @@
                 </div>
             </div>
 
-            <!-- THANH VẬT PHẨM HỖ TRỢ (MỖI LOẠI DÙNG 1 LẦN) -->
+            <!-- THANH VẬT PHẨM HỖ TRỢ -->
             <div class="hud-bottom">
                 <button class="powerup-btn" id="btnTrueSight" onclick="useTrueSight()">
                     <span class="pu-orb">👁️</span>
@@ -1075,7 +1069,6 @@
             return stuClass !== '' && allowed.includes(stuClass);
         }
 
-        // Đọc cấu hình Máu quái (số cặp/trận) & Máu nhân vật từ giaovien.html
         function resolveGame7Config(lessonObj, metaObj = {}) {
             const rawMonsterHp =
                 metaObj.pairCount ??
@@ -1198,7 +1191,6 @@
         let waveToken = 0;
         let sessionEnded = false;
 
-        // Mỗi chức năng đặc biệt chỉ dùng 1 lần
         let powerups = {
             trueSight: 1,
             resonance: 1,
@@ -1285,7 +1277,6 @@
                 };
             });
 
-            // Chia từ vựng thành các đợt quái theo đúng số cặp (Máu quái) giáo viên cài
             const shuffledWords = shuffleArray(allLessonWords);
             wavesQueue = [];
             for (let i = 0; i < shuffledWords.length; i += pairsPerWave) {
@@ -1295,7 +1286,6 @@
             clearWaveTimers();
             clearInterval(timerInterval);
 
-            // Reset chỉ số toàn trận theo cơ chế điểm giáo viên
             currentWaveIdx = 0;
             heroHp = heroMaxHp;
             const startSc = Number(activeLesson.start_score ?? 0);
@@ -1426,7 +1416,6 @@
             runPeekPhase(myToken);
         }
 
-        // Tự động căn chỉnh số cột/hàng, độ rộng khung bàn đấu và cỡ chữ theo số cặp thẻ
         function renderCardsGrid() {
             const mat = document.getElementById('runeMat');
             const grid = document.getElementById('cardsGrid');
@@ -1575,7 +1564,6 @@
             const minusPt = Number(activeLesson.minus_point ?? 0.5);
             const maxSc = Number(activeLesson.max_score ?? 10);
 
-            // GHÉP ĐÚNG CẶP: Cộng điểm theo thang giáo viên
             if (c1.pairId === c2.pairId && c1.type !== c2.type) {
                 if (window.GameSound) GameSound.playCorrect();
 
@@ -1616,7 +1604,6 @@
                 }, 480);
 
             } else {
-                // GHÉP SAI CẶP: Trừ điểm theo thang giáo viên và úp lại sau 1 giây
                 if (window.GameSound) GameSound.playWrong();
                 wrongStreak++;
 
@@ -1786,7 +1773,7 @@
             }, 950);
         }
 
-        // ================= 3 VẬT PHẨM HỖ TRỢ (MỖI LOẠI 1 LẦN) =================
+        // ================= 3 VẬT PHẨM HỖ TRỢ =================
         function updatePowerupUI() {
             document.getElementById('countTrueSight').textContent = powerups.trueSight;
             document.getElementById('countResonance').textContent = powerups.resonance;
