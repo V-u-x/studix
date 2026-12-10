@@ -10,13 +10,15 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; user-select: none; -webkit-user-select: none; }
         body {
-            min-height: 100dvh;
+            height: 100dvh;
+            overflow: hidden;
             background: #1b4332 url('bg-forest.png') no-repeat center center fixed;
             background-size: cover;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 8px 12px;
+            justify-content: space-between;
+            padding: 6px 12px 8px;
         }
 
         /* Màn hình chọn bài học */
@@ -88,8 +90,7 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 8px;
+            gap: 6px;
         }
         .hud-left {
             display: flex;
@@ -106,7 +107,7 @@
             box-shadow: 0 2px 6px rgba(0,0,0,0.2);
         }
         .logo-pill img {
-            height: 32px;
+            height: 28px;
             width: auto;
             display: block;
         }
@@ -114,31 +115,31 @@
             background: rgba(255, 255, 255, 0.95);
             color: #1b4332;
             border: 2px solid #1b4332;
-            padding: 6px 14px;
+            padding: 5px 12px;
             border-radius: 20px;
             font-weight: bold;
-            font-size: 14px;
+            font-size: 13px;
             cursor: pointer;
             box-shadow: 0 2px 6px rgba(0,0,0,0.2);
         }
         .hud-title {
             background: rgba(255, 255, 255, 0.95);
             border: 2px solid #1b4332;
-            padding: 5px 15px;
+            padding: 4px 14px;
             border-radius: 20px;
             font-weight: 800;
             color: #1b4332;
-            font-size: 15px;
+            font-size: 14px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.2);
         }
-        .right-hud { display: flex; align-items: center; gap: 8px; }
+        .right-hud { display: flex; align-items: center; gap: 6px; }
         .hud-pill {
             background: rgba(255, 255, 255, 0.95);
             border: 2px solid #1b4332;
-            padding: 5px 12px;
+            padding: 4px 11px;
             border-radius: 20px;
             font-weight: 800;
-            font-size: 14px;
+            font-size: 13px;
             color: #1b4332;
             box-shadow: 0 2px 6px rgba(0,0,0,0.2);
         }
@@ -151,14 +152,13 @@
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(4px);
             border: 3px solid #52b788;
-            border-radius: 16px;
-            padding: 8px 14px;
-            margin-bottom: 10px;
+            border-radius: 14px;
+            padding: 6px 12px;
             text-align: center;
             box-shadow: 0 6px 18px rgba(0,0,0,0.28);
         }
         .word-progress {
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
             color: #52796f;
             margin-bottom: 2px;
@@ -169,31 +169,31 @@
             color: #856404;
             border: 1px solid #ffe69c;
             border-radius: 12px;
-            padding: 2px 10px;
-            font-size: 12px;
+            padding: 1px 9px;
+            font-size: 11px;
             font-weight: 700;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
         }
         .retry-tag.hidden { display: none; }
         .word-meaning {
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 800;
             color: #1b4332;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
         }
         .letter-slots {
             display: flex;
             justify-content: center;
             align-items: center;
             flex-wrap: wrap;
-            gap: 6px;
+            gap: 5px;
         }
         .slot-box {
-            min-width: 34px;
-            height: 36px;
-            padding: 0 6px;
-            border-radius: 8px;
-            font-size: 20px;
+            min-width: 30px;
+            height: 32px;
+            padding: 0 5px;
+            border-radius: 7px;
+            font-size: 18px;
             font-weight: 900;
             display: flex;
             align-items: center;
@@ -207,6 +207,12 @@
             border: 2px dashed #e67e22;
             color: #e67e22;
         }
+        .slot-box.blank.next-target {
+            background: #ffe8a1;
+            border: 2.5px solid #d97706;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+            transform: scale(1.06);
+        }
         .slot-box.filled {
             background: #d8f3dc;
             border: 2px solid #2d6a4f;
@@ -216,37 +222,38 @@
         /* Khung Canvas Rắn săn mồi */
         .board-wrap {
             background: rgba(8, 28, 21, 0.92);
-            border: 6px solid #74c69d;
-            border-radius: 18px;
-            padding: 7px;
+            border: 5px solid #74c69d;
+            border-radius: 16px;
+            padding: 6px;
             box-shadow: 0 12px 32px rgba(0,0,0,0.45);
             position: relative;
         }
         canvas {
             display: block;
-            width: min(92vw, 58dvh);
-            height: min(92vw, 58dvh);
-            max-width: 560px;
-            max-height: 560px;
-            border-radius: 11px;
+            width: min(90vw, calc(100dvh - 265px));
+            height: min(90vw, calc(100dvh - 265px));
+            min-width: 210px;
+            min-height: 210px;
+            max-width: 520px;
+            max-height: 520px;
+            border-radius: 10px;
             background: #102a20;
             touch-action: none;
         }
 
         /* Phím điều hướng cho điện thoại / chuột */
         .dpad {
-            margin-top: 10px;
             display: grid;
-            grid-template-columns: repeat(3, 60px);
-            grid-template-rows: repeat(2, 46px);
-            gap: 6px;
+            grid-template-columns: repeat(3, 56px);
+            grid-template-rows: repeat(2, 40px);
+            gap: 5px;
             justify-content: center;
         }
         .dpad-btn {
             background: rgba(255, 255, 255, 0.94);
             border: 2px solid #1b4332;
-            border-radius: 12px;
-            font-size: 20px;
+            border-radius: 10px;
+            font-size: 18px;
             font-weight: bold;
             color: #1b4332;
             cursor: pointer;
@@ -257,11 +264,17 @@
         }
         .dpad-btn:active { background: #b7e4c7; transform: scale(0.95); }
 
-        @media (max-width: 600px) {
+        @media (max-height: 700px) {
             canvas {
-                width: min(92vw, 49dvh);
-                height: min(92vw, 49dvh);
+                width: min(88vw, calc(100dvh - 235px));
+                height: min(88vw, calc(100dvh - 235px));
             }
+            .dpad {
+                grid-template-columns: repeat(3, 50px);
+                grid-template-rows: repeat(2, 34px);
+                gap: 4px;
+            }
+            .dpad-btn { font-size: 15px; }
         }
 
         .float-score {
@@ -502,17 +515,21 @@
                 .map(t => t.trim().toLowerCase())
                 .filter(Boolean);
 
-            if (!itemList.length) return stuList.length === 0;
+            if (!itemList.length) return true;
             if (!stuList.length) return false;
             return itemList.some(t => stuList.includes(t));
         }
 
+        function normalizeClassToken(str) {
+            return String(str || '').trim().toLowerCase().replace(/^lớp\s+/i, '').trim();
+        }
+
         function matchesClass(itemClassStr, studentClassStr) {
-            if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!itemClassStr || !String(itemClassStr).trim()) return true;
+            const allowed = String(itemClassStr).split(',').map(normalizeClassToken).filter(Boolean);
             if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
-            return stuClass !== '' && allowed.includes(stuClass);
+            const stuClasses = String(studentClassStr || '').split(',').map(normalizeClassToken).filter(Boolean);
+            return stuClasses.some(c => allowed.includes(c));
         }
 
         function cleanEnglishLetters(str) {
@@ -623,6 +640,7 @@
         }
 
         function selectLesson(index) {
+            if (document.getElementById('lessonScreen').classList.contains('hidden')) return;
             const ls = lessonsCache[index];
             if (!ls) return;
 
@@ -731,7 +749,8 @@
                     const ch = collectedLetters[collectPointer++];
                     html += `<div class="slot-box filled">${ch}</div>`;
                 } else {
-                    html += `<div class="slot-box blank">_</div>`;
+                    const isNextBlank = hiddenOrder === collectedLetters.length;
+                    html += `<div class="slot-box blank ${isNextBlank ? 'next-target' : ''}">_</div>`;
                 }
             }
             slotsEl.innerHTML = html;
@@ -742,12 +761,17 @@
             if (!currentWordState) return;
 
             const remainingNeeded = currentWordState.expectedLetters.slice(currentWordState.collectedLetters.length);
-            const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const excludedSet = new Set(currentWordState.expectedLetters);
+            const availableDistractors = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+                .split('')
+                .filter(ch => !excludedSet.has(ch));
+
             const distractorCount = 3;
             const lettersToSpawn = [...remainingNeeded];
 
             for (let i = 0; i < distractorCount; i++) {
-                let randCh = alphabet[Math.floor(Math.random() * alphabet.length)];
+                const pool = availableDistractors.length > 0 ? availableDistractors : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+                const randCh = pool[Math.floor(Math.random() * pool.length)];
                 lettersToSpawn.push(randCh);
             }
 
@@ -955,10 +979,21 @@
             let grew = false;
 
             if (eatenIndex !== -1) {
-                const eatenFood = foods[eatenIndex];
-                foods.splice(eatenIndex, 1);
+                const candidateFood = foods[eatenIndex];
+                const collectIdx = currentWordState.collectedLetters.length;
+                const nextExpected = currentWordState.expectedLetters[collectIdx];
+                const remainingNeeded = currentWordState.expectedLetters.slice(collectIdx);
 
-                currentWordState.collectedLetters.push(eatenFood.letter);
+                // Nếu chữ cái thuộc ô trống phía sau của từ hiện tại thì bỏ qua, không ăn nhầm thứ tự
+                if (candidateFood.letter !== nextExpected && remainingNeeded.includes(candidateFood.letter)) {
+                    snake.unshift(newHead);
+                    snake.pop();
+                    drawBoard();
+                    return;
+                }
+
+                foods.splice(eatenIndex, 1);
+                currentWordState.collectedLetters.push(candidateFood.letter);
                 renderWordBanner();
 
                 if (currentWordState.collectedLetters.length >= currentWordState.expectedLetters.length) {
@@ -1007,6 +1042,9 @@
                         playQueue.push(wObj);
 
                         updateScoreDisplay();
+                        if (rules.minus_point > 0) {
+                            showFloatingFeedback(`−${rules.minus_point}đ`, false);
+                        }
 
                         snake.unshift(newHead);
                         snake.pop();

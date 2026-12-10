@@ -86,6 +86,10 @@
             document.getElementById('studentInfo').textContent = `${currentUser.full_name} (${currentUser.username})${clsText}${gvText}`;
         }
 
+        function normalizeDashes(str) {
+            return String(str ?? '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+        }
+
         function logout() {
             localStorage.removeItem('currentUser');
             window.location.href = 'index.html';
@@ -116,8 +120,8 @@
         }
 
         function matchesTeacher(itemTeacherStr, studentTeacherStr) {
-            const itemTeachers = (itemTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-            const studentTeachers = (studentTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const itemTeachers = normalizeDashes(itemTeacherStr).split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const studentTeachers = normalizeDashes(studentTeacherStr).split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
             if (!studentTeachers.length) return itemTeachers.length === 0;
             if (!itemTeachers.length) return false;
             return itemTeachers.some(t => studentTeachers.includes(t));
@@ -125,9 +129,9 @@
 
         function matchesClass(itemClassStr, studentClassStr) {
             if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            const allowed = normalizeDashes(itemClassStr).split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
             if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
+            const stuClass = normalizeDashes(studentClassStr).trim().toLowerCase();
             return stuClass !== '' && allowed.includes(stuClass);
         }
 
@@ -175,11 +179,12 @@
         }
 
         async function loadExamHistory() {
+            const cleanUsername = normalizeDashes(currentUser.username).trim();
             const { data, error } = await fetchAllPaginated(() =>
                 supabaseClient
                     .from('submissions')
                     .select('*')
-                    .eq('username', currentUser.username)
+                    .eq('username', cleanUsername)
                     .order('id', { ascending: false })
             );
 
@@ -203,6 +208,6 @@
         loadExamHistory();
     </script>
     <script src="sound.js"></script>
-    <script>GameSound.playBgm('nhacsanh1');</script>
+    <script>if (window.GameSound && typeof GameSound.playBgm === 'function') GameSound.playBgm('nhacsanh1');</script>
 </body>
 </html>

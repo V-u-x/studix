@@ -284,6 +284,10 @@
             border-color: #34d399;
             box-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
         }
+        /* Hàng mở qua từ khóa */
+        .cw-row.revealed-row {
+            background: rgba(139, 92, 246, 0.14);
+        }
         /* Trả lời sai: Rung lắc nhẹ & nháy viền đỏ 0.5s */
         .cw-row.shake-error {
             animation: rowShake 0.5s ease-in-out;
@@ -320,6 +324,11 @@
         .cw-row.solved-row .row-badge {
             background: linear-gradient(180deg, #10b981, #047857);
             border-color: #a7f3d0;
+            color: #fff;
+        }
+        .cw-row.revealed-row .row-badge {
+            background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+            border-color: #ddd6fe;
             color: #fff;
         }
 
@@ -1058,7 +1067,10 @@
             void wrap.offsetWidth;
 
             if (customText) bubble.textContent = customText;
-            if (mascotTimer) clearTimeout(mascotTimer);
+            if (mascotTimer) {
+                clearTimeout(mascotTimer);
+                mascotTimer = null;
+            }
 
             if (type === 'happy') {
                 wrap.classList.add('mascot-happy');
@@ -1079,21 +1091,21 @@
         }
 
         function matchesTeacher(itemTeacherStr, targetUsername) {
-    if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
-    if (!targetUsername || !targetUsername.trim()) return false;
-    const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    return itemTeachers.some(t => userTeachers.includes(t));
-}
+            if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
+            if (!targetUsername || !targetUsername.trim()) return false;
+            const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            return itemTeachers.some(t => userTeachers.includes(t));
+        }
 
-function matchesClass(itemClassStr, studentClassStr) {
-    if (!itemClassStr || !itemClassStr.trim()) return true;
-    const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
-    const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
-    if (!allowed.length) return true;
-    const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
-    return stuClasses.some(sc => allowed.includes(sc));
-}
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
+            const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
+            return stuClasses.some(sc => allowed.includes(sc));
+        }
 
         function normalizeWord(str) {
             return String(str || '').replace(/\s+/g, '').toUpperCase();
@@ -1121,58 +1133,137 @@ function matchesClass(itemClassStr, studentClassStr) {
             return `${m}p ${rem < 10 ? '0' + rem : rem}s`;
         }
 
-        // Thuật toán tự sắp xếp hàng ngang khớp cột dọc từ khóa chính
+        // Thuật toán tự sắp xếp hàng ngang khớp cột dọc từ khóa chính (căn giữa cân đối & khớp tối đa)
         function alignRowsToKeyword(rawRows, rawKeyword) {
             const kwClean = normalizeWord(rawKeyword);
             const kwChars = Array.from(kwClean);
-            const rows = rawRows.map((r, i) => ({
-                ...r,
-                cleanWord: normalizeWord(r.answer),
-                chars: Array.from(normalizeWord(r.answer)),
-                origIdx: i
-            }));
+            const rows = rawRows.map((r, i) => {
+                const cleanWord = normalizeWord(r.answer);
+                return {
+                    ...r,
+                    cleanWord,
+                    chars: Array.from(cleanWord),
+                    origIdx: i
+                };
+            });
 
             const K = kwChars.length;
-            const used = new Array(rows.length).fill(false);
-            const chosen = new Array(K).fill(null);
+            const N = rows.length;
 
-            function findCharIndex(wordChars, targetChar) {
-                const exact = wordChars.indexOf(targetChar);
-                if (exact !== -1) return exact;
+            // Ưu tiên chọn vị trí ký tự gần giữa từ nhất để lưới ô chữ cân đối trong khung gỗ
+            function findBestCharIndex(wordChars, targetChar) {
+                if (!wordChars.length || !targetChar) return -1;
+                const mid = Math.floor(wordChars.length / 2);
+                const exactMatches = [];
+                const foldedMatches = [];
                 const foldedTarget = stripAccents(targetChar);
-                return wordChars.findIndex(ch => stripAccents(ch) === foldedTarget);
-            }
 
-            function backtrack(k) {
-                if (k === K) return true;
-                const targetChar = kwChars[k];
-                for (let i = 0; i < rows.length; i++) {
-                    if (used[i]) continue;
-                    const pIdx = findCharIndex(rows[i].chars, targetChar);
-                    if (pIdx !== -1) {
-                        used[i] = true;
-                        chosen[k] = { ...rows[i], pivotIndex: pIdx, keywordChar: targetChar };
-                        if (backtrack(k + 1)) return true;
-                        used[i] = false;
-                        chosen[k] = null;
-                    }
-                }
-                return false;
+                wordChars.forEach((ch, idx) => {
+                    if (ch === targetChar) exactMatches.push(idx);
+                    else if (stripAccents(ch) === foldedTarget) foldedMatches.push(idx);
+                });
+
+                const pool = exactMatches.length ? exactMatches : foldedMatches;
+                if (!pool.length) return -1;
+
+                return pool.reduce((best, curr) =>
+                    Math.abs(curr - mid) < Math.abs(best - mid) ? curr : best
+                , pool[0]);
             }
 
             let alignedRows = [];
-            if (K > 0 && backtrack(0)) {
-                alignedRows = chosen;
+
+            if (K > 0 && N > 0) {
+                const used = new Array(N).fill(false);
+                const currentAssign = new Array(K).fill(null);
+                let bestAssign = null;
+                let bestMatchedCount = -1;
+
+                function searchBestAlignment(k, matchedCount) {
+                    if (matchedCount + (K - k) <= bestMatchedCount) return;
+
+                    if (k === K) {
+                        if (matchedCount > bestMatchedCount) {
+                            bestMatchedCount = matchedCount;
+                            bestAssign = currentAssign.slice();
+                        }
+                        return;
+                    }
+
+                    const targetChar = kwChars[k];
+                    // Duyệt theo thứ tự gốc để giữ thứ tự câu hỏi của giáo viên khi có thể
+                    for (let i = 0; i < N; i++) {
+                        if (used[i]) continue;
+                        const pIdx = findBestCharIndex(rows[i].chars, targetChar);
+                        if (pIdx !== -1) {
+                            used[i] = true;
+                            currentAssign[k] = {
+                                ...rows[i],
+                                pivotIndex: pIdx,
+                                keywordChar: rows[i].chars[pIdx] || targetChar,
+                                hasKeywordChar: true
+                            };
+                            searchBestAlignment(k + 1, matchedCount + 1);
+                            used[i] = false;
+                            currentAssign[k] = null;
+                            if (bestMatchedCount === K) return;
+                        }
+                    }
+
+                    // Nhánh dự phòng nếu không có hàng nào còn lại chứa ký tự thứ k
+                    currentAssign[k] = null;
+                    searchBestAlignment(k + 1, matchedCount);
+                }
+
+                searchBestAlignment(0, 0);
+
+                const assignedRowOrigSet = new Set();
+                if (bestAssign) {
+                    bestAssign.forEach(item => {
+                        if (item) assignedRowOrigSet.add(item.origIdx);
+                    });
+                }
+
+                const unusedRows = rows.filter(r => !assignedRowOrigSet.has(r.origIdx));
+                let unusedPtr = 0;
+
+                for (let k = 0; k < K; k++) {
+                    if (bestAssign && bestAssign[k]) {
+                        alignedRows.push(bestAssign[k]);
+                    } else if (unusedPtr < unusedRows.length) {
+                        const fallbackRow = unusedRows[unusedPtr++];
+                        const midIdx = Math.floor(fallbackRow.chars.length / 2);
+                        alignedRows.push({
+                            ...fallbackRow,
+                            pivotIndex: midIdx,
+                            keywordChar: kwChars[k] || '',
+                            hasKeywordChar: false
+                        });
+                    }
+                }
+
+                // Giữ lại các hàng dư nếu giáo viên nhập nhiều câu hỏi hơn số chữ cái từ khóa
+                while (unusedPtr < unusedRows.length) {
+                    const extraRow = unusedRows[unusedPtr++];
+                    const midIdx = Math.floor(extraRow.chars.length / 2);
+                    alignedRows.push({
+                        ...extraRow,
+                        pivotIndex: midIdx,
+                        keywordChar: '',
+                        hasKeywordChar: false
+                    });
+                }
             } else {
-                alignedRows = rows.map((r, idx) => {
-                    const targetChar = kwChars[idx] || r.chars[0] || '';
-                    const pIdx = Math.max(0, findCharIndex(r.chars, targetChar));
-                    return { ...r, pivotIndex: pIdx, keywordChar: r.chars[pIdx] || '' };
-                });
+                alignedRows = rows.map(r => ({
+                    ...r,
+                    pivotIndex: 0,
+                    keywordChar: r.chars[0] || '',
+                    hasKeywordChar: K > 0 && r.chars.length > 0
+                }));
             }
 
             const maxLeft = Math.max(0, ...alignedRows.map(r => r.pivotIndex));
-            const maxRight = Math.max(0, ...alignedRows.map(r => r.chars.length - r.pivotIndex));
+            const maxRight = Math.max(0, ...alignedRows.map(r => Math.max(0, r.chars.length - r.pivotIndex)));
             const totalCols = maxLeft + maxRight;
 
             alignedRows.forEach((r, idx) => {
@@ -1180,12 +1271,13 @@ function matchesClass(itemClassStr, studentClassStr) {
                 r.leftPad = maxLeft - r.pivotIndex;
                 r.rightPad = maxRight - (r.chars.length - r.pivotIndex);
                 r.solved = false;
+                r.revealed = false;
                 r.wrongAttempts = 0;
             });
 
             return {
                 keyword: kwClean,
-                keywordChars: alignedRows.map(r => r.keywordChar),
+                keywordChars: alignedRows.filter(r => r.hasKeywordChar).map(r => r.keywordChar),
                 pivotCol: maxLeft,
                 totalCols,
                 rows: alignedRows
@@ -1276,9 +1368,7 @@ function matchesClass(itemClassStr, studentClassStr) {
                     .order('id', { ascending: true })
             );
 
-           // ĐOẠN MỚI:
-const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
-
+            const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
             lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
             allWordsCache = await fetchWordsByLessonIds(lessonsCache.map(ls => ls.id));
 
@@ -1291,7 +1381,9 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             grid.innerHTML = lessonsCache.map((ls, idx) => {
                 const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
                 const { meta, clueRows } = parseGame6LessonData(ls, lsWords);
-                const dur = ls.duration || 5;
+                const dur = Number(ls.duration) > 0 ? Number(ls.duration) : 5;
+                const plusPt = Number(ls.plus_point ?? 1);
+                const minusPt = Number(ls.minus_point ?? 0.5);
                 return `
                     <div class="lesson-card">
                         <div>
@@ -1299,7 +1391,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                             <p>
                                 • Thời gian giải mã: <b>${dur} phút</b><br>
                                 • Số hàng ngang: <b>${clueRows.length} câu hỏi</b> (Từ khóa ${normalizeWord(meta.keyword).length} chữ cái)<br>
-                                • Hàng ngang: Đúng <b>+${ls.plus_point}đ</b> | Sai <b>−${ls.minus_point}đ</b><br>
+                                • Hàng ngang: Đúng <b>+${plusPt}đ</b> | Sai <b>−${minusPt}đ</b><br>
                                 • Từ khóa chính: Đúng <b>+${meta.keywordPlus}đ</b> | Sai <b>−${meta.keywordMinus}đ</b>
                             </p>
                         </div>
@@ -1309,6 +1401,10 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         }
 
         function selectLesson(idx) {
+            if (!isGameOver) return;
+            const screenEl = document.getElementById('lessonScreen');
+            if (screenEl.classList.contains('hidden')) return;
+
             const ls = lessonsCache[idx];
             if (!ls) return;
 
@@ -1334,14 +1430,22 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
             boardData = alignRowsToKeyword(clueRows, meta.keyword);
             document.getElementById('lessonBadge').textContent = ls.title;
-            document.getElementById('lessonScreen').classList.add('hidden');
+            screenEl.classList.add('hidden');
             startNewSession();
         }
 
         function backToLessonSelect() {
             isGameOver = true;
+            isFlippingRow = false;
             sessionToken++;
-            if (countdownTimer) clearInterval(countdownTimer);
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            if (mascotTimer) {
+                clearTimeout(mascotTimer);
+                mascotTimer = null;
+            }
             document.getElementById('keywordModal').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
             document.getElementById('lessonScreen').classList.remove('hidden');
@@ -1386,8 +1490,9 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                 }
 
                 row.chars.forEach((ch, cIdx) => {
+                    const isKwCell = row.hasKeywordChar && cIdx === row.pivotIndex;
                     const cell = document.createElement('div');
-                    cell.className = 'cw-cell' + (cIdx === row.pivotIndex ? ' is-keyword-col' : '');
+                    cell.className = 'cw-cell' + (isKwCell ? ' is-keyword-col' : '');
                     cell.id = `cw-cell-${rIdx}-${cIdx}`;
 
                     const card = document.createElement('div');
@@ -1444,7 +1549,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             const inputEl = document.getElementById('rowAnswerInput');
             const submitBtn = document.getElementById('btnSubmitRow');
 
-            if (row.solved) {
+            if (row.solved || row.revealed) {
                 inputEl.value = row.cleanWord;
                 inputEl.disabled = true;
                 submitBtn.disabled = true;
@@ -1456,6 +1561,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             }
         }
 
+        // Lật ô chữ khi học sinh tự giải đúng hàng ngang (được cộng điểm hàng ngang)
         function flipRowTiles(rIdx, myToken, callback) {
             const row = boardData.rows[rIdx];
             const rowEl = document.getElementById(`cw-row-${rIdx}`);
@@ -1463,10 +1569,10 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             const gridEl = document.getElementById('crosswordGrid');
 
             row.solved = true;
+            row.revealed = true;
             if (rowEl) rowEl.classList.add('solved-row');
             if (badgeEl) badgeEl.textContent = '✓';
 
-            // Lật xoay 180 độ lần lượt từ trái sang phải
             row.chars.forEach((_, cIdx) => {
                 const cellEl = document.getElementById(`cw-cell-${rIdx}-${cIdx}`);
                 if (cellEl) {
@@ -1477,7 +1583,6 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                 }
             });
 
-            // Kích hoạt xung sáng cột dọc từ khóa khi lộ ký tự
             const keywordFlipDelay = row.pivotIndex * 110 + 180;
             setTimeout(() => {
                 if (myToken !== sessionToken || isGameOver) return;
@@ -1489,13 +1594,49 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                 }
             }, keywordFlipDelay);
 
-            const totalAnimTime = row.chars.length * 110 + 420;
+            const totalAnimTime = row.chars.length * 110 + 480;
             if (callback) {
                 setTimeout(() => {
                     if (myToken !== sessionToken || isGameOver) return;
                     callback();
                 }, totalAnimTime);
             }
+        }
+
+        // Lật mở hiển thị các hàng chưa giải khi đoán trúng từ khóa sớm (KHÔNG cộng khống điểm hàng ngang)
+        function revealRemainingRowsVisual(myToken) {
+            const gridEl = document.getElementById('crosswordGrid');
+            let maxChars = 0;
+
+            boardData.rows.forEach((row, rIdx) => {
+                if (row.solved || row.revealed) return;
+                row.revealed = true;
+                maxChars = Math.max(maxChars, row.chars.length);
+
+                const rowEl = document.getElementById(`cw-row-${rIdx}`);
+                const badgeEl = document.getElementById(`row-badge-${rIdx}`);
+                if (rowEl) rowEl.classList.add('revealed-row');
+                if (badgeEl) badgeEl.textContent = '★';
+
+                row.chars.forEach((_, cIdx) => {
+                    const cellEl = document.getElementById(`cw-cell-${rIdx}-${cIdx}`);
+                    if (cellEl) {
+                        setTimeout(() => {
+                            if (myToken !== sessionToken) return;
+                            cellEl.classList.add('is-flipped');
+                        }, cIdx * 100);
+                    }
+                });
+            });
+
+            document.documentElement.style.setProperty('--energy-level', '1');
+            if (gridEl) {
+                gridEl.classList.remove('column-surge');
+                void gridEl.offsetWidth;
+                gridEl.classList.add('column-surge');
+            }
+
+            return maxChars * 100 + 620;
         }
 
         function computeCurrentScore() {
@@ -1525,7 +1666,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         function submitActiveRow() {
             if (isGameOver || isFlippingRow || !boardData) return;
             const row = boardData.rows[activeRowIdx];
-            if (!row || row.solved) return;
+            if (!row || row.solved || row.revealed) return;
 
             const inputEl = document.getElementById('rowAnswerInput');
             const userGuess = normalizeWord(inputEl.value);
@@ -1591,20 +1732,29 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         function openKeywordModal() {
             if (isGameOver || isFlippingRow || !boardData) return;
 
+            const kwChars = Array.from(boardData.keyword || '');
+            const slotCount = kwChars.length || boardData.rows.length;
+
             const hintEl = document.getElementById('keywordHintText');
             hintEl.textContent = rules.keyword_hint
                 ? `Gợi ý từ giáo viên: ${rules.keyword_hint}`
-                : `Từ khóa chính gồm ${boardData.keywordChars.length} chữ cái nằm ở cột ngọc lục bảo.`;
+                : `Từ khóa chính gồm ${slotCount} chữ cái nằm ở cột ngọc lục bảo.`;
 
             document.getElementById('keywordRiskNote').innerHTML =
-                `✨ Đoán đúng nhận ngay <b>+${rules.keyword_plus} điểm</b> và mở toàn bộ bảng!<br>` +
+                `✨ Đoán đúng nhận ngay <b>+${rules.keyword_plus} điểm</b> từ khóa và mở toàn bộ bảng!<br>` +
                 `⚠️ Đoán sai sẽ bị trừ <b>−${rules.keyword_minus} điểm</b>.`;
 
             const previewEl = document.getElementById('kwSlotsPreview');
-            previewEl.innerHTML = boardData.rows.map(r => {
-                const ch = r.solved ? r.keywordChar : '?';
-                return `<div class="kw-slot-box">${escapeHtml(ch)}</div>`;
-            }).join('');
+            previewEl.innerHTML = kwChars.length
+                ? kwChars.map((_, i) => {
+                    const r = boardData.rows[i];
+                    const ch = (r && r.solved && r.hasKeywordChar) ? r.keywordChar : '?';
+                    return `<div class="kw-slot-box">${escapeHtml(ch)}</div>`;
+                }).join('')
+                : boardData.rows.map(r => {
+                    const ch = r.solved ? r.keywordChar : '?';
+                    return `<div class="kw-slot-box">${escapeHtml(ch)}</div>`;
+                }).join('');
 
             const guessInput = document.getElementById('keywordGuessInput');
             guessInput.value = '';
@@ -1626,29 +1776,32 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             }
 
             if (userKw === boardData.keyword) {
-                closeKeywordModal();
-                if (countdownTimer) clearInterval(countdownTimer);
-                if (window.GameSound) GameSound.playCorrect();
                 isFlippingRow = true;
+                closeKeywordModal();
+                if (countdownTimer) {
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                }
+                if (window.GameSound) GameSound.playCorrect();
+
                 keywordSolvedEarly = true;
                 keywordBonusEarned = rules.keyword_plus;
+                document.getElementById('rowAnswerInput').disabled = true;
+                document.getElementById('btnSubmitRow').disabled = true;
+                document.getElementById('btnOpenKeywordModal').disabled = true;
+
                 triggerMascotReaction('happy', 'XUẤT SẮC! Bạn đã phá giải từ khóa bí mật!');
                 showFloatingScore(`+${rules.keyword_plus}đ Từ Khóa!`, true);
 
                 const myToken = sessionToken;
-                // Lật mở toàn bộ các hàng còn lại trên bảng
-                boardData.rows.forEach((r, idx) => {
-                    if (!r.solved) {
-                        flipRowTiles(idx, myToken);
-                    }
-                });
+                const revealDuration = revealRemainingRowsVisual(myToken);
                 updateHud();
 
                 setTimeout(() => {
                     if (myToken !== sessionToken || isGameOver) return;
                     isFlippingRow = false;
                     endGame('GIẢI MÃ THÀNH CÔNG TỪ KHÓA CHÍNH!');
-                }, 1250);
+                }, revealDuration);
             } else {
                 if (window.GameSound) GameSound.playWrong();
                 wrongPenaltyTotal = roundPoint(wrongPenaltyTotal + rules.keyword_minus);
@@ -1668,18 +1821,20 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
         function startCountdown() {
             if (countdownTimer) clearInterval(countdownTimer);
+            const myToken = sessionToken;
             timeLeftSec = totalDurationSec;
             const timerEl = document.getElementById('timerDisplay');
             timerEl.textContent = formatClock(timeLeftSec);
             timerEl.style.color = '#e0f2fe';
 
             countdownTimer = setInterval(() => {
-                if (isGameOver) return;
+                if (myToken !== sessionToken || isGameOver) return;
                 timeLeftSec--;
                 timerEl.textContent = formatClock(timeLeftSec);
                 if (timeLeftSec <= 15) timerEl.style.color = '#fca5a5';
                 if (timeLeftSec <= 0) {
                     clearInterval(countdownTimer);
+                    countdownTimer = null;
                     endGame('HẾT THỜI GIAN GIẢI MÃ!');
                 }
             }, 1000);
@@ -1697,9 +1852,11 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
             boardData.rows.forEach(r => {
                 r.solved = false;
+                r.revealed = false;
                 r.wrongAttempts = 0;
             });
 
+            document.getElementById('btnOpenKeywordModal').disabled = false;
             document.getElementById('keywordModal').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
             document.getElementById('mascotBubble').textContent = 'Chào nhà giả kim! Chọn một hàng ngang để giải mã nhé!';
@@ -1717,8 +1874,16 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         async function endGame(headingTitle) {
             if (isGameOver) return;
             isGameOver = true;
+            isFlippingRow = false;
             sessionToken++;
-            if (countdownTimer) clearInterval(countdownTimer);
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            if (mascotTimer) {
+                clearTimeout(mascotTimer);
+                mascotTimer = null;
+            }
             closeKeywordModal();
 
             const timeSpentSec = Math.max(1, totalDurationSec - Math.max(0, timeLeftSec));
@@ -1731,7 +1896,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                 meaning: `Hàng ${i + 1}: ${r.question}`,
                 correct: r.cleanWord,
                 isCorrect: r.solved,
-                status: r.solved ? 'Đã giải' : 'Chưa giải'
+                status: r.solved ? 'Đã giải' : (keywordSolvedEarly ? 'Mở qua từ khóa' : 'Chưa giải')
             }));
             detailLogs.push({
                 meaning: 'Từ khóa chính (cột dọc)',

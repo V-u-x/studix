@@ -333,10 +333,10 @@
                 <input type="text" id="newTeacherName" placeholder="VD: Nguyễn Thị Lan">
 
                 <label>Tên đăng nhập (Username):</label>
-                <input type="text" id="newTeacherUser" placeholder="VD: gv_lan">
+                <input type="text" id="newTeacherUser" placeholder="VD: gv_lan" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <label>Mật khẩu đăng nhập:</label>
-                <input type="text" id="newTeacherPass" placeholder="VD: 123456">
+                <input type="text" id="newTeacherPass" placeholder="VD: 123456" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <button class="btn" id="createTeacherBtn" onclick="createTeacher()">+ Tạo tài khoản Giáo viên</button>
             </div>
@@ -377,13 +377,13 @@
                 <input type="text" id="newStudentName" placeholder="VD: Trần Văn Bình">
 
                 <label>Tên đăng nhập (Username):</label>
-                <input type="text" id="newStudentUser" placeholder="VD: binh_12a1">
+                <input type="text" id="newStudentUser" placeholder="VD: binh_12a1" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <label>Mật khẩu đăng nhập:</label>
-                <input type="text" id="newStudentPass" placeholder="VD: 123456">
+                <input type="text" id="newStudentPass" placeholder="VD: 123456" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <label>Lớp học (tùy chọn):</label>
-                <input type="text" id="newStudentClass" placeholder="VD: 12A1">
+                <input type="text" id="newStudentClass" placeholder="VD: 12A1" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <label>Phân công Giáo viên phụ trách (chọn 1 hoặc nhiều GV):</label>
                 <div class="new-stu-teacher-box">
@@ -403,7 +403,7 @@
                         <select id="filterStudentTeacher" onchange="renderStudentTable()" style="width:auto; margin:0; padding:6px 10px; font-size:14px;">
                             <option value="">Tất cả giáo viên</option>
                         </select>
-                        <input type="text" id="searchStudentInput" oninput="renderStudentTable()" placeholder="Tìm tên / tài khoản / lớp..." style="width:190px; margin:0; padding:6px 10px; font-size:14px;">
+                        <input type="text" id="searchStudentInput" oninput="renderStudentTable()" placeholder="Tìm tên / tài khoản / lớp..." autocorrect="off" autocapitalize="none" spellcheck="false" style="width:190px; margin:0; padding:6px 10px; font-size:14px;">
                     </div>
                 </div>
                 <p style="font-size:13px; color:#555; margin-bottom:8px;">
@@ -513,7 +513,7 @@
             </div>
             <div class="check-list" id="multiClassCheckList"></div>
             <label style="font-size:13px;">Hoặc nhập trực tiếp danh sách lớp (cách nhau dấu phẩy):</label>
-            <input type="text" id="multiClassCustomInput" placeholder="VD: 8, 8A1, 8A2 (để trống = Tất cả lớp)" style="margin-bottom:4px;">
+            <input type="text" id="multiClassCustomInput" placeholder="VD: 8, 8A1, 8A2 (để trống = Tất cả lớp)" autocorrect="off" autocapitalize="none" spellcheck="false" style="margin-bottom:4px;">
             <div class="modal-actions">
                 <button type="button" class="btn-sm" style="background:#6c757d; padding:8px 14px;" onclick="closeMultiClassModal()">Hủy</button>
                 <button type="button" class="btn-sm" style="background:#28a745; padding:8px 16px; font-weight:bold;" onclick="saveMultiClassSelection()">💾 Lưu lớp giao</button>
@@ -534,6 +534,26 @@
         } else {
             document.getElementById('adminHeaderName').textContent = adminUser.full_name || adminUser.username || 'Admin';
         }
+
+        function normalizeDashes(str) {
+            return String(str ?? '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+        }
+
+        document.addEventListener('input', (e) => {
+            const el = e.target;
+            if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+            if (el.tagName === 'INPUT' && el.type !== 'text') return;
+            const raw = el.value;
+            const fixed = normalizeDashes(raw);
+            if (raw !== fixed) {
+                const start = el.selectionStart;
+                const end = el.selectionEnd;
+                el.value = fixed;
+                if (typeof start === 'number' && typeof end === 'number') {
+                    try { el.setSelectionRange(start, end); } catch (_) {}
+                }
+            }
+        });
 
         function logout() {
             localStorage.removeItem('adminUser');
@@ -581,7 +601,7 @@
             if (!rawStr) return [];
             const seen = new Set();
             const out = [];
-            String(rawStr).split(',').forEach(part => {
+            normalizeDashes(rawStr).split(',').forEach(part => {
                 const clean = part.trim();
                 const key = clean.toLowerCase();
                 if (clean && !seen.has(key)) {
@@ -594,14 +614,15 @@
 
         function hasTeacherAssigned(rawTeacherStr, teacherUsername) {
             if (!rawTeacherStr || !teacherUsername) return false;
-            const target = teacherUsername.trim().toLowerCase();
+            const target = normalizeDashes(teacherUsername).trim().toLowerCase();
             return parseCsvList(rawTeacherStr).some(u => u.toLowerCase() === target);
         }
 
         function replaceTeacherInCsv(rawTeacherStr, oldUsername, newUsername) {
-            const target = oldUsername.trim().toLowerCase();
+            const target = normalizeDashes(oldUsername).trim().toLowerCase();
+            const cleanNew = normalizeDashes(newUsername).trim();
             return parseCsvList(rawTeacherStr)
-                .map(u => u.toLowerCase() === target ? newUsername : u)
+                .map(u => u.toLowerCase() === target ? cleanNew : u)
                 .filter(Boolean)
                 .join(', ');
         }
@@ -610,8 +631,9 @@
             const rows = await fetchAllPaginated(() =>
                 supabaseClient
                     .from(tableName)
-                    .select('teacher_username')
+                    .select('id, teacher_username')
                     .ilike('teacher_username', `%${oldUsername}%`)
+                    .order('id', { ascending: true })
             );
             const distinctValues = Array.from(new Set(
                 (rows || [])
@@ -738,7 +760,7 @@
             const target = allUsersCache.find(u => u.id === userId);
             if (!target) return;
             const oldUsername = target.username;
-            const newUsername = rawValue.trim();
+            const newUsername = normalizeDashes(rawValue).trim();
 
             if (!newUsername) {
                 alert('Tên đăng nhập (Tài khoản) không được để trống!');
@@ -785,7 +807,6 @@
             target.username = newUsername;
 
             if (target.role === 'teacher') {
-                // Đồng bộ danh sách giáo viên quản lý học sinh (hỗ trợ nhiều GV cách nhau dấu phẩy)
                 const affectedStudents = studentsCache.filter(s => hasTeacherAssigned(s.teacher_username, oldUsername));
                 for (const s of affectedStudents) {
                     const updatedList = replaceTeacherInCsv(s.teacher_username, oldUsername, newUsername);
@@ -793,7 +814,6 @@
                     await supabaseClient.from('users').update({ teacher_username: updatedList }).eq('id', s.id);
                 }
 
-                // Đồng bộ danh sách giáo viên quản lý trong exams
                 const affectedExams = examsCache.filter(ex => hasTeacherAssigned(ex.teacher_username, oldUsername));
                 for (const ex of affectedExams) {
                     const updatedList = replaceTeacherInCsv(ex.teacher_username, oldUsername, newUsername);
@@ -801,7 +821,6 @@
                     await supabaseClient.from('exams').update({ teacher_username: updatedList }).eq('id', ex.id);
                 }
 
-                // Đồng bộ danh sách giáo viên quản lý trong vocab_lessons
                 const affectedLessons = lessonsCache.filter(ls => hasTeacherAssigned(ls.teacher_username, oldUsername));
                 for (const ls of affectedLessons) {
                     const updatedList = replaceTeacherInCsv(ls.teacher_username, oldUsername, newUsername);
@@ -809,7 +828,6 @@
                     await supabaseClient.from('vocab_lessons').update({ teacher_username: updatedList }).eq('id', ls.id);
                 }
 
-                // Đồng bộ lịch sử nộp bài (hỗ trợ cả bản ghi đơn GV và nhiều GV)
                 await Promise.all([
                     syncTeacherUsernameInSubmissions('submissions', oldUsername, newUsername),
                     syncTeacherUsernameInSubmissions('game_submissions', oldUsername, newUsername)
@@ -822,7 +840,6 @@
                 renderExamsTable();
                 renderLessonsTable();
             } else {
-                // Đồng bộ lịch sử nộp bài của học sinh
                 await Promise.all([
                     supabaseClient.from('submissions').update({ username: newUsername }).eq('username', oldUsername),
                     supabaseClient.from('game_submissions').update({ username: newUsername }).eq('username', oldUsername)
@@ -836,7 +853,7 @@
         async function updateUserField(userId, field, rawValue) {
             const val = field === 'teacher_username'
                 ? parseCsvList(rawValue).join(', ')
-                : rawValue.trim();
+                : normalizeDashes(rawValue).trim();
 
             if (field === 'password' && !val) {
                 alert('Mật khẩu không được để trống!');
@@ -873,8 +890,8 @@
                     <tr>
                         <td>${idx + 1}</td>
                         <td><input type="text" class="inline-input name-edit" style="width:165px !important;" value="${escapeHtml(t.full_name)}" onchange="updateUserFullName(${t.id}, this.value)"></td>
-                        <td><input type="text" class="inline-input user-code" style="width:145px !important;" value="${escapeHtml(t.username)}" onchange="updateUserUsername(${t.id}, this.value)"></td>
-                        <td><input type="text" class="inline-input" style="width:130px !important;" value="${escapeHtml(t.password)}" onchange="updateUserField(${t.id}, 'password', this.value)"></td>
+                        <td><input type="text" class="inline-input user-code" style="width:145px !important;" value="${escapeHtml(t.username)}" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateUserUsername(${t.id}, this.value)"></td>
+                        <td><input type="text" class="inline-input" style="width:130px !important;" value="${escapeHtml(t.password)}" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateUserField(${t.id}, 'password', this.value)"></td>
                         <td><span class="badge-green">${stuCount} học sinh</span></td>
                         <td>${exCount} đề / ${lsCount} bài</td>
                         <td><button class="btn-sm btn-del" onclick="deleteTeacher(${t.id})">Xóa</button></td>
@@ -884,8 +901,8 @@
 
         async function createTeacher() {
             const full_name = document.getElementById('newTeacherName').value.trim();
-            const username = document.getElementById('newTeacherUser').value.trim();
-            const password = document.getElementById('newTeacherPass').value.trim();
+            const username = normalizeDashes(document.getElementById('newTeacherUser').value).trim();
+            const password = normalizeDashes(document.getElementById('newTeacherPass').value).trim();
             const btn = document.getElementById('createTeacherBtn');
 
             if (!full_name || !username || !password) {
@@ -937,21 +954,18 @@
 
             if (!confirm(`Xóa tài khoản giáo viên "${fullName}" (${username})?\nTên giáo viên này sẽ được gỡ khỏi danh sách quản lý học sinh, đề thi và bài game (giữ nguyên các giáo viên khác nếu đang cùng quản lý).`)) return;
 
-            // Gỡ giáo viên này khỏi danh sách quản lý của học sinh
             const affectedStudents = studentsCache.filter(s => hasTeacherAssigned(s.teacher_username, username));
             for (const s of affectedStudents) {
                 const remain = replaceTeacherInCsv(s.teacher_username, username, '');
                 await supabaseClient.from('users').update({ teacher_username: remain }).eq('id', s.id);
             }
 
-            // Gỡ giáo viên này khỏi danh sách quản lý đề thi
             const affectedExams = examsCache.filter(ex => hasTeacherAssigned(ex.teacher_username, username));
             for (const ex of affectedExams) {
                 const remain = replaceTeacherInCsv(ex.teacher_username, username, '');
                 await supabaseClient.from('exams').update({ teacher_username: remain }).eq('id', ex.id);
             }
 
-            // Gỡ giáo viên này khỏi danh sách quản lý bài học trò chơi
             const affectedLessons = lessonsCache.filter(ls => hasTeacherAssigned(ls.teacher_username, username));
             for (const ls of affectedLessons) {
                 const remain = replaceTeacherInCsv(ls.teacher_username, username, '');
@@ -973,7 +987,7 @@
         // --- TAB 2: HỌC SINH (HỖ TRỢ NHIỀU GIÁO VIÊN QUẢN LÝ 1 HỌC SINH) ---
         function renderStudentTable() {
             const teacherFilter = document.getElementById('filterStudentTeacher').value;
-            const keyword = document.getElementById('searchStudentInput').value.trim().toLowerCase();
+            const keyword = normalizeDashes(document.getElementById('searchStudentInput').value).trim().toLowerCase();
 
             let list = studentsCache;
             if (teacherFilter === '__UNASSIGNED__') {
@@ -1001,9 +1015,9 @@
                     <tr>
                         <td>${idx + 1}</td>
                         <td><input type="text" class="inline-input name-edit" style="width:155px !important;" value="${escapeHtml(s.full_name)}" onchange="updateUserFullName(${s.id}, this.value)"></td>
-                        <td><input type="text" class="inline-input user-code" style="width:135px !important;" value="${escapeHtml(s.username)}" onchange="updateUserUsername(${s.id}, this.value)"></td>
-                        <td><input type="text" class="inline-input" style="width:120px !important;" value="${escapeHtml(s.password)}" onchange="updateUserField(${s.id}, 'password', this.value)"></td>
-                        <td><input type="text" class="inline-input" style="width:85px !important;" value="${escapeHtml(s.class_name || '')}" placeholder="VD: 12A1" onchange="updateUserField(${s.id}, 'class_name', this.value)"></td>
+                        <td><input type="text" class="inline-input user-code" style="width:135px !important;" value="${escapeHtml(s.username)}" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateUserUsername(${s.id}, this.value)"></td>
+                        <td><input type="text" class="inline-input" style="width:120px !important;" value="${escapeHtml(s.password)}" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateUserField(${s.id}, 'password', this.value)"></td>
+                        <td><input type="text" class="inline-input" style="width:85px !important;" value="${escapeHtml(s.class_name || '')}" placeholder="VD: 12A1" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateUserField(${s.id}, 'class_name', this.value)"></td>
                         <td>
                             <div class="multi-assign-cell">
                                 ${renderAssignedTeachersBadges(s.teacher_username)}
@@ -1017,9 +1031,9 @@
 
         async function createStudent() {
             const full_name = document.getElementById('newStudentName').value.trim();
-            const username = document.getElementById('newStudentUser').value.trim();
-            const password = document.getElementById('newStudentPass').value.trim();
-            const class_name = document.getElementById('newStudentClass').value.trim();
+            const username = normalizeDashes(document.getElementById('newStudentUser').value).trim();
+            const password = normalizeDashes(document.getElementById('newStudentPass').value).trim();
+            const class_name = normalizeDashes(document.getElementById('newStudentClass').value).trim();
             const teacher_username = newStudentTeacherUsernames.join(', ');
             const btn = document.getElementById('createStudentBtn');
 
@@ -1103,7 +1117,7 @@
                         <td><span class="badge">${typeLabel} | ${dur} phút</span></td>
                         <td>
                             <div class="class-assign-cell">
-                                <input type="text" class="inline-input" style="width:125px !important;" value="${escapeHtml(ex.class_name || '')}" placeholder="Tất cả lớp" onchange="updateExamField(${ex.id}, 'class_name', this.value)">
+                                <input type="text" class="inline-input" style="width:125px !important;" value="${escapeHtml(ex.class_name || '')}" placeholder="Tất cả lớp" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateExamField(${ex.id}, 'class_name', this.value)">
                                 <button type="button" class="btn-pick green" onclick="openMultiClassModal('exam', ${ex.id})">🏫 Chọn lớp</button>
                             </div>
                         </td>
@@ -1121,7 +1135,7 @@
         async function updateExamField(examId, field, rawValue) {
             const val = field === 'class_name'
                 ? parseCsvList(rawValue).join(', ')
-                : rawValue.trim();
+                : normalizeDashes(rawValue).trim();
 
             const { error } = await supabaseClient.from('exams').update({ [field]: val }).eq('id', examId);
             if (error) {
@@ -1174,7 +1188,7 @@
                         <td>${gBadge} <span style="font-size:12px; color:#555;">(${dur} phút)</span></td>
                         <td>
                             <div class="class-assign-cell">
-                                <input type="text" class="inline-input" style="width:125px !important;" value="${escapeHtml(ls.class_name || '')}" placeholder="Tất cả lớp" onchange="updateLessonField(${ls.id}, 'class_name', this.value)">
+                                <input type="text" class="inline-input" style="width:125px !important;" value="${escapeHtml(ls.class_name || '')}" placeholder="Tất cả lớp" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateLessonField(${ls.id}, 'class_name', this.value)">
                                 <button type="button" class="btn-pick green" onclick="openMultiClassModal('lesson', ${ls.id})">🏫 Chọn lớp</button>
                             </div>
                         </td>
@@ -1192,7 +1206,7 @@
         async function updateLessonField(lessonId, field, rawValue) {
             const val = field === 'class_name'
                 ? parseCsvList(rawValue).join(', ')
-                : rawValue.trim();
+                : normalizeDashes(rawValue).trim();
 
             const { error } = await supabaseClient.from('vocab_lessons').update({ [field]: val }).eq('id', lessonId);
             if (error) {
@@ -1305,7 +1319,7 @@
         function getAllExistingClasses() {
             const set = new Set();
             studentsCache.forEach(s => {
-                if (s.class_name && s.class_name.trim()) set.add(s.class_name.trim());
+                if (s.class_name && s.class_name.trim()) set.add(normalizeDashes(s.class_name).trim());
             });
             examsCache.forEach(e => parseCsvList(e.class_name).forEach(c => set.add(c)));
             lessonsCache.forEach(l => parseCsvList(l.class_name).forEach(c => set.add(c)));
@@ -1401,8 +1415,8 @@
                 allUsersCache.map(u => String(u.username || '').trim().toLowerCase()).filter(Boolean)
             );
             const [examSubsRes, gameSubsRes] = await Promise.all([
-                fetchAllPaginated(() => supabaseClient.from('submissions').select('id, username')),
-                fetchAllPaginated(() => supabaseClient.from('game_submissions').select('id, username'))
+                fetchAllPaginated(() => supabaseClient.from('submissions').select('id, username').order('id', { ascending: true })),
+                fetchAllPaginated(() => supabaseClient.from('game_submissions').select('id, username').order('id', { ascending: true }))
             ]);
 
             const orphanExamIds = (examSubsRes || [])
@@ -1429,6 +1443,6 @@
         loadAllAdminData();
     </script>
     <script src="sound.js"></script>
-    <script>GameSound.playBgm('nhacsanh1');</script>
+    <script>if (window.GameSound && typeof GameSound.playBgm === 'function') GameSound.playBgm('nhacsanh1');</script>
 </body>
 </html>

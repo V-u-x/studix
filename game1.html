@@ -149,9 +149,10 @@
             will-change: transform;
         }
         .bubble-inner {
-            min-width: 112px;
-            height: 112px;
-            padding: 10px 14px;
+            width: 116px;
+            height: 116px;
+            aspect-ratio: 1 / 1;
+            padding: 12px;
             border-radius: 50%;
             background: radial-gradient(circle at 30% 28%, rgba(255,255,255,0.92), rgba(144,224,239,0.72) 55%, rgba(0,150,199,0.85));
             border: 2px solid rgba(255, 255, 255, 0.9);
@@ -162,6 +163,9 @@
             text-align: center;
             font-weight: 800;
             font-size: 16px;
+            line-height: 1.2;
+            word-break: break-word;
+            overflow-wrap: break-word;
             color: #03045e;
             transition: transform 0.12s ease;
         }
@@ -344,17 +348,21 @@
                 .map(t => t.trim().toLowerCase())
                 .filter(Boolean);
 
-            if (!itemList.length) return stuList.length === 0;
+            if (!itemList.length) return true;
             if (!stuList.length) return false;
             return itemList.some(t => stuList.includes(t));
         }
 
+        function normalizeClassToken(str) {
+            return String(str || '').trim().toLowerCase().replace(/^lớp\s+/i, '').trim();
+        }
+
         function matchesClass(itemClassStr, studentClassStr) {
-            if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!itemClassStr || !String(itemClassStr).trim()) return true;
+            const allowed = String(itemClassStr).split(',').map(normalizeClassToken).filter(Boolean);
             if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
-            return stuClass !== '' && allowed.includes(stuClass);
+            const stuClasses = String(studentClassStr || '').split(',').map(normalizeClassToken).filter(Boolean);
+            return stuClasses.some(c => allowed.includes(c));
         }
 
         function formatClock(sec) {
@@ -389,7 +397,7 @@
                 const { data, error } = await supabaseClient
                     .from('vocab_lessons')
                     .select('*')
-                    .or('game_type.is.null,game_type.eq.,game_type.eq.game1')
+                    .or('game_type.is.null,game_type.eq."",game_type.eq.game1')
                     .order('id', { ascending: true })
                     .range(from, from + pageSize - 1);
 
@@ -468,6 +476,7 @@
         }
 
         function selectLesson(index) {
+            if (document.getElementById('lessonScreen').classList.contains('hidden')) return;
             const ls = lessonsCache[index];
             if (!ls) return;
 
@@ -597,6 +606,23 @@
             return anyOther[0] || currentTarget.english_word;
         }
 
+        function getBubbleMetrics(wordText) {
+            const len = String(wordText || '').length;
+            if (len >= 18) return { diameter: 136, fontSize: 12.5 };
+            if (len >= 13) return { diameter: 128, fontSize: 14 };
+            if (len >= 9) return { diameter: 120, fontSize: 15 };
+            return { diameter: 114, fontSize: 16 };
+        }
+
+        function applyBubbleStyle(innerEl, wordText) {
+            const { diameter, fontSize } = getBubbleMetrics(wordText);
+            innerEl.style.width = `${diameter}px`;
+            innerEl.style.height = `${diameter}px`;
+            innerEl.style.fontSize = `${fontSize}px`;
+            innerEl.textContent = wordText;
+            return diameter;
+        }
+
         function createSingleBubble(wordText, startY, preferredLane = null) {
             const stage = document.getElementById('bubbleStage');
             const stageW = window.innerWidth;
@@ -604,23 +630,24 @@
             const lane = preferredLane !== null ? preferredLane : Math.floor(Math.random() * laneCount);
             const laneWidth = (stageW - 40) / laneCount;
 
-            const baseX = Math.max(
-                14,
-                Math.min(stageW - 130, 20 + lane * laneWidth + Math.random() * Math.max(8, laneWidth - 120))
-            );
-
             const el = document.createElement('div');
             el.className = 'bubble';
 
             const inner = document.createElement('div');
             inner.className = 'bubble-inner';
-            inner.textContent = wordText;
+            const diameter = applyBubbleStyle(inner, wordText);
             el.appendChild(inner);
+
+            const baseX = Math.max(
+                14,
+                Math.min(stageW - diameter - 16, 20 + lane * laneWidth + Math.random() * Math.max(8, laneWidth - diameter))
+            );
 
             const bubbleObj = {
                 el,
                 inner,
                 word: wordText,
+                diameter,
                 baseX,
                 x: baseX,
                 y: startY,
@@ -725,20 +752,21 @@
 
             const stageW = window.innerWidth;
             const stageH = window.innerHeight;
-            const topExitY = -125;
 
             for (const b of activeBubbles) {
                 b.y -= b.speedY * dt;
                 b.swayPhase += b.swayFreq * dt;
 
+                const maxLeft = Math.max(8, stageW - (b.diameter || 118) - 10);
                 const rawX = b.baseX + Math.sin(b.swayPhase) * b.swayAmp;
-                b.x = Math.max(8, Math.min(stageW - 125, rawX));
+                b.x = Math.max(8, Math.min(maxLeft, rawX));
 
-                if (b.y < topExitY) {
+                if (b.y < -(b.diameter || 136) - 12) {
                     b.y = stageH + 25;
-                    b.baseX = Math.max(14, Math.min(stageW - 130, 20 + Math.random() * (stageW - 150)));
                     b.word = pickWordForNewBubble(b);
-                    b.inner.textContent = b.word;
+                    b.diameter = applyBubbleStyle(b.inner, b.word);
+                    const nextMaxLeft = Math.max(14, stageW - b.diameter - 16);
+                    b.baseX = Math.max(14, Math.min(nextMaxLeft, 20 + Math.random() * Math.max(10, nextMaxLeft - 20)));
                 }
 
                 b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;

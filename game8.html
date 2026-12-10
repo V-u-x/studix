@@ -15,6 +15,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         body {
@@ -22,6 +23,10 @@
             color: #fff;
             min-height: 100dvh;
             overflow-x: hidden;
+        }
+
+        button, .crater-slot, .mole-actor {
+            touch-action: manipulation;
         }
 
         .hidden { display: none !important; }
@@ -429,7 +434,6 @@
             filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
         }
 
-        /* Chữ tiếng Anh nằm gọn trong khung bảng hologram xanh của chuột */
         .mole-holo-word {
             position: absolute;
             top: 14.5%;
@@ -511,13 +515,13 @@
         .hud-bottom {
             position: relative;
             z-index: 65;
-            min-height: 44px;
-            padding: 4px 16px 8px;
+            min-height: 48px;
+            padding: 6px 16px 12px;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 12px;
-            background: linear-gradient(0deg, rgba(9, 13, 28, 0.9), transparent);
+            background: linear-gradient(0deg, rgba(9, 13, 28, 0.92), transparent);
             cursor: default;
         }
 
@@ -936,7 +940,6 @@
                             const imgData = ctx.getImageData(0, 0, w, h);
                             const data = imgData.data;
 
-                            // Xóa watermark nhỏ góc dưới phải
                             const wmX = Math.floor(w * 0.88);
                             const wmY = Math.floor(h * 0.88);
                             for (let y = wmY; y < h; y++) {
@@ -1184,7 +1187,6 @@
             }
         }
 
-        // Phát hiệu ứng âm thanh đúng / sai từ sound.js
         function playJudgeSound(isCorrect) {
             const key = isCorrect ? 'dung' : 'sai';
             if (window.GameSound) {
@@ -1211,6 +1213,12 @@
             } catch (e) {}
         }
 
+        function stopAllSpeech() {
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+        }
+
         function speakEnglish(word) {
             if (!word || !('speechSynthesis' in window)) return;
             try {
@@ -1233,21 +1241,21 @@
         }
 
         function matchesTeacher(itemTeacherStr, targetUsername) {
-    if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
-    if (!targetUsername || !targetUsername.trim()) return false;
-    const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    return itemTeachers.some(t => userTeachers.includes(t));
-}
+            if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
+            if (!targetUsername || !targetUsername.trim()) return false;
+            const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            return itemTeachers.some(t => userTeachers.includes(t));
+        }
 
-function matchesClass(itemClassStr, studentClassStr) {
-    if (!itemClassStr || !itemClassStr.trim()) return true;
-    const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
-    const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
-    if (!allowed.length) return true;
-    const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
-    return stuClasses.some(sc => allowed.includes(sc));
-}
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
+            const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
+            return stuClasses.some(sc => allowed.includes(sc));
+        }
 
         function resolveGame8Config(lessonObj, metaObj = {}) {
             return {
@@ -1273,9 +1281,7 @@ function matchesClass(itemClassStr, studentClassStr) {
                     .order('id', { ascending: false })
             );
 
-           // ĐOẠN MỚI:
-const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
-
+            const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
             lessonsList = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
 
             const metaRows = await fetchMetaByLessonIds(lessonsList.map(ls => ls.id));
@@ -1334,6 +1340,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
         let timeLeft = 300;
         let totalDuration = 300;
+        let endTimestamp = 0;
         let timerInterval = null;
         let countdownTimeout = null;
         let countdownToken = 0;
@@ -1344,6 +1351,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         let waveToken = 0;
         let waveLock = true;
         let sessionEnded = false;
+        let isStartingLesson = false;
 
         let activeSlotMap = {};
 
@@ -1360,17 +1368,17 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             return Math.round(val * 100) / 100;
         }
 
-        // Sinh 8 vị trí hố phân bố ngẫu nhiên trên bãi mặt trăng, không đè nhau và tránh trạm vũ trụ bên phải
+        // Sinh 8 vị trí hố ngẫu nhiên, giữ khoảng cách an toàn phía trên thanh nút dưới
         function generateOrganicCraterPositions() {
             const baseZones = [
-                { cx: 15, cy: 43 },
-                { cx: 43, cy: 41 },
-                { cx: 70, cy: 44 },
-                { cx: 24, cy: 66 },
-                { cx: 54, cy: 65 },
-                { cx: 83, cy: 67 },
-                { cx: 20, cy: 91 },
-                { cx: 64, cy: 91 }
+                { cx: 15, cy: 39 },
+                { cx: 43, cy: 38 },
+                { cx: 70, cy: 40 },
+                { cx: 24, cy: 60 },
+                { cx: 54, cy: 59 },
+                { cx: 83, cy: 61 },
+                { cx: 21, cy: 81 },
+                { cx: 63, cy: 81 }
             ];
 
             const placed = [];
@@ -1382,15 +1390,14 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
                 for (let attempt = 0; attempt < 45; attempt++) {
                     const rx = Math.max(12, Math.min(88, z.cx + (Math.random() * 10 - 5)));
-                    const ry = Math.max(39, Math.min(94, z.cy + (Math.random() * 8 - 4)));
+                    const ry = Math.max(36, Math.min(84, z.cy + (Math.random() * 6 - 3)));
 
-                    // Tránh vùng trạm vũ trụ ở góc trên phải
-                    if (rx > 76 && ry < 52) continue;
+                    if (rx > 76 && ry < 48) continue;
 
                     const tooClose = placed.some(p => {
                         const dx = Math.abs(p.x - rx);
                         const dy = Math.abs(p.y - ry);
-                        return dx < 18 && dy < 20;
+                        return dx < 18 && dy < 17;
                     });
 
                     if (!tooClose) {
@@ -1403,7 +1410,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                     best = { x: z.cx, y: z.cy };
                 }
 
-                const depthRatio = (best.y - 39) / (94 - 39);
+                const depthRatio = (best.y - 36) / (84 - 36);
                 best.scale = (0.82 + depthRatio * 0.22).toFixed(3);
                 best.zIndex = Math.round(10 + best.y);
                 placed.push(best);
@@ -1503,123 +1510,133 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         }
 
         async function startLesson(lessonId) {
-            await assetsReadyPromise;
+            if (isStartingLesson) return;
+            isStartingLesson = true;
 
-            const [lessonRes, words] = await Promise.all([
-                supabaseClient
-                    .from('vocab_lessons')
-                    .select('*')
-                    .eq('id', lessonId)
-                    .single(),
-                fetchAllPaginated(() =>
+            try {
+                await assetsReadyPromise;
+
+                const [lessonRes, words] = await Promise.all([
                     supabaseClient
-                        .from('vocab_words')
+                        .from('vocab_lessons')
                         .select('*')
-                        .eq('lesson_id', lessonId)
-                        .order('id', { ascending: true })
-                )
-            ]);
+                        .eq('id', lessonId)
+                        .single(),
+                    fetchAllPaginated(() =>
+                        supabaseClient
+                            .from('vocab_words')
+                            .select('*')
+                            .eq('lesson_id', lessonId)
+                            .order('id', { ascending: true })
+                    )
+                ]);
 
-            activeLesson = lessonRes.data || lessonsList.find(l => l.id === lessonId);
-            if (!activeLesson) return;
+                activeLesson = lessonRes.data || lessonsList.find(l => l.id === lessonId);
+                if (!activeLesson) return;
 
-            if (!words || !words.length) {
-                alert('Bài học này chưa có câu hỏi nào!');
-                return;
+                if (!words || !words.length) {
+                    alert('Bài học này chưa có câu hỏi nào!');
+                    return;
+                }
+
+                let meta = { ...(lessonMetaMap[lessonId] || {}) };
+                const metaRow = words.find(w => w.english_word === '__GAME8_META__');
+                if (metaRow && metaRow.meaning) {
+                    try {
+                        meta = { ...meta, ...JSON.parse(metaRow.meaning) };
+                        lessonMetaMap[lessonId] = meta;
+                    } catch (e) {}
+                }
+
+                gameConfig = resolveGame8Config(activeLesson, meta);
+
+                const contentRows = words.filter(w => w.english_word !== '__GAME8_META__');
+                const targetRows = contentRows.filter(w => w.meaning && w.meaning.trim() !== '');
+                const decoyRows = contentRows.filter(w => !w.meaning || w.meaning.trim() === '');
+
+                if (!targetRows.length) {
+                    alert('Bài học này chưa có câu hỏi hợp lệ!');
+                    return;
+                }
+
+                allQuestions = shuffleArray(targetRows.map((w, idx) => ({
+                    qIdx: idx,
+                    meaning: w.meaning.trim(),
+                    en: w.english_word.trim()
+                })));
+
+                distractorPool = [
+                    ...new Set([
+                        ...decoyRows.map(d => d.english_word.trim()).filter(Boolean),
+                        ...allQuestions.map(q => q.en)
+                    ])
+                ];
+
+                questionProgress = allQuestions.map(q => ({
+                    meaning: q.meaning,
+                    correct: q.en,
+                    wrongTries: [],
+                    isCorrect: false,
+                    status: 'Chưa hoàn thành'
+                }));
+
+                clearWaveTimers();
+                clearInterval(timerInterval);
+                clearTimeout(countdownTimeout);
+                stopAllSpeech();
+                hideHammerImmediate();
+                countdownToken++;
+
+                currentQIdx = 0;
+                comboStreak = 0;
+                maxComboReached = 0;
+                isGoldenHammer = false;
+                sessionEnded = false;
+                waveLock = true;
+
+                const startSc = Number(activeLesson.start_score ?? 0);
+                const maxSc = Number(activeLesson.max_score ?? 10);
+                score = maxSc > 0 ? Math.min(roundScore(startSc), maxSc) : roundScore(startSc);
+
+                totalDuration = (activeLesson.duration || 5) * 60;
+                timeLeft = totalDuration;
+
+                buildCraterSlots();
+                renderHammerGraphic();
+                renderHud();
+
+                document.getElementById('hudLessonTitle').textContent = activeLesson.title;
+                document.getElementById('questionText').textContent = 'Chuẩn bị sẵn sàng...';
+                document.getElementById('waveBarFill').style.width = '100%';
+                document.getElementById('selectScreen').classList.add('hidden');
+                document.getElementById('summaryModal').classList.add('hidden');
+                document.getElementById('arenaWrapper').classList.remove('hidden');
+                document.getElementById('fxLayer').innerHTML = '';
+
+                if (window.GameSound) GameSound.playBgm('nhacgame8');
+
+                runStartCountdown(() => {
+                    if (sessionEnded) return;
+                    startTimer();
+                    loadQuestion(0);
+                });
+            } finally {
+                isStartingLesson = false;
             }
-
-            let meta = { ...(lessonMetaMap[lessonId] || {}) };
-            const metaRow = words.find(w => w.english_word === '__GAME8_META__');
-            if (metaRow && metaRow.meaning) {
-                try {
-                    meta = { ...meta, ...JSON.parse(metaRow.meaning) };
-                    lessonMetaMap[lessonId] = meta;
-                } catch (e) {}
-            }
-
-            gameConfig = resolveGame8Config(activeLesson, meta);
-
-            const contentRows = words.filter(w => w.english_word !== '__GAME8_META__');
-            const targetRows = contentRows.filter(w => w.meaning && w.meaning.trim() !== '');
-            const decoyRows = contentRows.filter(w => !w.meaning || w.meaning.trim() === '');
-
-            if (!targetRows.length) {
-                alert('Bài học này chưa có câu hỏi hợp lệ!');
-                return;
-            }
-
-            allQuestions = shuffleArray(targetRows.map((w, idx) => ({
-                qIdx: idx,
-                meaning: w.meaning.trim(),
-                en: w.english_word.trim()
-            })));
-
-            distractorPool = [
-                ...new Set([
-                    ...decoyRows.map(d => d.english_word.trim()).filter(Boolean),
-                    ...allQuestions.map(q => q.en)
-                ])
-            ];
-
-            questionProgress = allQuestions.map(q => ({
-                meaning: q.meaning,
-                correct: q.en,
-                wrongTries: [],
-                isCorrect: false,
-                status: 'Chưa hoàn thành'
-            }));
-
-            clearWaveTimers();
-            clearInterval(timerInterval);
-            clearTimeout(countdownTimeout);
-            countdownToken++;
-
-            currentQIdx = 0;
-            comboStreak = 0;
-            maxComboReached = 0;
-            isGoldenHammer = false;
-            sessionEnded = false;
-            waveLock = true;
-
-            const startSc = Number(activeLesson.start_score ?? 0);
-            const maxSc = Number(activeLesson.max_score ?? 10);
-            score = maxSc > 0 ? Math.min(roundScore(startSc), maxSc) : roundScore(startSc);
-
-            totalDuration = (activeLesson.duration || 5) * 60;
-            timeLeft = totalDuration;
-
-            buildCraterSlots();
-            renderHammerGraphic();
-            renderHud();
-
-            document.getElementById('hudLessonTitle').textContent = activeLesson.title;
-            document.getElementById('questionText').textContent = 'Chuẩn bị sẵn sàng...';
-            document.getElementById('waveBarFill').style.width = '100%';
-            document.getElementById('selectScreen').classList.add('hidden');
-            document.getElementById('summaryModal').classList.add('hidden');
-            document.getElementById('arenaWrapper').classList.remove('hidden');
-            document.getElementById('fxLayer').innerHTML = '';
-
-            if (window.GameSound) GameSound.playBgm('nhacgame8');
-
-            runStartCountdown(() => {
-                if (sessionEnded) return;
-                startTimer();
-                loadQuestion(0);
-            });
         }
 
         function startTimer() {
             clearInterval(timerInterval);
+            endTimestamp = Date.now() + totalDuration * 1000;
             renderHud();
             timerInterval = setInterval(() => {
                 if (sessionEnded) return;
-                timeLeft--;
+                timeLeft = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
                 renderHud();
                 if (timeLeft <= 0) {
                     finishGame(false, 'Hết giờ thi đấu!');
                 }
-            }, 1000);
+            }, 250);
         }
 
         function renderHud() {
@@ -1628,13 +1645,12 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             document.getElementById('hudScore').textContent = maxSc > 0 ? `${score}/${maxSc}` : `${score}`;
 
             const comboEl = document.getElementById('hudCombo');
-            const modStreak = comboStreak % gameConfig.comboTarget;
             if (isGoldenHammer) {
                 comboEl.className = 'hud-pill combo-pill combo-gold';
                 comboEl.textContent = `🔨 BÚA VÀNG (COMBO x${comboStreak})!`;
             } else {
                 comboEl.className = 'hud-pill combo-pill';
-                comboEl.textContent = `⚡ COMBO: ${modStreak}/${gameConfig.comboTarget}`;
+                comboEl.textContent = `⚡ COMBO: ${comboStreak}/${gameConfig.comboTarget}`;
             }
 
             const mins = Math.floor(Math.max(0, timeLeft) / 60);
@@ -1691,7 +1707,6 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             document.getElementById('questionText').textContent = qObj.meaning;
             renderHud();
 
-            // Chỉ tự động đọc từ tiếng Anh 1 lần duy nhất lúc đầu câu hỏi
             speakEnglish(qObj.en);
             spawnMoleWave();
         }
@@ -1812,31 +1827,31 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                 comboStreak++;
                 if (comboStreak > maxComboReached) maxComboReached = comboStreak;
 
-                const reachedComboMilestone =
-                    comboStreak >= gameConfig.comboTarget &&
-                    comboStreak % gameConfig.comboTarget === 0;
-
-                if (reachedComboMilestone) {
+                // Khi đủ comboTarget sẽ kích hoạt Búa Vàng và mọi cú đập Búa Vàng đều nhận thưởng comboBonus
+                if (comboStreak >= gameConfig.comboTarget && !isGoldenHammer) {
                     isGoldenHammer = true;
                     renderHammerGraphic();
                 }
 
-                const bonusEarned = reachedComboMilestone ? gameConfig.comboBonus : 0;
+                const hasGoldenBonus = isGoldenHammer && gameConfig.comboBonus > 0;
+                const bonusEarned = isGoldenHammer ? gameConfig.comboBonus : 0;
                 const totalEarned = plusPt + bonusEarned;
 
                 let nextScore = roundScore(score + totalEarned);
                 if (maxSc > 0 && nextScore > maxSc) nextScore = maxSc;
                 score = nextScore;
 
-                spawnShockRing(hitX, hitY, reachedComboMilestone || isGoldenHammer);
-                spawnStarBurst(hitX, hitY, reachedComboMilestone ? 14 : 8);
+                spawnShockRing(hitX, hitY, isGoldenHammer);
+                spawnStarBurst(hitX, hitY, isGoldenHammer ? 14 : 8);
 
-                if (reachedComboMilestone) {
+                if (isGoldenHammer) {
                     triggerScreenShake();
                     spawnFloatingText(
                         hitX,
                         hitY - 26,
-                        `🔨 BÚA VÀNG x${comboStreak}! +${roundScore(totalEarned)}đ`,
+                        hasGoldenBonus
+                            ? `🔨 BÚA VÀNG x${comboStreak}! +${roundScore(totalEarned)}đ`
+                            : `🔨 BÚA VÀNG x${comboStreak}! +${plusPt}đ`,
                         'golden-bonus'
                     );
                 } else {
@@ -1893,13 +1908,13 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         }
 
         function rearrangeCratersAndWave() {
-            if (sessionEnded || !document.getElementById('countdownOverlay').classList.contains('hidden')) return;
+            if (sessionEnded || waveLock || questionProgress[currentQIdx]?.isCorrect || !document.getElementById('countdownOverlay').classList.contains('hidden')) return;
             applyRandomCraterLayout();
             spawnMoleWave();
         }
 
         function skipCurrentQuestion() {
-            if (sessionEnded || !document.getElementById('countdownOverlay').classList.contains('hidden')) return;
+            if (sessionEnded || questionProgress[currentQIdx]?.isCorrect || !document.getElementById('countdownOverlay').classList.contains('hidden')) return;
             clearWaveTimers();
             waveLock = true;
             const prog = questionProgress[currentQIdx];
@@ -1913,14 +1928,46 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             loadQuestion(currentQIdx + 1);
         }
 
-        // ================= ĐIỀU KHIỂN BÚA & HIỆU ỨNG =================
+        // ================= ĐIỀU KHIỂN BÚA (CHUỘT & CẢM ỨNG) & HIỆU ỨNG =================
         const arenaStageEl = document.getElementById('arenaStage');
         const hammerEl = document.getElementById('hammerCursor');
+        let isTouchInput = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+        let lastTouchTime = 0;
+        let hammerHideTimer = null;
 
-        arenaStageEl.addEventListener('mousemove', (e) => {
+        function hideHammerImmediate() {
+            clearTimeout(hammerHideTimer);
+            hammerHideTimer = null;
+            hammerEl.classList.add('hidden');
+            hammerEl.classList.remove('smashing');
+        }
+
+        arenaStageEl.addEventListener('touchstart', () => {
+            isTouchInput = true;
+            lastTouchTime = Date.now();
+        }, { passive: true });
+
+        arenaStageEl.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+                isTouchInput = true;
+                lastTouchTime = Date.now();
+            } else if (e.pointerType === 'mouse') {
+                isTouchInput = false;
+            }
+        }, { passive: true });
+
+        arenaStageEl.addEventListener('pointermove', (e) => {
             if (sessionEnded) return;
+            if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+                isTouchInput = true;
+                lastTouchTime = Date.now();
+                return;
+            }
+            if (Date.now() - lastTouchTime < 800) return;
+            isTouchInput = false;
+
             if (e.target.closest('.hud-top, .question-zone, .hud-bottom, .modal-backdrop, .countdown-overlay')) {
-                hammerEl.classList.add('hidden');
+                hideHammerImmediate();
                 return;
             }
             hammerEl.classList.remove('hidden');
@@ -1929,16 +1976,25 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         });
 
         arenaStageEl.addEventListener('mouseleave', () => {
-            hammerEl.classList.add('hidden');
+            hideHammerImmediate();
         });
 
         function triggerHammerSmash(x, y) {
+            clearTimeout(hammerHideTimer);
             hammerEl.classList.remove('hidden');
             hammerEl.style.left = `${x}px`;
             hammerEl.style.top = `${y}px`;
             hammerEl.classList.remove('smashing');
             void hammerEl.offsetWidth;
             hammerEl.classList.add('smashing');
+
+            // Trên màn hình cảm ứng: tự động ẩn búa ngay sau khi vung đập xong để không bị kẹt trên màn hình
+            const coarseNoHover = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+            if (isTouchInput || coarseNoHover || Date.now() - lastTouchTime < 800) {
+                hammerHideTimer = setTimeout(() => {
+                    hideHammerImmediate();
+                }, 280);
+            }
         }
 
         function triggerScreenShake() {
@@ -1993,9 +2049,10 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             clearInterval(timerInterval);
             clearWaveTimers();
             clearTimeout(countdownTimeout);
+            stopAllSpeech();
+            hideHammerImmediate();
             countdownToken++;
             document.getElementById('countdownOverlay').classList.add('hidden');
-            hammerEl.classList.add('hidden');
 
             const timeSpent = Math.max(1, totalDuration - Math.max(0, timeLeft));
             const totalQ = allQuestions.length;
@@ -2035,7 +2092,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             document.getElementById('summaryModal').classList.remove('hidden');
 
             try {
-                await supabaseClient.from('game_submissions').insert([{
+                const { error } = await supabaseClient.from('game_submissions').insert([{
                     game_name: 'Game 8: Đập Chuột Vũ Trụ',
                     username: currentUser.username,
                     student_name: currentUser.full_name,
@@ -2047,6 +2104,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                     time_spent: timeSpent,
                     details: JSON.stringify(questionProgress)
                 }]);
+                if (error) console.error('Save submission error:', error);
             } catch (e) {}
         }
 
@@ -2055,14 +2113,17 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             clearInterval(timerInterval);
             clearWaveTimers();
             clearTimeout(countdownTimeout);
+            stopAllSpeech();
+            hideHammerImmediate();
             countdownToken++;
             sessionEnded = true;
             document.getElementById('countdownOverlay').classList.add('hidden');
-            hammerEl.classList.add('hidden');
             backToLessonList();
         }
 
         function backToLessonList() {
+            stopAllSpeech();
+            hideHammerImmediate();
             document.getElementById('summaryModal').classList.add('hidden');
             document.getElementById('arenaWrapper').classList.add('hidden');
             document.getElementById('selectScreen').classList.remove('hidden');
@@ -2072,6 +2133,14 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         function replayCurrentLesson() {
             if (activeLesson) startLesson(activeLesson.id);
         }
+
+        window.addEventListener('pagehide', () => {
+            clearInterval(timerInterval);
+            clearWaveTimers();
+            clearTimeout(countdownTimeout);
+            stopAllSpeech();
+            hideHammerImmediate();
+        });
 
         if (currentUser) loadLessons();
     </script>

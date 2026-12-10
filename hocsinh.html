@@ -98,6 +98,25 @@
             document.getElementById('studentTag').textContent = currentUser.full_name;
         }
 
+        function normalizeDashes(str) {
+            return String(str ?? '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+        }
+
+        document.addEventListener('input', (e) => {
+            const el = e.target;
+            if (!el || el.tagName !== 'INPUT' || el.type !== 'text') return;
+            const raw = el.value;
+            const fixed = normalizeDashes(raw);
+            if (raw !== fixed) {
+                const start = el.selectionStart;
+                const end = el.selectionEnd;
+                el.value = fixed;
+                if (typeof start === 'number' && typeof end === 'number') {
+                    try { el.setSelectionRange(start, end); } catch (_) {}
+                }
+            }
+        });
+
         let currentExam = null;
         let parsedTn2025 = null;
         let isSubmitted = false;
@@ -180,7 +199,7 @@
                         sheet.innerHTML += `
                             <div class="sa-row">
                                 <span class="q-num">Câu ${i}:</span>
-                                <input type="text" id="p3_q${i}" inputmode="decimal" placeholder="Nhập đáp số...">
+                                <input type="text" id="p3_q${i}" inputmode="decimal" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Nhập đáp số...">
                             </div>`;
                     }
                 }
@@ -294,7 +313,7 @@
         }
 
         function normalizeShortAnswer(val) {
-            return String(val || '').trim().replace(/,/g, '.').replace(/\s+/g, '').toLowerCase();
+            return normalizeDashes(val).trim().replace(/,/g, '.').replace(/\s+/g, '').toLowerCase();
         }
 
         async function submitExam(isAutoSubmit = false) {
@@ -354,7 +373,7 @@
                 const p3Details = [];
                 for (let i = 1; i <= p3Ans.length; i++) {
                     const inputEl = document.getElementById(`p3_q${i}`);
-                    const userRaw = inputEl ? inputEl.value.trim() : '';
+                    const userRaw = inputEl ? normalizeDashes(inputEl.value).trim() : '';
                     const uNorm = normalizeShortAnswer(userRaw);
                     const kNorm = normalizeShortAnswer(p3Ans[i - 1]);
                     const isNumEqual = uNorm !== '' && !isNaN(Number(uNorm)) && !isNaN(Number(kNorm)) && Math.abs(Number(uNorm) - Number(kNorm)) < 1e-6;

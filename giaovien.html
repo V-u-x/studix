@@ -145,7 +145,7 @@
                 <input type="text" id="examTitle" placeholder="VD: Đề thi thử TN THPT 2025 - Số 01">
 
                 <label>Giao cho lớp (để trống = Tất cả lớp, nhiều lớp cách nhau dấu phẩy):</label>
-                <input type="text" id="examClassInput" placeholder="VD: 12A1 hoặc 12A1, 12A2">
+                <input type="text" id="examClassInput" placeholder="VD: 12A1 hoặc 12A1, 12A2" autocorrect="off" autocapitalize="none" spellcheck="false">
                 <div class="chip-bar" id="examClassChips"></div>
 
                 <div class="row-2">
@@ -286,7 +286,7 @@
                 </div>
 
                 <label>Giao cho lớp (để trống = Tất cả lớp, nhiều lớp cách nhau dấu phẩy):</label>
-                <input type="text" id="lessonClassInput" placeholder="VD: 12A1 hoặc 12A1, 12A2">
+                <input type="text" id="lessonClassInput" placeholder="VD: 12A1 hoặc 12A1, 12A2" autocorrect="off" autocapitalize="none" spellcheck="false">
                 <div class="chip-bar" id="lessonClassChips"></div>
 
                 <div class="row-2">
@@ -551,13 +551,13 @@
                 <input type="text" id="newStudentFullName" placeholder="VD: Nguyễn Văn An">
 
                 <label>Tên đăng nhập (Username):</label>
-                <input type="text" id="newStudentUsername" placeholder="VD: an_12a1">
+                <input type="text" id="newStudentUsername" placeholder="VD: an_12a1" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <label>Mật khẩu đăng nhập:</label>
-                <input type="text" id="newStudentPassword" placeholder="VD: 123456">
+                <input type="text" id="newStudentPassword" placeholder="VD: 123456" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <label>Lớp học (tùy chọn):</label>
-                <input type="text" id="newStudentClass" placeholder="VD: 12A1">
+                <input type="text" id="newStudentClass" placeholder="VD: 12A1" autocorrect="off" autocapitalize="none" spellcheck="false">
                 <div class="chip-bar" id="studentFormClassChips"></div>
 
                 <button class="btn btn-green" id="createStudentBtn" onclick="createStudentAccount()">+ Tạo tài khoản học sinh</button>
@@ -565,7 +565,7 @@
                 <details class="bulk-box">
                     <summary>Tạo nhanh hàng loạt nhiều học sinh cùng lúc</summary>
                     <p style="font-size:12px; color:#555; margin-bottom:4px;">Mỗi dòng 1 học sinh theo mẫu: <b>Họ và tên - Tên đăng nhập - Mật khẩu - Lớp</b> (có thể bỏ trống lớp).</p>
-                    <textarea id="bulkStudentsInput" style="height:105px;" placeholder="Nguyễn Văn An - an12a1 - 123456 - 12A1&#10;Trần Thị Bình - binh12a1 - 123456 - 12A1&#10;Lê Hoàng Nam - nam12a2 - 123456 - 12A2"></textarea>
+                    <textarea id="bulkStudentsInput" style="height:105px;" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Nguyễn Văn An - an12a1 - 123456 - 12A1&#10;Trần Thị Bình - binh12a1 - 123456 - 12A1&#10;Lê Hoàng Nam - nam12a2 - 123456 - 12A2"></textarea>
                     <button class="btn" id="createBulkStudentsBtn" onclick="createBulkStudents()">Tạo danh sách tài khoản</button>
                 </details>
             </div>
@@ -618,7 +618,7 @@
                     </div>
                     <div style="flex:1;">
                         <label>Giao cho lớp:</label>
-                        <input type="text" id="editExamClassInput" placeholder="Tất cả lớp">
+                        <input type="text" id="editExamClassInput" placeholder="Tất cả lớp" autocorrect="off" autocapitalize="none" spellcheck="false">
                     </div>
                 </div>
 
@@ -723,7 +723,7 @@
                 </div>
 
                 <label>Giao cho lớp (để trống = Tất cả lớp):</label>
-                <input type="text" id="editLessonClassInput" placeholder="VD: 12A1, 12A2">
+                <input type="text" id="editLessonClassInput" placeholder="VD: 12A1, 12A2" autocorrect="off" autocapitalize="none" spellcheck="false">
 
                 <div id="editLessonGridSizeWrap" class="hidden">
                     <label>Kích cỡ bảng chữ cái (N × N, từ 3×3 đến 30×30):</label>
@@ -988,6 +988,44 @@
             document.getElementById('teacherHeaderName').textContent = `${currentTeacher.full_name} (${currentTeacher.username})`;
         }
 
+        // Chuẩn hóa mọi ký tự gạch ngang trên iPhone (en-dash, em-dash, minus...) về dấu '-' chuẩn
+        function normalizeDashes(str) {
+            return String(str ?? '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+        }
+
+        // Tự động chuẩn hóa dấu '-' khi nhập/dán trên iPhone ở các ô nhập liệu văn bản
+        document.addEventListener('input', (e) => {
+            const el = e.target;
+            if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+            if (el.tagName === 'INPUT' && el.type !== 'text') return;
+            const raw = el.value;
+            const fixed = normalizeDashes(raw);
+            if (raw !== fixed) {
+                const start = el.selectionStart;
+                const end = el.selectionEnd;
+                el.value = fixed;
+                if (typeof start === 'number' && typeof end === 'number') {
+                    try { el.setSelectionRange(start, end); } catch (_) {}
+                }
+            }
+        });
+
+        // Tải toàn bộ dữ liệu vượt ngưỡng 1000 dòng mặc định của Supabase PostgREST
+        async function fetchAllPaginated(buildQueryFn) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+            while (true) {
+                const { data, error } = await buildQueryFn().range(from, from + pageSize - 1);
+                if (error) return { data: allRows, error };
+                if (!data || data.length === 0) break;
+                allRows = allRows.concat(data);
+                if (data.length < pageSize) break;
+                from += pageSize;
+            }
+            return { data: allRows, error: null };
+        }
+
         function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -1049,7 +1087,7 @@
         }
 
         function normalizeShortAnswer(val) {
-            return String(val || '').trim().replace(/,/g, '.').replace(/\s+/g, '').toLowerCase();
+            return normalizeDashes(val).trim().replace(/,/g, '.').replace(/\s+/g, '').toLowerCase();
         }
 
         function cleanEnglishLetters(str) {
@@ -1074,7 +1112,7 @@
                 inp.value = className;
                 return;
             }
-            const list = inp.value.split(',').map(c => c.trim()).filter(Boolean);
+            const list = normalizeDashes(inp.value).split(',').map(c => c.trim()).filter(Boolean);
             const idx = list.findIndex(c => c.toLowerCase() === className.toLowerCase());
             if (idx >= 0) {
                 list.splice(idx, 1);
@@ -1157,7 +1195,7 @@
                 html += `
                     <div class="sa-item">
                         <label>Câu ${i}:</label>
-                        <input type="text" id="p3_${i}" placeholder="VD: 12.5">
+                        <input type="text" id="p3_${i}" placeholder="VD: 12.5" autocorrect="off" autocapitalize="none" spellcheck="false">
                     </div>`;
             }
             container.innerHTML = html;
@@ -1165,7 +1203,7 @@
 
         async function uploadExam() {
             const title = document.getElementById('examTitle').value.trim();
-            const class_name = document.getElementById('examClassInput').value.trim();
+            const class_name = normalizeDashes(document.getElementById('examClassInput').value).trim();
             const duration = parseInt(document.getElementById('examDuration').value);
             const examType = document.getElementById('examType').value;
             const file = document.getElementById('pdfInput').files[0];
@@ -1202,7 +1240,7 @@
                 const p3Point = parseFloat(document.getElementById('p3Point').value) || 0;
                 const p3Answers = [];
                 for (let i = 1; i <= p3Count; i++) {
-                    const val = document.getElementById(`p3_${i}`).value.trim();
+                    const val = normalizeDashes(document.getElementById(`p3_${i}`).value).trim();
                     if (!val) { alert(`Vui lòng nhập đáp án cho Câu ${i} ở Phần III!`); return; }
                     p3Answers.push(val);
                 }
@@ -1332,7 +1370,7 @@
                 html += `
                     <div class="sa-item">
                         <label>Câu ${i}:</label>
-                        <input type="text" id="edit_p3_${i}" value="${safeVal}" placeholder="VD: 12.5">
+                        <input type="text" id="edit_p3_${i}" value="${safeVal}" placeholder="VD: 12.5" autocorrect="off" autocapitalize="none" spellcheck="false">
                     </div>`;
             }
             container.innerHTML = html;
@@ -1405,7 +1443,7 @@
         async function saveEditedExam() {
             if (!activeEditExam) return;
             const title = document.getElementById('editExamTitle').value.trim();
-            const class_name = document.getElementById('editExamClassInput').value.trim();
+            const class_name = normalizeDashes(document.getElementById('editExamClassInput').value).trim();
             const duration = parseInt(document.getElementById('editExamDuration').value);
             const examType = document.getElementById('editExamType').value;
             const newPdfFile = document.getElementById('editPdfInput').files[0];
@@ -1445,7 +1483,7 @@
                 const p3Point = parseFloat(document.getElementById('editP3Point').value) || 0;
                 const p3Answers = [];
                 for (let i = 1; i <= p3Count; i++) {
-                    const val = document.getElementById(`edit_p3_${i}`).value.trim();
+                    const val = normalizeDashes(document.getElementById(`edit_p3_${i}`).value).trim();
                     if (!val) { alert(`Vui lòng nhập đáp án cho Câu ${i} ở Phần III!`); return; }
                     p3Answers.push(val);
                 }
@@ -1478,7 +1516,7 @@
                 updatedPdfUrl = urlData.publicUrl;
 
                 if (activeEditExam.pdf_url && activeEditExam.pdf_url.startsWith('http')) {
-                    const oldFile = activeEditExam.pdf_url.split('/').pop();
+                    const oldFile = activeEditExam.pdf_url.split('?')[0].split('/').pop();
                     if (oldFile) await supabaseClient.storage.from('dethi-pdfs').remove([oldFile]);
                 }
             }
@@ -1603,7 +1641,8 @@
 
         async function updateExamClass(inputEl) {
             const examId = inputEl.dataset.id;
-            const newClass = inputEl.value.trim();
+            const newClass = normalizeDashes(inputEl.value).trim();
+            inputEl.value = newClass;
             const { error } = await supabaseClient.from('exams').update({ class_name: newClass }).eq('id', examId);
             if (error) {
                 alert('Lỗi cập nhật lớp cho đề thi: ' + error.message);
@@ -1617,7 +1656,7 @@
             const exam = myExamsCache.find(ex => String(ex.id) === String(id));
             if (!confirm('Bạn chắc chắn muốn xóa đề thi này?')) return;
             if (exam && exam.pdf_url && exam.pdf_url.startsWith('http')) {
-                const fileName = exam.pdf_url.split('/').pop();
+                const fileName = exam.pdf_url.split('?')[0].split('/').pop();
                 if (fileName) await supabaseClient.storage.from('dethi-pdfs').remove([fileName]);
             }
             const { error } = await supabaseClient.from('exams').delete().eq('id', id);
@@ -1834,7 +1873,7 @@
 
         function parseG5BulkLines(rawText) {
             const rows = [];
-            const lines = String(rawText || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const lines = normalizeDashes(rawText).split('\n').map(l => l.trim()).filter(Boolean);
 
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i];
@@ -1934,7 +1973,7 @@
             }
 
             if (bulkInputId) {
-                const bulkRaw = document.getElementById(bulkInputId).value.trim();
+                const bulkRaw = normalizeDashes(document.getElementById(bulkInputId).value).trim();
                 if (bulkRaw) {
                     const lines = bulkRaw.split('\n').map(l => l.trim()).filter(Boolean);
                     for (let i = 0; i < lines.length; i++) {
@@ -2098,7 +2137,8 @@
 
         function parseTargetLines(rawText) {
             const rows = [];
-            for (const line of rawText.split('\n')) {
+            const normalized = normalizeDashes(rawText);
+            for (const line of normalized.split('\n')) {
                 const parts = line.split('-');
                 if (parts.length >= 2) {
                     const meaning = parts[0].trim();
@@ -2110,7 +2150,7 @@
         }
 
         function parseDistractorList(rawText) {
-            return rawText.split(/[\n,;]+/).map(w => w.trim()).filter(Boolean).map(english_word => ({
+            return normalizeDashes(rawText).split(/[\n,;]+/).map(w => w.trim()).filter(Boolean).map(english_word => ({
                 meaning: '',
                 english_word
             }));
@@ -2121,7 +2161,7 @@
         }
 
         function canFitWordsInGrid(wordsArr, size) {
-            const dirs = [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+            const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
             const sorted = [...wordsArr].sort((a, b) => b.length - a.length);
             for (let attempt = 0; attempt < 150; attempt++) {
                 const grid = Array.from({ length: size }, () => Array(size).fill(''));
@@ -2157,7 +2197,7 @@
         async function createLesson() {
             const game_type = document.getElementById('lessonGameType').value;
             const title = document.getElementById('lessonTitle').value.trim();
-            const class_name = document.getElementById('lessonClassInput').value.trim();
+            const class_name = normalizeDashes(document.getElementById('lessonClassInput').value).trim();
             const duration = parseInt(document.getElementById('lessonDuration').value) || 5;
             const max_score = parseFloat(document.getElementById('maxScore').value) || 0;
             const start_score = parseFloat(document.getElementById('startScore').value) || 0;
@@ -2516,10 +2556,13 @@
 
             let lessonWords = allLessonWordsCache.filter(w => w.lesson_id === ls.id);
             if (isG6 || isG7 || isG8 || isWs) {
-                const { data: freshWords } = await supabaseClient
-                    .from('vocab_words')
-                    .select('id, lesson_id, meaning, english_word')
-                    .eq('lesson_id', ls.id);
+                const { data: freshWords } = await fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('id, lesson_id, meaning, english_word')
+                        .eq('lesson_id', ls.id)
+                        .order('id', { ascending: true })
+                );
                 if (Array.isArray(freshWords)) {
                     lessonWords = freshWords;
                 }
@@ -2560,7 +2603,7 @@
             if (!activeEditLesson) return;
 
             const title = document.getElementById('editLessonTitle').value.trim();
-            const class_name = document.getElementById('editLessonClassInput').value.trim();
+            const class_name = normalizeDashes(document.getElementById('editLessonClassInput').value).trim();
             const duration = parseInt(document.getElementById('editLessonDuration').value);
             const max_score = parseFloat(document.getElementById('editLessonMaxScore').value);
             const start_score = parseFloat(document.getElementById('editLessonStartScore').value);
@@ -2583,10 +2626,13 @@
 
             let freshLessonWords = allLessonWordsCache.filter(w => w.lesson_id === activeEditLesson.id);
             if (['game2', 'game6', 'game7', 'game8'].includes(activeEditLesson.game_type)) {
-                const { data: fetchedWords } = await supabaseClient
-                    .from('vocab_words')
-                    .select('id, lesson_id, meaning, english_word')
-                    .eq('lesson_id', activeEditLesson.id);
+                const { data: fetchedWords } = await fetchAllPaginated(() =>
+                    supabaseClient
+                        .from('vocab_words')
+                        .select('id, lesson_id, meaning, english_word')
+                        .eq('lesson_id', activeEditLesson.id)
+                        .order('id', { ascending: true })
+                );
                 if (Array.isArray(fetchedWords)) {
                     freshLessonWords = fetchedWords;
                 }
@@ -2840,7 +2886,8 @@
 
         async function updateLessonClass(inputEl) {
             const lessonId = inputEl.dataset.id;
-            const newClass = inputEl.value.trim();
+            const newClass = normalizeDashes(inputEl.value).trim();
+            inputEl.value = newClass;
             const { error } = await supabaseClient.from('vocab_lessons').update({ class_name: newClass }).eq('id', lessonId);
             if (error) {
                 alert('Lỗi cập nhật lớp cho bài học: ' + error.message);
@@ -2864,9 +2911,9 @@
         // --- QUẢN LÝ TẠO, SỬA, XÓA TÀI KHOẢN HỌC SINH ---
         async function createStudentAccount() {
             const full_name = document.getElementById('newStudentFullName').value.trim();
-            const username = document.getElementById('newStudentUsername').value.trim();
-            const password = document.getElementById('newStudentPassword').value.trim();
-            const class_name = document.getElementById('newStudentClass').value.trim();
+            const username = normalizeDashes(document.getElementById('newStudentUsername').value).trim();
+            const password = normalizeDashes(document.getElementById('newStudentPassword').value).trim();
+            const class_name = normalizeDashes(document.getElementById('newStudentClass').value).trim();
             const btn = document.getElementById('createStudentBtn');
 
             if (!full_name || !username || !password) {
@@ -2924,7 +2971,7 @@
         }
 
         async function createBulkStudents() {
-            const rawText = document.getElementById('bulkStudentsInput').value.trim();
+            const rawText = normalizeDashes(document.getElementById('bulkStudentsInput').value).trim();
             if (!rawText) {
                 alert('Vui lòng nhập danh sách học sinh theo mẫu: Họ tên - Tên đăng nhập - Mật khẩu - Lớp');
                 return;
@@ -2941,9 +2988,9 @@
                     return;
                 }
                 const full_name = parts[0];
-                const username = parts[1];
-                const password = parts[2];
-                const class_name = parts[3] || '';
+                const username = normalizeDashes(parts[1]);
+                const password = normalizeDashes(parts[2]);
+                const class_name = normalizeDashes(parts[3] || '');
 
                 if (/\s/.test(username)) {
                     alert(`Tên đăng nhập "${username}" ở dòng ${i + 1} không được chứa khoảng trắng!`);
@@ -2969,7 +3016,15 @@
             btn.disabled = true;
             btn.textContent = 'Đang tạo danh sách...';
 
-            const { data: allExisting } = await supabaseClient.from('users').select('username');
+            const { data: allExisting, error: fetchUsersErr } = await fetchAllPaginated(() =>
+                supabaseClient.from('users').select('username').order('id', { ascending: true })
+            );
+            if (fetchUsersErr) {
+                alert('Lỗi kiểm tra danh sách tài khoản: ' + fetchUsersErr.message);
+                btn.disabled = false;
+                btn.textContent = 'Tạo danh sách tài khoản';
+                return;
+            }
             const existingSet = new Set((allExisting || []).map(u => (u.username || '').toLowerCase()));
             const duplicates = parsedList.filter(item => existingSet.has(item.username.toLowerCase()));
 
@@ -2995,7 +3050,8 @@
 
         async function updateStudentPassword(inputEl) {
             const stuId = inputEl.dataset.id;
-            const newPass = inputEl.value.trim();
+            const newPass = normalizeDashes(inputEl.value).trim();
+            inputEl.value = newPass;
             const found = myStudentsCache.find(s => String(s.id) === String(stuId));
             if (!newPass) {
                 alert('Mật khẩu không được để trống!');
@@ -3013,7 +3069,8 @@
 
         async function updateStudentClass(inputEl) {
             const stuId = inputEl.dataset.id;
-            const newClass = inputEl.value.trim();
+            const newClass = normalizeDashes(inputEl.value).trim();
+            inputEl.value = newClass;
             const { error } = await supabaseClient.from('users').update({ class_name: newClass }).eq('id', stuId);
             if (error) {
                 alert('Lỗi cập nhật lớp học: ' + error.message);
@@ -3067,14 +3124,14 @@
             loadAllTeacherData();
         }
 
-        // --- TẢI TỔNG HỢP DỮ LIỆU CỦA GIÁO VIÊN ---
+        // --- TẢI TỔNG HỢP DỮ LIỆU CỦA GIÁO VIÊN (PHÂN TRANG ĐẦY ĐỦ >1000 DÒNG) ---
         async function loadAllTeacherData() {
             const [usersRes, examsRes, examSubsRes, lessonsRes, gameSubsRes] = await Promise.all([
-                supabaseClient.from('users').select('*').neq('role', 'teacher').order('id', { ascending: true }).limit(10000),
-                supabaseClient.from('exams').select('*').order('id', { ascending: false }).limit(10000),
-                supabaseClient.from('submissions').select('*').order('id', { ascending: false }).limit(10000),
-                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true }).limit(10000),
-                supabaseClient.from('game_submissions').select('*').order('id', { ascending: false }).limit(10000)
+                fetchAllPaginated(() => supabaseClient.from('users').select('*').neq('role', 'teacher').order('id', { ascending: true })),
+                fetchAllPaginated(() => supabaseClient.from('exams').select('*').order('id', { ascending: false })),
+                fetchAllPaginated(() => supabaseClient.from('submissions').select('*').order('id', { ascending: false })),
+                fetchAllPaginated(() => supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true })),
+                fetchAllPaginated(() => supabaseClient.from('game_submissions').select('*').order('id', { ascending: false }))
             ]);
 
             if (usersRes.error || examsRes.error || examSubsRes.error || lessonsRes.error || gameSubsRes.error) {
@@ -3087,12 +3144,24 @@
             const myLessonIds = lessonsCache.map(ls => ls.id);
 
             if (myLessonIds.length > 0) {
-                const wordsRes = await supabaseClient
-                    .from('vocab_words')
-                    .select('id, lesson_id, meaning, english_word')
-                    .in('lesson_id', myLessonIds)
-                    .limit(10000);
-                allLessonWordsCache = wordsRes.data || [];
+                const chunkSize = 200;
+                let mergedWords = [];
+                for (let i = 0; i < myLessonIds.length; i += chunkSize) {
+                    const idChunk = myLessonIds.slice(i, i + chunkSize);
+                    const wordsRes = await fetchAllPaginated(() =>
+                        supabaseClient
+                            .from('vocab_words')
+                            .select('id, lesson_id, meaning, english_word')
+                            .in('lesson_id', idChunk)
+                            .order('id', { ascending: true })
+                    );
+                    if (wordsRes.error) {
+                        alert('Lỗi tải từ vựng trò chơi: ' + wordsRes.error.message);
+                        break;
+                    }
+                    mergedWords = mergedWords.concat(wordsRes.data || []);
+                }
+                allLessonWordsCache = mergedWords;
             } else {
                 allLessonWordsCache = [];
             }
@@ -3252,8 +3321,8 @@
                         <td>${i + 1}</td>
                         <td><b>${escapeHtml(stu.full_name)}</b>${sharedBadge}</td>
                         <td><span class="badge" style="margin:0;">${escapeHtml(stu.username)}</span></td>
-                        <td><input type="text" class="inline-class-input" data-id="${stu.id}" value="${safePass}" placeholder="Mật khẩu" onchange="updateStudentPassword(this)"></td>
-                        <td><input type="text" class="inline-class-input" data-id="${stu.id}" value="${safeCls}" placeholder="VD: 12A1" onchange="updateStudentClass(this)"></td>
+                        <td><input type="text" class="inline-class-input" data-id="${stu.id}" value="${safePass}" placeholder="Mật khẩu" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateStudentPassword(this)"></td>
+                        <td><input type="text" class="inline-class-input" data-id="${stu.id}" value="${safeCls}" placeholder="VD: 12A1" autocorrect="off" autocapitalize="none" spellcheck="false" onchange="updateStudentClass(this)"></td>
                         <td><button class="btn-sm btn-del" onclick="deleteStudentAccount(${stu.id}, '${escapeHtml(safeNameAttr)}', '${escapeHtml(safeUserAttr)}')">Xóa</button></td>
                     </tr>`;
             }).join('');
@@ -3491,7 +3560,9 @@
             const gType = activeLessonObj.game_type || 'game1';
 
             if (gType === 'game6') {
-                const { data } = await supabaseClient.from('vocab_words').select('*').eq('lesson_id', activeLessonObj.id).order('id', { ascending: true });
+                const { data } = await fetchAllPaginated(() =>
+                    supabaseClient.from('vocab_words').select('*').eq('lesson_id', activeLessonObj.id).order('id', { ascending: true })
+                );
                 modalWordsCache = data || [];
                 const metaRow = modalWordsCache.find(w => w.english_word === '__GAME6_META__');
                 let meta = { keyword: '', keywordHint: '', keywordPlus: 3, keywordMinus: 1 };
@@ -3514,7 +3585,9 @@
                 return;
             }
 
-            const { data } = await supabaseClient.from('vocab_words').select('*').eq('lesson_id', activeLessonObj.id).order('id', { ascending: false });
+            const { data } = await fetchAllPaginated(() =>
+                supabaseClient.from('vocab_words').select('*').eq('lesson_id', activeLessonObj.id).order('id', { ascending: false })
+            );
             modalWordsCache = (data || []).filter(w => w.english_word !== '__GAME7_META__' && w.english_word !== '__GAME8_META__');
             const tbody = document.getElementById('modalWordList');
             if (!modalWordsCache.length) {

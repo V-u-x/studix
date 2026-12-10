@@ -172,11 +172,11 @@
             <form onsubmit="handleLogin(event)">
                 <div class="form-group">
                     <label for="username">Tên đăng nhập</label>
-                    <input type="text" id="username" placeholder="Nhập tên đăng nhập..." required autocomplete="username">
+                    <input type="text" id="username" placeholder="Nhập tên đăng nhập..." required autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false">
                 </div>
                 <div class="form-group">
                     <label for="password">Mật khẩu</label>
-                    <input type="password" id="password" placeholder="Nhập mật khẩu..." required autocomplete="current-password">
+                    <input type="password" id="password" placeholder="Nhập mật khẩu..." required autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false">
                 </div>
                 <button type="submit" class="btn-login" id="loginBtn">Đăng nhập</button>
             </form>
@@ -190,10 +190,35 @@
         const SUPABASE_KEY = 'sb_publishable_aXGbcNmPBrtmNOJo4dxgFA_Op6JcZKz';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+        function normalizeDashes(str) {
+            return String(str ?? '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+        }
+
+        document.addEventListener('input', (e) => {
+            const el = e.target;
+            if (!el || el.tagName !== 'INPUT') return;
+            if (el.type !== 'text' && el.type !== 'password') return;
+            const raw = el.value;
+            const fixed = normalizeDashes(raw);
+            if (raw !== fixed) {
+                const start = el.selectionStart;
+                const end = el.selectionEnd;
+                el.value = fixed;
+                if (typeof start === 'number' && typeof end === 'number') {
+                    try { el.setSelectionRange(start, end); } catch (_) {}
+                }
+            }
+        });
+
         async function handleLogin(e) {
             e.preventDefault();
-            const username = document.getElementById('username').value.trim();
-            const password = document.getElementById('password').value.trim();
+            const usernameEl = document.getElementById('username');
+            const passwordEl = document.getElementById('password');
+            const username = normalizeDashes(usernameEl.value).trim();
+            const password = normalizeDashes(passwordEl.value).trim();
+            usernameEl.value = username;
+            passwordEl.value = password;
+
             const btn = document.getElementById('loginBtn');
             const errEl = document.getElementById('errorMsg');
 
@@ -249,6 +274,6 @@
         }
     </script>
     <script src="sound.js"></script>
-    <script>GameSound.playBgm('nhacsanh1');</script>
+    <script>if (window.GameSound && typeof GameSound.playBgm === 'function') GameSound.playBgm('nhacsanh1');</script>
 </body>
 </html>

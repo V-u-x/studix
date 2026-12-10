@@ -575,6 +575,7 @@
         let timeLeftSec = 300;
         let countdownTimer = null;
         let rafId = null;
+        let sessionToken = 0;
 
         let questionItems = [];
         let activeFishes = [];
@@ -659,29 +660,35 @@
 
         function setCatMood(mood, durationMs = 2200) {
             catMood = mood;
-            if (catMoodTimeout) clearTimeout(catMoodTimeout);
+            if (catMoodTimeout) {
+                clearTimeout(catMoodTimeout);
+                catMoodTimeout = null;
+            }
             if (mood !== 'normal' && durationMs > 0) {
+                const myToken = sessionToken;
                 catMoodTimeout = setTimeout(() => {
+                    if (myToken !== sessionToken) return;
                     catMood = 'normal';
                 }, durationMs);
             }
         }
-        function matchesTeacher(itemTeacherStr, targetUsername) {
-    if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
-    if (!targetUsername || !targetUsername.trim()) return false;
-    const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    return itemTeachers.some(t => userTeachers.includes(t));
-}
 
-function matchesClass(itemClassStr, studentClassStr) {
-    if (!itemClassStr || !itemClassStr.trim()) return true;
-    const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
-    const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
-    if (!allowed.length) return true;
-    const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
-    return stuClasses.some(sc => allowed.includes(sc));
-}
+        function matchesTeacher(itemTeacherStr, targetUsername) {
+            if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
+            if (!targetUsername || !targetUsername.trim()) return false;
+            const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            return itemTeachers.some(t => userTeachers.includes(t));
+        }
+
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
+            const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
+            return stuClasses.some(sc => allowed.includes(sc));
+        }
 
         function roundPoint(val) {
             return Math.round(val * 100) / 100;
@@ -783,9 +790,7 @@ function matchesClass(itemClassStr, studentClassStr) {
                     .order('id', { ascending: true })
             );
 
-           // ĐOẠN MỚI:
-const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
-
+            const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
             lessonsCache = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
             allWordsCache = await fetchWordsByLessonIds(lessonsCache.map(ls => ls.id));
 
@@ -797,7 +802,10 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
             grid.innerHTML = lessonsCache.map((ls, idx) => {
                 const lsWords = allWordsCache.filter(w => w.lesson_id === ls.id);
-                const dur = ls.duration || 5;
+                const dur = Number(ls.duration) > 0 ? Number(ls.duration) : 5;
+                const plusPt = Number(ls.plus_point ?? 1);
+                const minusPt = Number(ls.minus_point ?? 0.5);
+                const maxSc = Number(ls.max_score ?? 10);
                 return `
                     <div class="lesson-card">
                         <div>
@@ -805,8 +813,8 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                             <p>
                                 • Thời gian đi câu: <b>${dur} phút</b><br>
                                 • Số cá câu hỏi: <b>${lsWords.length} con cá</b><br>
-                                • Quy tắc: Đúng <b>+${ls.plus_point}đ</b> | Sai <b>−${ls.minus_point}đ</b> (thả cá câu lại tính 1/2 điểm)<br>
-                                • Thang điểm: <b>${ls.max_score} điểm</b>
+                                • Quy tắc: Đúng <b>+${plusPt}đ</b> | Sai <b>−${minusPt}đ</b> (thả cá câu lại tính 1/2 điểm)<br>
+                                • Thang điểm: <b>${maxSc > 0 ? maxSc + ' điểm' : 'Tự do'}</b>
                             </p>
                         </div>
                         <button class="btn-start-lesson" onclick="selectLesson(${idx})">Ra khơi ngay</button>
@@ -815,6 +823,10 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         }
 
         function selectLesson(index) {
+            if (!isGameOver) return;
+            const screenEl = document.getElementById('lessonScreen');
+            if (screenEl.classList.contains('hidden')) return;
+
             const ls = lessonsCache[index];
             if (!ls) return;
 
@@ -839,15 +851,26 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
             questionItems = parsedList;
             document.getElementById('lessonBadge').textContent = ls.title;
-            document.getElementById('lessonScreen').classList.add('hidden');
+            screenEl.classList.add('hidden');
             startNewSession();
         }
 
         function backToLessonSelect() {
             isGameOver = true;
             isPausedModal = false;
-            if (countdownTimer) clearInterval(countdownTimer);
-            if (rafId) cancelAnimationFrame(rafId);
+            sessionToken++;
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            if (catMoodTimeout) {
+                clearTimeout(catMoodTimeout);
+                catMoodTimeout = null;
+            }
             document.getElementById('quizOverlay').classList.add('hidden');
             document.getElementById('wrongOverlay').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
@@ -932,18 +955,20 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
         function startCountdown() {
             if (countdownTimer) clearInterval(countdownTimer);
+            const myToken = sessionToken;
             timeLeftSec = totalDurationSec;
             const timerEl = document.getElementById('timerDisplay');
             timerEl.textContent = formatClock(timeLeftSec);
             timerEl.style.color = '#0369a1';
 
             countdownTimer = setInterval(() => {
-                if (isGameOver || isPausedModal) return;
+                if (myToken !== sessionToken || isGameOver || isPausedModal) return;
                 timeLeftSec--;
                 timerEl.textContent = formatClock(timeLeftSec);
                 if (timeLeftSec <= 15) timerEl.style.color = '#d9534f';
                 if (timeLeftSec <= 0) {
                     clearInterval(countdownTimer);
+                    countdownTimer = null;
                     endGame('HẾT THỜI GIAN ĐI CÂU!');
                 }
             }, 1000);
@@ -952,6 +977,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         function startNewSession() {
             if (window.GameSound) GameSound.playBgm('nhacgame5');
 
+            sessionToken++;
             resizeCanvas();
             isGameOver = false;
             isPausedModal = false;
@@ -1079,6 +1105,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         function handleAnswerSelected(clickedBtn, chosenText, allShownOptions) {
             if (isAnsweringLocked || !caughtFish || isGameOver) return;
             isAnsweringLocked = true;
+            const myToken = sessionToken;
 
             const allBtns = document.querySelectorAll('#milOptionsGrid .mil-option-btn');
             allBtns.forEach(b => b.disabled = true);
@@ -1088,7 +1115,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             const isRight = chosenText.trim().toLowerCase() === qItem.correctAnswer.trim().toLowerCase();
 
             setTimeout(() => {
-                if (isGameOver) return;
+                if (myToken !== sessionToken || isGameOver) return;
                 clickedBtn.classList.remove('selected-wait');
 
                 if (isRight) {
@@ -1113,7 +1140,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                     updateHud();
 
                     setTimeout(() => {
-                        if (isGameOver) return;
+                        if (myToken !== sessionToken || isGameOver) return;
                         document.getElementById('quizOverlay').classList.add('hidden');
                         caughtFish = null;
                         hookLen = HOOK_MIN_LEN;
@@ -1142,7 +1169,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                     updateHud();
 
                     setTimeout(() => {
-                        if (isGameOver) return;
+                        if (myToken !== sessionToken || isGameOver) return;
                         document.getElementById('quizOverlay').classList.add('hidden');
                         openWrongReviewModal(qItem, chosenText);
                     }, 750);
@@ -1807,8 +1834,19 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             if (isGameOver) return;
             isGameOver = true;
             isPausedModal = false;
-            if (countdownTimer) clearInterval(countdownTimer);
-            if (rafId) cancelAnimationFrame(rafId);
+            sessionToken++;
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            if (catMoodTimeout) {
+                clearTimeout(catMoodTimeout);
+                catMoodTimeout = null;
+            }
 
             document.getElementById('quizOverlay').classList.add('hidden');
             document.getElementById('wrongOverlay').classList.add('hidden');

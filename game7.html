@@ -15,6 +15,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         body {
@@ -22,6 +23,10 @@
             color: #fff;
             min-height: 100dvh;
             overflow-x: hidden;
+        }
+
+        button, .rune-card {
+            touch-action: manipulation;
         }
 
         .hidden { display: none !important; }
@@ -192,7 +197,6 @@
             transform: translateX(-50%);
         }
 
-        /* Tâm bục đá trái và bục đá phải trên nền nengame7.png */
         .combatant.hero-side { left: 28.2%; }
         .combatant.monster-side { left: 71.8%; }
 
@@ -592,6 +596,7 @@
             font-weight: 800;
             box-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
             z-index: 35;
+            white-space: nowrap;
         }
 
         .floating-dmg {
@@ -783,7 +788,6 @@
 
             <!-- SÂN KHẤU CHIẾN ĐẤU -->
             <div class="battle-stage">
-                <!-- Nhân vật học sinh (Đứng đúng tâm bục đá trái) -->
                 <div class="combatant hero-side">
                     <div class="status-box">
                         <div class="status-header">
@@ -798,7 +802,6 @@
                     </div>
                 </div>
 
-                <!-- Quái vật (Đứng đúng tâm bục đá phải) -->
                 <div class="combatant monster-side">
                     <div class="status-box">
                         <div class="status-header">
@@ -1078,6 +1081,38 @@
         });
         MONSTER_ROSTER.forEach(m => loadCleanSprite(m.base));
 
+        function playJudgeSound(isCorrect) {
+            const key = isCorrect ? 'dung' : 'sai';
+            if (window.GameSound) {
+                if (isCorrect && typeof GameSound.playCorrect === 'function') {
+                    GameSound.playCorrect();
+                    return;
+                }
+                if (!isCorrect && typeof GameSound.playWrong === 'function') {
+                    GameSound.playWrong();
+                    return;
+                }
+                if (typeof GameSound.playSfx === 'function') {
+                    GameSound.playSfx(key);
+                    return;
+                }
+                if (typeof GameSound.play === 'function') {
+                    GameSound.play(key);
+                    return;
+                }
+            }
+            try {
+                const audio = new Audio(`${key}.mp3`);
+                audio.play().catch(() => {});
+            } catch (e) {}
+        }
+
+        function stopAllSpeech() {
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+        }
+
         function speakEnglish(word) {
             if (!word || !('speechSynthesis' in window)) return;
             try {
@@ -1099,22 +1134,22 @@
             if (item && item.en) speakEnglish(item.en);
         }
 
-       function matchesTeacher(itemTeacherStr, targetUsername) {
-    if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
-    if (!targetUsername || !targetUsername.trim()) return false;
-    const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-    return itemTeachers.some(t => userTeachers.includes(t));
-}
+        function matchesTeacher(itemTeacherStr, targetUsername) {
+            if (!itemTeacherStr || !itemTeacherStr.trim()) return true;
+            if (!targetUsername || !targetUsername.trim()) return false;
+            const itemTeachers = itemTeacherStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const userTeachers = targetUsername.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            return itemTeachers.some(t => userTeachers.includes(t));
+        }
 
-function matchesClass(itemClassStr, studentClassStr) {
-    if (!itemClassStr || !itemClassStr.trim()) return true;
-    const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
-    const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
-    if (!allowed.length) return true;
-    const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
-    return stuClasses.some(sc => allowed.includes(sc));
-}
+        function matchesClass(itemClassStr, studentClassStr) {
+            if (!itemClassStr || !itemClassStr.trim()) return true;
+            const normalizeClass = c => c.trim().toLowerCase().replace(/^lớp\s*/i, '');
+            const allowed = itemClassStr.split(',').map(normalizeClass).filter(Boolean);
+            if (!allowed.length) return true;
+            const stuClasses = (studentClassStr || '').split(',').map(normalizeClass).filter(Boolean);
+            return stuClasses.some(sc => allowed.includes(sc));
+        }
 
         function resolveGame7Config(lessonObj, metaObj = {}) {
             const rawMonsterHp =
@@ -1157,9 +1192,7 @@ function matchesClass(itemClassStr, studentClassStr) {
                     .order('id', { ascending: false })
             );
 
-          // ĐOẠN MỚI:
-const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
-
+            const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
             lessonsList = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
 
             const metaRows = await fetchMetaByLessonIds(lessonsList.map(ls => ls.id));
@@ -1225,10 +1258,12 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         let matchedPairsTotal = 0;
         let timeLeft = 300;
         let totalDuration = 300;
+        let endTimestamp = 0;
         let timerInterval = null;
         let peekInterval = null;
         let waveToken = 0;
         let sessionEnded = false;
+        let isStartingLesson = false;
 
         let powerups = {
             trueSight: 1,
@@ -1258,115 +1293,124 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         }
 
         async function startLesson(lessonId) {
-            const [lessonRes, words] = await Promise.all([
-                supabaseClient
-                    .from('vocab_lessons')
-                    .select('*')
-                    .eq('id', lessonId)
-                    .single(),
-                fetchAllPaginated(() =>
+            if (isStartingLesson) return;
+            isStartingLesson = true;
+
+            try {
+                const [lessonRes, words] = await Promise.all([
                     supabaseClient
-                        .from('vocab_words')
+                        .from('vocab_lessons')
                         .select('*')
-                        .eq('lesson_id', lessonId)
-                        .order('id', { ascending: true })
-                )
-            ]);
+                        .eq('id', lessonId)
+                        .single(),
+                    fetchAllPaginated(() =>
+                        supabaseClient
+                            .from('vocab_words')
+                            .select('*')
+                            .eq('lesson_id', lessonId)
+                            .order('id', { ascending: true })
+                    )
+                ]);
 
-            activeLesson = lessonRes.data || lessonsList.find(l => l.id === lessonId);
-            if (!activeLesson) return;
+                activeLesson = lessonRes.data || lessonsList.find(l => l.id === lessonId);
+                if (!activeLesson) return;
 
-            if (!words || !words.length) {
-                alert('Bài học này chưa có từ vựng nào!');
-                return;
+                if (!words || !words.length) {
+                    alert('Bài học này chưa có từ vựng nào!');
+                    return;
+                }
+
+                let meta = { ...(lessonMetaMap[lessonId] || {}) };
+                const metaRow = words.find(w => w.english_word === '__GAME7_META__');
+                if (metaRow && metaRow.meaning) {
+                    try {
+                        meta = { ...meta, ...JSON.parse(metaRow.meaning) };
+                        lessonMetaMap[lessonId] = meta;
+                    } catch (e) {}
+                }
+
+                const cfg = resolveGame7Config(activeLesson, meta);
+                pairsPerWave = cfg.pairsPerWave;
+                heroMaxHp = cfg.heroMaxHp;
+
+                const clueWords = words.filter(w => w.english_word !== '__GAME7_META__');
+                allLessonWords = clueWords.map((w, idx) => ({
+                    pairId: w.id || (idx + 1),
+                    en: (w.english_word || '').split('||')[0].trim(),
+                    vi: (w.meaning || '').trim()
+                })).filter(w => w.en && w.vi);
+
+                if (!allLessonWords.length) {
+                    alert('Bài học này chưa có cặp từ vựng hợp lệ!');
+                    return;
+                }
+
+                wordProgressMap = {};
+                allLessonWords.forEach(w => {
+                    wordProgressMap[w.pairId] = {
+                        meaning: w.vi,
+                        correct: w.en,
+                        wrongTries: [],
+                        isCorrect: false,
+                        status: 'Chưa hoàn thành'
+                    };
+                });
+
+                const shuffledWords = shuffleArray(allLessonWords);
+                wavesQueue = [];
+                for (let i = 0; i < shuffledWords.length; i += pairsPerWave) {
+                    wavesQueue.push(shuffledWords.slice(i, i + pairsPerWave));
+                }
+
+                clearWaveTimers();
+                clearInterval(timerInterval);
+                stopAllSpeech();
+
+                currentWaveIdx = 0;
+                heroHp = heroMaxHp;
+                const startSc = Number(activeLesson.start_score ?? 0);
+                const maxSc = Number(activeLesson.max_score ?? 10);
+                score = maxSc > 0 ? Math.min(roundScore(startSc), maxSc) : roundScore(startSc);
+
+                moves = 0;
+                matchedPairsTotal = 0;
+                wrongStreak = 0;
+                shieldActive = false;
+                resonanceMode = false;
+                sessionEnded = false;
+
+                powerups = { trueSight: 1, resonance: 1, shield: 1 };
+                updatePowerupUI();
+
+                totalDuration = (activeLesson.duration || 5) * 60;
+                timeLeft = totalDuration;
+
+                document.getElementById('hudLessonTitle').textContent = activeLesson.title;
+                document.getElementById('selectScreen').classList.add('hidden');
+                document.getElementById('summaryModal').classList.add('hidden');
+                document.getElementById('arenaWrapper').classList.remove('hidden');
+
+                if (window.GameSound) GameSound.playBgm('nhacgame3');
+
+                startTimer();
+                setupWave(0);
+            } finally {
+                isStartingLesson = false;
             }
-
-            let meta = { ...(lessonMetaMap[lessonId] || {}) };
-            const metaRow = words.find(w => w.english_word === '__GAME7_META__');
-            if (metaRow && metaRow.meaning) {
-                try {
-                    meta = { ...meta, ...JSON.parse(metaRow.meaning) };
-                    lessonMetaMap[lessonId] = meta;
-                } catch (e) {}
-            }
-
-            const cfg = resolveGame7Config(activeLesson, meta);
-            pairsPerWave = cfg.pairsPerWave;
-            heroMaxHp = cfg.heroMaxHp;
-
-            const clueWords = words.filter(w => w.english_word !== '__GAME7_META__');
-            allLessonWords = clueWords.map((w, idx) => ({
-                pairId: w.id || (idx + 1),
-                en: (w.english_word || '').split('||')[0].trim(),
-                vi: (w.meaning || '').trim()
-            })).filter(w => w.en && w.vi);
-
-            if (!allLessonWords.length) {
-                alert('Bài học này chưa có cặp từ vựng hợp lệ!');
-                return;
-            }
-
-            wordProgressMap = {};
-            allLessonWords.forEach(w => {
-                wordProgressMap[w.pairId] = {
-                    meaning: w.vi,
-                    correct: w.en,
-                    wrongTries: [],
-                    isCorrect: false,
-                    status: 'Chưa hoàn thành'
-                };
-            });
-
-            const shuffledWords = shuffleArray(allLessonWords);
-            wavesQueue = [];
-            for (let i = 0; i < shuffledWords.length; i += pairsPerWave) {
-                wavesQueue.push(shuffledWords.slice(i, i + pairsPerWave));
-            }
-
-            clearWaveTimers();
-            clearInterval(timerInterval);
-
-            currentWaveIdx = 0;
-            heroHp = heroMaxHp;
-            const startSc = Number(activeLesson.start_score ?? 0);
-            const maxSc = Number(activeLesson.max_score ?? 10);
-            score = maxSc > 0 ? Math.min(roundScore(startSc), maxSc) : roundScore(startSc);
-
-            moves = 0;
-            matchedPairsTotal = 0;
-            wrongStreak = 0;
-            shieldActive = false;
-            resonanceMode = false;
-            sessionEnded = false;
-
-            powerups = { trueSight: 1, resonance: 1, shield: 1 };
-            updatePowerupUI();
-
-            totalDuration = (activeLesson.duration || 5) * 60;
-            timeLeft = totalDuration;
-
-            document.getElementById('hudLessonTitle').textContent = activeLesson.title;
-            document.getElementById('selectScreen').classList.add('hidden');
-            document.getElementById('summaryModal').classList.add('hidden');
-            document.getElementById('arenaWrapper').classList.remove('hidden');
-
-            if (window.GameSound) GameSound.playBgm('nhacgame3');
-
-            startTimer();
-            setupWave(0);
         }
 
         function startTimer() {
             clearInterval(timerInterval);
+            endTimestamp = Date.now() + totalDuration * 1000;
             renderHudNumbers();
             timerInterval = setInterval(() => {
                 if (sessionEnded) return;
-                timeLeft--;
+                timeLeft = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
                 renderHudNumbers();
                 if (timeLeft <= 0) {
                     finishGame(false, 'Hết giờ thi đấu!');
                 }
-            }, 1000);
+            }, 250);
         }
 
         function renderHudNumbers() {
@@ -1417,8 +1461,11 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             wrongStreak = 0;
             flippedCards = [];
             lockBoard = true;
+
+            // Hủy trạng thái chờ Cộng Hưởng nếu chuyển/tải đợt mới khi chưa chọn thẻ (không mất lượt vật phẩm)
             resonanceMode = false;
             document.getElementById('btnResonance').classList.remove('active-mode');
+            updatePowerupUI();
 
             document.getElementById('hudWave').textContent = `🌊 Đợt ${waveIdx + 1}/${wavesQueue.length}`;
 
@@ -1573,9 +1620,13 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             const cardEl = document.getElementById(`card_${idx}`);
             if (!cardEl || cardEl.classList.contains('flipped')) return;
 
-            if (resonanceMode) {
+            // Chỉ tiêu hao vật phẩm Cộng Hưởng khi người chơi thực sự chọn thẻ
+            if (resonanceMode && powerups.resonance > 0) {
                 resonanceMode = false;
                 document.getElementById('btnResonance').classList.remove('active-mode');
+                document.getElementById('peekBanner').classList.add('hidden');
+                powerups.resonance = Math.max(0, powerups.resonance - 1);
+                updatePowerupUI();
                 triggerResonanceForCard(idx);
             }
 
@@ -1604,7 +1655,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             const maxSc = Number(activeLesson.max_score ?? 10);
 
             if (c1.pairId === c2.pairId && c1.type !== c2.type) {
-                if (window.GameSound) GameSound.playCorrect();
+                playJudgeSound(true);
 
                 c1.matched = true;
                 c2.matched = true;
@@ -1643,11 +1694,16 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                 }, 480);
 
             } else {
-                if (window.GameSound) GameSound.playWrong();
+                playJudgeSound(false);
                 wrongStreak++;
 
+                // Ghi lịch sử ghép sai cho CẢ HAI thẻ (c1.pairId và c2.pairId)
+                const wrongPairLabel = `${c1.text} ↔ ${c2.text}`;
                 if (wordProgressMap[c1.pairId]) {
-                    wordProgressMap[c1.pairId].wrongTries.push(`${c1.text} ↔ ${c2.text}`);
+                    wordProgressMap[c1.pairId].wrongTries.push(wrongPairLabel);
+                }
+                if (c2.pairId !== c1.pairId && wordProgressMap[c2.pairId]) {
+                    wordProgressMap[c2.pairId].wrongTries.push(wrongPairLabel);
                 }
 
                 if (minusPt > 0) {
@@ -1844,7 +1900,11 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
 
             setTimeout(() => {
                 if (myToken !== waveToken || sessionEnded) return;
-                banner.classList.add('hidden');
+                if (resonanceMode) {
+                    banner.textContent = '📜 Chọn 1 thẻ bài bất kỳ để kích hoạt Cộng Hưởng!';
+                } else {
+                    banner.classList.add('hidden');
+                }
                 boardCards.forEach((c, idx) => {
                     if (!c.matched && !keepFlipped.has(idx)) {
                         document.getElementById(`card_${idx}`).classList.remove('flipped');
@@ -1855,18 +1915,32 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         }
 
         function useResonanceScroll() {
-            if (lockBoard || sessionEnded || resonanceMode || powerups.resonance <= 0) return;
+            if (lockBoard || sessionEnded || powerups.resonance <= 0) return;
 
-            powerups.resonance = 0;
-            updatePowerupUI();
-
+            // Nếu đã lật sẵn 1 thẻ: kích hoạt ngay lập tức và trừ vật phẩm
             if (flippedCards.length === 1) {
+                resonanceMode = false;
+                document.getElementById('btnResonance').classList.remove('active-mode');
+                document.getElementById('peekBanner').classList.add('hidden');
+                powerups.resonance = Math.max(0, powerups.resonance - 1);
+                updatePowerupUI();
                 triggerResonanceForCard(flippedCards[0]);
+                return;
+            }
+
+            // Nếu chưa lật thẻ nào: bật/tắt trạng thái chờ chọn thẻ, KHÔNG trừ lượt trước
+            const banner = document.getElementById('peekBanner');
+            if (resonanceMode) {
+                resonanceMode = false;
+                document.getElementById('btnResonance').classList.remove('active-mode');
+                banner.classList.add('hidden');
                 return;
             }
 
             resonanceMode = true;
             document.getElementById('btnResonance').classList.add('active-mode');
+            banner.textContent = '📜 Chọn 1 thẻ bài bất kỳ để kích hoạt Cộng Hưởng!';
+            banner.classList.remove('hidden');
         }
 
         function triggerResonanceForCard(selectedIdx) {
@@ -1931,8 +2005,11 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             if (sessionEnded) return;
             sessionEnded = true;
             lockBoard = true;
+            resonanceMode = false;
+            document.getElementById('btnResonance').classList.remove('active-mode');
             clearInterval(timerInterval);
             clearWaveTimers();
+            stopAllSpeech();
 
             const timeSpent = Math.max(1, totalDuration - Math.max(0, timeLeft));
             const totalPairs = allLessonWords.length;
@@ -1972,7 +2049,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             });
 
             try {
-                await supabaseClient.from('game_submissions').insert([{
+                const { error } = await supabaseClient.from('game_submissions').insert([{
                     game_name: 'Game 7: Đấu Trường Cổ Ngữ',
                     username: currentUser.username,
                     student_name: currentUser.full_name,
@@ -1984,6 +2061,7 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
                     time_spent: timeSpent,
                     details: JSON.stringify(detailItems)
                 }]);
+                if (error) console.error('Save submission error:', error);
             } catch (e) {}
         }
 
@@ -1991,11 +2069,14 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
             if (!confirm('Thoát khỏi đấu trường hiện tại? Tiến trình ván này sẽ không được lưu.')) return;
             clearInterval(timerInterval);
             clearWaveTimers();
+            stopAllSpeech();
+            resonanceMode = false;
             sessionEnded = true;
             backToLessonList();
         }
 
         function backToLessonList() {
+            stopAllSpeech();
             document.getElementById('summaryModal').classList.add('hidden');
             document.getElementById('arenaWrapper').classList.add('hidden');
             document.getElementById('selectScreen').classList.remove('hidden');
@@ -2005,6 +2086,12 @@ const byTeacher = rawLessons.filter(ls => matchesTeacher(ls.teacher_username, cu
         function replayCurrentLesson() {
             if (activeLesson) startLesson(activeLesson.id);
         }
+
+        window.addEventListener('pagehide', () => {
+            clearInterval(timerInterval);
+            clearWaveTimers();
+            stopAllSpeech();
+        });
 
         if (currentUser) loadLessons();
     </script>

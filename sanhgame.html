@@ -187,9 +187,31 @@
             document.getElementById('studentInfo').textContent = `${currentUser.full_name}${clsText}`;
         }
 
+        function normalizeDashes(str) {
+            return String(str ?? '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+        }
+
+        async function fetchAllPaginated(buildQueryFn) {
+            const pageSize = 1000;
+            let from = 0;
+            let allRows = [];
+            while (true) {
+                const { data, error } = await buildQueryFn().range(from, from + pageSize - 1);
+                if (error) {
+                    console.error('Supabase fetch error:', error);
+                    break;
+                }
+                if (!data || data.length === 0) break;
+                allRows = allRows.concat(data);
+                if (data.length < pageSize) break;
+                from += pageSize;
+            }
+            return allRows;
+        }
+
         function matchesTeacher(itemTeacherStr, studentTeacherStr) {
-            const itemTeachers = (itemTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-            const studentTeachers = (studentTeacherStr || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const itemTeachers = normalizeDashes(itemTeacherStr).split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+            const studentTeachers = normalizeDashes(studentTeacherStr).split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
             if (!studentTeachers.length) return itemTeachers.length === 0;
             if (!itemTeachers.length) return false;
             return itemTeachers.some(t => studentTeachers.includes(t));
@@ -197,15 +219,16 @@
 
         function matchesClass(itemClassStr, studentClassStr) {
             if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            const allowed = normalizeDashes(itemClassStr).split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
             if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
+            const stuClass = normalizeDashes(studentClassStr).trim().toLowerCase();
             return stuClass !== '' && allowed.includes(stuClass);
         }
 
         async function countAssignedLessons() {
-            const { data } = await supabaseClient.from('vocab_lessons').select('*');
-            const raw = data || [];
+            const raw = await fetchAllPaginated(() =>
+                supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true })
+            );
             const byTeacher = raw.filter(ls => matchesTeacher(ls.teacher_username, currentUser.teacher_username));
             const assigned = byTeacher.filter(ls => matchesClass(ls.class_name, currentUser.class_name));
 
@@ -231,6 +254,6 @@
         countAssignedLessons();
     </script>
     <script src="sound.js"></script>
-    <script>GameSound.playBgm('nhacsanh1');</script>
+    <script>if (window.GameSound && typeof GameSound.playBgm === 'function') GameSound.playBgm('nhacsanh1');</script>
 </body>
 </html>

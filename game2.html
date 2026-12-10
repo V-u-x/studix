@@ -302,7 +302,7 @@
 
     <div class="puzzle-container">
         <div class="board-frame">
-            <div class="board-hint">Dịch nghĩa tiếng Việt bên dưới sang tiếng Anh và khoanh nối theo hàng <b>ngang, dọc hoặc chéo</b></div>
+            <div class="board-hint">Dịch nghĩa tiếng Việt bên dưới sang tiếng Anh và kéo nối từ <b>trái qua phải</b> hoặc <b>từ trên xuống dưới</b></div>
             <div class="word-grid" id="wordGrid"></div>
         </div>
 
@@ -355,9 +355,12 @@
             '#fbe7c6', '#b4f8c8'
         ];
 
+        // Chỉ xếp theo chiều thuận: ngang từ trái qua phải, dọc từ trên xuống dưới, chéo từ trên xuống dưới
         const DIRECTIONS = [
-            [0, 1], [0, -1], [1, 0], [-1, 0],
-            [1, 1], [1, -1], [-1, 1], [-1, -1]
+            [0, 1],
+            [1, 0],
+            [1, 1],
+            [1, -1]
         ];
 
         let lessonsCache = [];
@@ -382,7 +385,6 @@
         let isDragging = false;
         let startCell = null;
         let currentSelection = [];
-        let pendingTapStart = null;
         let lastPointerPos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
         function matchesTeacher(itemTeacherStr, studentTeacherStr) {
@@ -395,17 +397,21 @@
                 .map(t => t.trim().toLowerCase())
                 .filter(Boolean);
 
-            if (!itemList.length) return stuList.length === 0;
+            if (!itemList.length) return true;
             if (!stuList.length) return false;
             return itemList.some(t => stuList.includes(t));
         }
 
+        function normalizeClassToken(str) {
+            return String(str || '').trim().toLowerCase().replace(/^lớp\s+/i, '').trim();
+        }
+
         function matchesClass(itemClassStr, studentClassStr) {
-            if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!itemClassStr || !String(itemClassStr).trim()) return true;
+            const allowed = String(itemClassStr).split(',').map(normalizeClassToken).filter(Boolean);
             if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
-            return stuClass !== '' && allowed.includes(stuClass);
+            const stuClasses = String(studentClassStr || '').split(',').map(normalizeClassToken).filter(Boolean);
+            return stuClasses.some(c => allowed.includes(c));
         }
 
         function cleanEnglishLetters(str) {
@@ -514,6 +520,7 @@
         }
 
         function selectLesson(index) {
+            if (document.getElementById('lessonScreen').classList.contains('hidden')) return;
             const ls = lessonsCache[index];
             if (!ls) return;
 
@@ -530,6 +537,7 @@
                 displayWord: String(w.english_word || '').trim(),
                 meaning: String(w.meaning || '').trim(),
                 found: false,
+                wrongTries: [],
                 color: FOUND_COLORS[i % FOUND_COLORS.length]
             })).filter(w => w.cleanWord.length >= 2 && w.cleanWord.length <= sz);
 
@@ -701,11 +709,11 @@
             generalWrongTries = [];
             isDragging = false;
             startCell = null;
-            pendingTapStart = null;
             currentSelection = [];
 
             targetWords.forEach(w => {
                 w.found = false;
+                w.wrongTries = [];
             });
 
             boardMatrix = generateWordSearchBoard(targetWords, gridSize);
@@ -785,14 +793,27 @@
             setTimeout(() => badge.remove(), 850);
         }
 
+        function recordWrongSelection(forwardWord) {
+            const relatedWord = targetWords.find(w =>
+                !w.found && (
+                    w.cleanWord.startsWith(forwardWord.slice(0, 2)) ||
+                    forwardWord.startsWith(w.cleanWord.slice(0, 2))
+                )
+            );
+            if (relatedWord) {
+                relatedWord.wrongTries.push(forwardWord);
+            } else {
+                generalWrongTries.push(forwardWord);
+            }
+        }
+
         function evaluateSelection(cells) {
             clearHighlight();
             if (isGameOver || cells.length < 2) return;
 
             const forwardWord = cells.map(({ r, c }) => boardMatrix[r][c]).join('');
-            const backwardWord = forwardWord.split('').reverse().join('');
 
-            const matched = targetWords.find(w => !w.found && (w.cleanWord === forwardWord || w.cleanWord === backwardWord));
+            const matched = targetWords.find(w => !w.found && w.cleanWord === forwardWord);
 
             if (matched) {
                 if (window.GameSound) GameSound.playCorrect();
@@ -814,7 +835,7 @@
                 if (window.GameSound) GameSound.playWrong();
 
                 wrongClicks++;
-                generalWrongTries.push(forwardWord);
+                recordWrongSelection(forwardWord);
 
                 for (const { r, c } of cells) {
                     cellElements[r][c].classList.add('wrong-flash');
@@ -834,16 +855,28 @@
 
         const gridContainer = document.getElementById('wordGrid');
 
-        function getCellFromPoint(clientX, clientY) {
-            const target = document.elementFromPoint(clientX, clientY);
-            if (!target || !target.classList.contains('grid-cell')) return null;
-            return { r: Number(target.dataset.r), c: Number(target.dataset.c) };
+        function getCellFromPoint(clientX, clientY, clampToGrid = false) {
+            const rect = gridContainer.getBoundingClientRect();
+            if (!rect.width || !rect.height) return null;
+            if (!clampToGrid) {
+                if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+                    return null;
+                }
+            }
+            const clampedX = Math.max(rect.left + 1, Math.min(rect.right - 1, clientX));
+            const clampedY = Math.max(rect.top + 1, Math.min(rect.bottom - 1, clientY));
+            const c = Math.floor(((clampedX - rect.left) / rect.width) * gridSize);
+            const r = Math.floor(((clampedY - rect.top) / rect.height) * gridSize);
+            return {
+                r: Math.max(0, Math.min(gridSize - 1, r)),
+                c: Math.max(0, Math.min(gridSize - 1, c))
+            };
         }
 
         gridContainer.addEventListener('pointerdown', (e) => {
             if (isGameOver) return;
             lastPointerPos = { x: e.clientX, y: e.clientY };
-            const cell = getCellFromPoint(e.clientX, e.clientY);
+            const cell = getCellFromPoint(e.clientX, e.clientY, false);
             if (!cell) return;
 
             isDragging = true;
@@ -855,7 +888,7 @@
         window.addEventListener('pointermove', (e) => {
             if (!isDragging || !startCell || isGameOver) return;
             lastPointerPos = { x: e.clientX, y: e.clientY };
-            const cell = getCellFromPoint(e.clientX, e.clientY);
+            const cell = getCellFromPoint(e.clientX, e.clientY, true);
             if (!cell) return;
 
             currentSelection = getLineCells(startCell.r, startCell.c, cell.r, cell.c);
@@ -868,17 +901,9 @@
             lastPointerPos = { x: e.clientX, y: e.clientY };
 
             if (currentSelection.length >= 2) {
-                pendingTapStart = null;
                 evaluateSelection(currentSelection);
-            } else if (startCell) {
-                if (pendingTapStart && (pendingTapStart.r !== startCell.r || pendingTapStart.c !== startCell.c)) {
-                    const line = getLineCells(pendingTapStart.r, pendingTapStart.c, startCell.r, startCell.c);
-                    pendingTapStart = null;
-                    evaluateSelection(line);
-                } else {
-                    pendingTapStart = startCell;
-                    applyHighlight([startCell]);
-                }
+            } else {
+                clearHighlight();
             }
             startCell = null;
             currentSelection = [];
@@ -902,13 +927,23 @@
             const maxText = rules.max_score > 0 ? ` / ${rules.max_score}` : '';
             const scoreDisplayStr = `${finalScore}${maxText}`;
 
-            const detailLogs = targetWords.map((w, idx) => ({
+            const detailLogs = targetWords.map(w => ({
                 meaning: w.meaning || w.displayWord,
                 correct: w.displayWord,
-                wrongTries: idx === 0 ? generalWrongTries : [],
+                wrongTries: w.wrongTries,
                 isCorrect: w.found,
                 status: w.found ? 'Tìm thấy' : 'Chưa tìm thấy'
             }));
+
+            if (generalWrongTries.length > 0) {
+                detailLogs.push({
+                    meaning: 'Các lần khoanh sai khác',
+                    correct: '—',
+                    wrongTries: generalWrongTries,
+                    isCorrect: false,
+                    status: `Khoanh sai ${generalWrongTries.length} lần`
+                });
+            }
 
             document.getElementById('resultHeading').textContent = headingTitle || 'HOÀN THÀNH BÀI HỌC!';
             document.getElementById('finalScoreText').textContent = `${scoreDisplayStr} điểm`;

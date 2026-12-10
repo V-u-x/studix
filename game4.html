@@ -752,17 +752,21 @@
                 .map(t => t.trim().toLowerCase())
                 .filter(Boolean);
 
-            if (!itemList.length) return stuList.length === 0;
+            if (!itemList.length) return true;
             if (!stuList.length) return false;
             return itemList.some(t => stuList.includes(t));
         }
 
+        function normalizeClassToken(str) {
+            return String(str || '').trim().toLowerCase().replace(/^lớp\s+/i, '').trim();
+        }
+
         function matchesClass(itemClassStr, studentClassStr) {
-            if (!itemClassStr || !itemClassStr.trim()) return true;
-            const allowed = itemClassStr.split(',').map(c => c.trim().toLowerCase()).filter(Boolean);
+            if (!itemClassStr || !String(itemClassStr).trim()) return true;
+            const allowed = String(itemClassStr).split(',').map(normalizeClassToken).filter(Boolean);
             if (!allowed.length) return true;
-            const stuClass = (studentClassStr || '').trim().toLowerCase();
-            return stuClass !== '' && allowed.includes(stuClass);
+            const stuClasses = String(studentClassStr || '').split(',').map(normalizeClassToken).filter(Boolean);
+            return stuClasses.some(c => allowed.includes(c));
         }
 
         function roundPoint(val) {
@@ -786,7 +790,8 @@
         function cleanWordToken(wordStr) {
             return String(wordStr || '')
                 .trim()
-                .replace(/^[.,!?;:"]+|[.,!?;:"]+$/g, '');
+                .replace(/^[,;:"'“”]+|[,;:"'“”]+$/g, '')
+                .trim();
         }
 
         function tokenizeSentence(sentenceStr) {
@@ -878,6 +883,7 @@
         }
 
         function selectLesson(index) {
+            if (document.getElementById('lessonScreen').classList.contains('hidden')) return;
             const ls = lessonsCache[index];
             if (!ls) return;
 
@@ -1173,7 +1179,8 @@
                     turnTimer: 1.5 + Math.random() * 3.0,
                     phase: Math.random() * Math.PI * 2,
                     state: 'swimming',
-                    seatIndex: null
+                    seatIndex: null,
+                    prevSeatIndex: null
                 };
 
                 setDuckFacing(duckObj, dir);
@@ -1385,6 +1392,7 @@
             const targetSlot = slotsState[slotIdx];
             if (!targetSlot) return;
 
+            const isSameSeatDrop = (duckObj.prevSeatIndex !== null && duckObj.prevSeatIndex === slotIdx);
             const existingDuck = targetSlot.duck;
             if (existingDuck && existingDuck !== duckObj) {
                 if (duckObj.prevSeatIndex !== null && slotsState[duckObj.prevSeatIndex]) {
@@ -1401,7 +1409,7 @@
             renderLilyPads();
             positionDuckOnPad(duckObj, slotIdx, true);
 
-            if (slotsState.every(s => s.duck !== null)) {
+            if (!isSameSeatDrop && slotsState.every(s => s.duck !== null)) {
                 isEvaluating = true;
                 setTimeout(evaluateFullSentence, 260);
             }
