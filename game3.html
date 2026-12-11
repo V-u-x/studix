@@ -12,13 +12,13 @@
         body {
             height: 100dvh;
             overflow: hidden;
-            background: #1b4332 url('bg-forest.png') no-repeat center center fixed;
+            background: #234d20 url('bg-forest.png') no-repeat center center fixed;
             background-size: cover;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: 6px 12px 8px;
+            padding: 6px 10px 8px;
         }
 
         /* Màn hình chọn bài học */
@@ -26,8 +26,8 @@
             position: fixed;
             inset: 0;
             z-index: 40;
-            background: rgba(12, 34, 22, 0.72);
-            backdrop-filter: blur(4px);
+            background: rgba(18, 42, 22, 0.76);
+            backdrop-filter: blur(5px);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -46,7 +46,7 @@
             margin-bottom: 20px;
         }
         .lesson-topbar h1 {
-            color: #fff;
+            color: #fff8e7;
             font-size: 22px;
             text-shadow: 0 2px 8px rgba(0,0,0,0.65);
         }
@@ -58,34 +58,35 @@
             gap: 16px;
         }
         .lesson-card {
-            background: rgba(255, 255, 255, 0.96);
-            border: 3px solid #2d6a4f;
+            background: linear-gradient(180deg, #fffdf7 0%, #f7edd4 100%);
+            border: 3px solid #7c4d25;
             border-radius: 16px;
             padding: 18px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.32);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.34);
         }
-        .lesson-card h3 { color: #1b4332; font-size: 19px; margin-bottom: 8px; }
-        .lesson-card p { color: #444; font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
+        .lesson-card h3 { color: #3e240e; font-size: 19px; margin-bottom: 8px; }
+        .lesson-card p { color: #4a3520; font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
         .btn-start-lesson {
             width: 100%;
             padding: 11px;
-            border: none;
+            border: 2px solid #2d6a4f;
             border-radius: 10px;
-            background: #2d6a4f;
+            background: linear-gradient(180deg, #52b788 0%, #2d6a4f 100%);
             color: #fff;
             font-size: 15px;
             font-weight: bold;
             cursor: pointer;
+            box-shadow: 0 3px 0 #1b4332;
         }
-        .btn-start-lesson:hover { background: #1b4332; }
+        .btn-start-lesson:hover { filter: brightness(1.06); }
 
-        /* Thanh HUD trên cùng */
+        /* Thanh HUD phong cách gỗ rừng & giấy da */
         .top-hud {
             width: 100%;
-            max-width: 780px;
+            max-width: 860px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -95,81 +96,88 @@
         .hud-left {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
         }
         .logo-pill {
-            background: rgba(255, 255, 255, 0.92);
+            background: linear-gradient(180deg, #fffdf7 0%, #f4e6c8 100%);
             padding: 3px 10px;
             border-radius: 14px;
-            border: 2px solid #1b4332;
+            border: 2.5px solid #6f4518;
             display: inline-flex;
             align-items: center;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            box-shadow: 0 3px 0 #4a2c0f, 0 4px 10px rgba(0,0,0,0.25);
         }
         .logo-pill img {
-            height: 28px;
+            height: 26px;
             width: auto;
             display: block;
         }
         .btn-exit {
-            background: rgba(255, 255, 255, 0.95);
-            color: #1b4332;
-            border: 2px solid #1b4332;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-weight: bold;
-            font-size: 13px;
-            cursor: pointer;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-        }
-        .hud-title {
-            background: rgba(255, 255, 255, 0.95);
-            border: 2px solid #1b4332;
-            padding: 4px 14px;
+            background: linear-gradient(180deg, #fff6df 0%, #ead5a8 100%);
+            color: #4a2c0f;
+            border: 2.5px solid #6f4518;
+            padding: 4px 12px;
             border-radius: 20px;
             font-weight: 800;
-            color: #1b4332;
-            font-size: 14px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #4a2c0f, 0 4px 8px rgba(0,0,0,0.22);
         }
-        .right-hud { display: flex; align-items: center; gap: 6px; }
+        .btn-exit:active { transform: translateY(1px); }
+        .hud-title {
+            background: linear-gradient(180deg, #fff8e8 0%, #ebd7ae 100%);
+            border: 2.5px solid #6f4518;
+            padding: 4px 15px;
+            border-radius: 20px;
+            font-weight: 800;
+            color: #4a2c0f;
+            font-size: 14px;
+            box-shadow: 0 3px 0 #4a2c0f, 0 4px 8px rgba(0,0,0,0.22);
+        }
+        .right-hud { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .hud-pill {
-            background: rgba(255, 255, 255, 0.95);
-            border: 2px solid #1b4332;
+            background: linear-gradient(180deg, #fff8e8 0%, #ebd7ae 100%);
+            border: 2.5px solid #6f4518;
             padding: 4px 11px;
             border-radius: 20px;
             font-weight: 800;
             font-size: 13px;
-            color: #1b4332;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            color: #4a2c0f;
+            box-shadow: 0 3px 0 #4a2c0f, 0 4px 8px rgba(0,0,0,0.22);
+            transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
         }
-        .hud-pill.score { color: #d9534f; border-color: #d9534f; }
+        .hud-pill.score { color: #b91c1c; border-color: #991b1b; }
+        .hud-pill.combo {
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+            color: #451a03;
+            border-color: #92400e;
+        }
+        .hud-pill.combo.hidden { display: none; }
 
-        /* Bảng hiển thị từ đang đục lỗ */
+        /* Bảng hiển thị từ kiểu cuộn giấy da rừng */
         .word-banner {
             width: 100%;
             max-width: 640px;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(4px);
-            border: 3px solid #52b788;
-            border-radius: 14px;
-            padding: 6px 12px;
+            background: linear-gradient(180deg, #fdf6e2 0%, #f1dfb9 100%);
+            border: 3px solid #7c4d25;
+            border-radius: 16px;
+            padding: 6px 14px;
             text-align: center;
-            box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+            box-shadow: 0 4px 0 #4a2c0f, 0 8px 20px rgba(0,0,0,0.3);
         }
         .word-progress {
             font-size: 11px;
             font-weight: 700;
-            color: #52796f;
-            margin-bottom: 2px;
+            color: #6b4423;
+            margin-bottom: 1px;
         }
         .retry-tag {
             display: inline-block;
-            background: #fff3cd;
-            color: #856404;
-            border: 1px solid #ffe69c;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
             border-radius: 12px;
-            padding: 1px 9px;
+            padding: 1px 8px;
             font-size: 11px;
             font-weight: 700;
             margin-bottom: 2px;
@@ -177,9 +185,12 @@
         .retry-tag.hidden { display: none; }
         .word-meaning {
             font-size: 16px;
-            font-weight: 800;
-            color: #1b4332;
-            margin-bottom: 5px;
+            font-weight: 900;
+            color: #3e240e;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .letter-slots {
             display: flex;
@@ -190,107 +201,259 @@
         }
         .slot-box {
             min-width: 30px;
-            height: 32px;
+            height: 31px;
             padding: 0 5px;
             border-radius: 7px;
+            font-size: 17px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #a37849;
+            background: #fffdf8;
+            color: #3e240e;
+            box-shadow: inset 0 -2px 0 rgba(124,77,37,0.18);
+            transition: transform 0.18s ease, background-color 0.2s ease;
+        }
+        .slot-box.blank {
+            background: #f5e6c8;
+            border: 2px dashed #b45309;
+            color: #b45309;
+        }
+        .slot-box.blank.next-target {
+            background: #fde047;
+            border: 2.5px solid #d97706;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+            animation: pulseSlot 1s infinite ease-in-out;
+        }
+        .slot-box.filled {
+            background: #dcfce7;
+            border: 2px solid #2d6a4f;
+            color: #14532d;
+        }
+        .slot-box.pop-land {
+            animation: slotLandPop 0.35s ease-out;
+        }
+        @keyframes pulseSlot {
+            0%, 100% { transform: scale(1.04); }
+            50% { transform: scale(1.13); }
+        }
+        @keyframes slotLandPop {
+            0% { transform: scale(1.38); }
+            100% { transform: scale(1); }
+        }
+
+        /* Khung Canvas gỗ cổ thụ & đá rêu */
+        .board-wrap {
+            background: linear-gradient(145deg, #6b4226 0%, #4e2e18 50%, #6b4226 100%);
+            border: 4px solid #382010;
+            border-radius: 18px;
+            padding: 9px;
+            box-shadow:
+                inset 0 2px 3px rgba(255, 224, 178, 0.35),
+                inset 0 -3px 5px rgba(20, 10, 4, 0.6),
+                0 12px 30px rgba(0, 0, 0, 0.48);
+            position: relative;
+        }
+        .corner-stone {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+            border: 2px solid #374151;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+            pointer-events: none;
+            z-index: 3;
+        }
+        .corner-stone.tl { top: -3px; left: -3px; }
+        .corner-stone.tr { top: -3px; right: -3px; }
+        .corner-stone.bl { bottom: -3px; left: -3px; }
+        .corner-stone.br { bottom: -3px; right: -3px; }
+
+        .buff-bar {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 4;
+        }
+        .buff-pill {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+            backdrop-filter: blur(2px);
+        }
+        .buff-pill.magnet {
+            background: rgba(219, 234, 254, 0.94);
+            color: #1d4ed8;
+            border: 2px solid #2563eb;
+        }
+        .buff-pill.boost {
+            background: rgba(254, 240, 138, 0.95);
+            color: #854d0e;
+            border: 2px solid #eab308;
+        }
+        .buff-pill.hidden { display: none; }
+
+        canvas {
+            display: block;
+            width: min(91vw, calc(100dvh - 275px));
+            height: min(91vw, calc(100dvh - 275px));
+            min-width: 220px;
+            min-height: 220px;
+            max-width: 530px;
+            max-height: 530px;
+            border-radius: 10px;
+            border: 2px solid #3f6212;
+            background: #6da33a;
+            touch-action: none;
+        }
+
+        /* Cụm điều khiển D-pad gỗ + Nút Tia Sét Tăng Tốc có thanh năng lượng */
+        .controls-dock {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 52px);
+            grid-template-rows: repeat(2, 38px);
+            gap: 5px;
+            justify-content: center;
+        }
+        .dpad-btn {
+            background: linear-gradient(180deg, #deb887 0%, #b8864b 100%);
+            border: 2.5px solid #5c3a18;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 900;
+            color: #3e240e;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 0 #4a2c0f, 0 4px 8px rgba(0,0,0,0.3);
+            transition: transform 0.08s ease;
+        }
+        .dpad-btn:active {
+            transform: translateY(2px) scale(0.96);
+            box-shadow: 0 1px 0 #4a2c0f;
+        }
+
+        .boost-control-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .boost-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 28%, #fef08a 0%, #f59e0b 65%, #d97706 100%);
+            border: 3.5px solid #78350f;
+            color: #78350f;
+            font-size: 25px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            box-shadow: 0 4px 0 #451a03, 0 6px 14px rgba(0,0,0,0.38);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.2s ease;
+            touch-action: none;
+        }
+        .boost-btn span {
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            margin-top: 1px;
+        }
+        .boost-btn.active, .boost-btn:active {
+            transform: translateY(2px) scale(0.95);
+            box-shadow: 0 1px 0 #451a03, 0 0 18px rgba(253, 224, 71, 0.9);
+            background: radial-gradient(circle at 35% 35%, #ffffff 0%, #fde047 55%, #f59e0b 100%);
+        }
+        .boost-btn.exhausted {
+            filter: grayscale(0.75) opacity(0.72);
+            cursor: not-allowed;
+        }
+
+        .boost-meter-track {
+            width: 68px;
+            height: 8px;
+            background: rgba(30, 18, 6, 0.78);
+            border: 1.5px solid #fef08a;
+            border-radius: 999px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+        }
+        .boost-meter-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #facc15 0%, #22c55e 100%);
+            border-radius: 999px;
+            transition: width 0.06s linear, background 0.2s ease;
+        }
+
+        @media (max-height: 700px) {
+            canvas {
+                width: min(88vw, calc(100dvh - 242px));
+                height: min(88vw, calc(100dvh - 242px));
+            }
+            .dpad {
+                grid-template-columns: repeat(3, 46px);
+                grid-template-rows: repeat(2, 33px);
+                gap: 4px;
+            }
+            .dpad-btn { font-size: 14px; }
+            .boost-btn { width: 52px; height: 52px; font-size: 22px; }
+        }
+
+        /* Hiệu ứng chữ bay từ bàn cờ lên bảng đề bài */
+        .flying-letter {
+            position: fixed;
+            z-index: 60;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b);
+            border: 2.5px solid #fff;
+            color: #3e240e;
             font-size: 18px;
             font-weight: 900;
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 2px solid #b7e4c7;
-            background: #f8f9fa;
-            color: #1b4332;
-        }
-        .slot-box.blank {
-            background: #fff3cd;
-            border: 2px dashed #e67e22;
-            color: #e67e22;
-        }
-        .slot-box.blank.next-target {
-            background: #ffe8a1;
-            border: 2.5px solid #d97706;
-            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
-            transform: scale(1.06);
-        }
-        .slot-box.filled {
-            background: #d8f3dc;
-            border: 2px solid #2d6a4f;
-            color: #1b4332;
-        }
-
-        /* Khung Canvas Rắn săn mồi */
-        .board-wrap {
-            background: rgba(8, 28, 21, 0.92);
-            border: 5px solid #74c69d;
-            border-radius: 16px;
-            padding: 6px;
-            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-            position: relative;
-        }
-        canvas {
-            display: block;
-            width: min(90vw, calc(100dvh - 265px));
-            height: min(90vw, calc(100dvh - 265px));
-            min-width: 210px;
-            min-height: 210px;
-            max-width: 520px;
-            max-height: 520px;
-            border-radius: 10px;
-            background: #102a20;
-            touch-action: none;
-        }
-
-        /* Phím điều hướng cho điện thoại / chuột */
-        .dpad {
-            display: grid;
-            grid-template-columns: repeat(3, 56px);
-            grid-template-rows: repeat(2, 40px);
-            gap: 5px;
-            justify-content: center;
-        }
-        .dpad-btn {
-            background: rgba(255, 255, 255, 0.94);
-            border: 2px solid #1b4332;
-            border-radius: 10px;
-            font-size: 18px;
-            font-weight: bold;
-            color: #1b4332;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.28);
-        }
-        .dpad-btn:active { background: #b7e4c7; transform: scale(0.95); }
-
-        @media (max-height: 700px) {
-            canvas {
-                width: min(88vw, calc(100dvh - 235px));
-                height: min(88vw, calc(100dvh - 235px));
-            }
-            .dpad {
-                grid-template-columns: repeat(3, 50px);
-                grid-template-rows: repeat(2, 34px);
-                gap: 4px;
-            }
-            .dpad-btn { font-size: 15px; }
+            pointer-events: none;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.75);
+            transform: translate(-50%, -50%);
         }
 
         .float-score {
             position: fixed;
             left: 50%;
-            top: 30%;
+            top: 32%;
             z-index: 35;
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 900;
             pointer-events: none;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.55);
-            animation: floatUpFade 0.9s ease-out forwards;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.65);
+            animation: floatUpFade 0.95s ease-out forwards;
         }
         @keyframes floatUpFade {
             0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-            100% { opacity: 0; transform: translate(-50%, -46px) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -46px) scale(1.18); }
         }
 
         /* Bảng thông báo khi ăn sai từ & Bảng kết quả */
@@ -298,8 +461,8 @@
             position: fixed;
             inset: 0;
             z-index: 50;
-            background: rgba(10, 30, 20, 0.78);
-            backdrop-filter: blur(3px);
+            background: rgba(15, 34, 18, 0.78);
+            backdrop-filter: blur(4px);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -307,21 +470,19 @@
         }
         .result-overlay.hidden { display: none; }
         .result-card {
-            background: #fff;
+            background: linear-gradient(180deg, #fffdf7 0%, #f6ebd2 100%);
             width: 100%;
             max-width: 420px;
             border-radius: 20px;
             padding: 24px 22px;
             text-align: center;
-            box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.38);
             border: 4px solid #2d6a4f;
         }
-        .result-card.wrong-card {
-            border-color: #d9534f;
-        }
+        .result-card.wrong-card { border-color: #d9534f; }
         .result-card h2 { color: #1b4332; font-size: 22px; margin-bottom: 12px; }
         .result-card.wrong-card h2 { color: #d9534f; }
-        .stat-box { background: #f1faee; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+        .stat-box { background: #eef7ec; border: 1px solid #b7e4c7; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
         .wrong-box { background: #fff5f5; border: 1px solid #f5c2c7; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
         .stat-line { font-size: 16px; color: #333; margin: 7px 0; }
         .stat-highlight { font-size: 26px; font-weight: 900; color: #d9534f; }
@@ -387,14 +548,16 @@
         </div>
         <div class="hud-title" id="lessonBadge">RẮN SĂN CHỮ</div>
         <div class="right-hud">
+            <div class="hud-pill" id="evoPill" title="Đạt 10 đốt để lột xác lên cấp mới">🐍 Cấp 1 (5/10)</div>
+            <div class="hud-pill combo hidden" id="comboPill">👑 Combo x3</div>
             <div class="hud-pill" id="timerDisplay">05:00</div>
             <div class="hud-pill score">Điểm: <span id="scoreDisplay">0</span></div>
         </div>
     </div>
 
-    <!-- Hiển thị từ đục lỗ -->
+    <!-- Bảng hiển thị từ đục lỗ -->
     <div class="word-banner">
-        <div class="word-progress" id="wordProgressText">Đã xong 0 / 0 từ — Nhặt đúng thứ tự các chữ cái còn thiếu!</div>
+        <div class="word-progress" id="wordProgressText">Đã xong 0 / 0 từ — Nhặt chữ cái còn thiếu theo thứ tự trái → phải</div>
         <div class="retry-tag hidden" id="retryBadge">🔄 Từ gặp lại (Tính nửa điểm)</div>
         <div class="word-meaning" id="wordMeaningText">Nghĩa tiếng Việt</div>
         <div class="letter-slots" id="letterSlots"></div>
@@ -402,17 +565,39 @@
 
     <!-- Bản đồ rắn săn mồi -->
     <div class="board-wrap">
-        <canvas id="snakeCanvas" width="560" height="560"></canvas>
+        <div class="corner-stone tl"></div>
+        <div class="corner-stone tr"></div>
+        <div class="corner-stone bl"></div>
+        <div class="corner-stone br"></div>
+
+        <div class="buff-bar">
+            <div class="buff-pill magnet hidden" id="magnetBuffPill">🧲 Nam châm: 3s</div>
+            <div class="buff-pill boost hidden" id="boostBuffPill">⚡ Tăng tốc x2</div>
+        </div>
+
+        <canvas id="snakeCanvas" width="640" height="640"></canvas>
     </div>
 
-    <!-- Phím điều khiển cảm ứng -->
-    <div class="dpad">
-        <div></div>
-        <button class="dpad-btn" onclick="changeDirection(0, -1)">▲</button>
-        <div></div>
-        <button class="dpad-btn" onclick="changeDirection(-1, 0)">◀</button>
-        <button class="dpad-btn" onclick="changeDirection(0, 1)">▼</button>
-        <button class="dpad-btn" onclick="changeDirection(1, 0)">▶</button>
+    <!-- Cụm điều khiển cảm ứng + Nút Tăng Tốc có thanh năng lượng -->
+    <div class="controls-dock">
+        <div class="dpad">
+            <div></div>
+            <button class="dpad-btn" aria-label="Lên" onclick="changeDirection(0, -1)">▲</button>
+            <div></div>
+            <button class="dpad-btn" aria-label="Trái" onclick="changeDirection(-1, 0)">◀</button>
+            <button class="dpad-btn" aria-label="Xuống" onclick="changeDirection(0, 1)">▼</button>
+            <button class="dpad-btn" aria-label="Phải" onclick="changeDirection(1, 0)">▶</button>
+        </div>
+
+        <div class="boost-control-wrap">
+            <button class="boost-btn" id="boostBtn" title="Giữ để tăng tốc tối đa 4,5s (hoặc giữ phím Space)">
+                ⚡
+                <span>TĂNG TỐC</span>
+            </button>
+            <div class="boost-meter-track" title="Năng lượng tăng tốc">
+                <div class="boost-meter-fill" id="boostMeterFill"></div>
+            </div>
+        </div>
     </div>
 
     <!-- Bảng thông báo khi ăn sai từ -->
@@ -473,10 +658,58 @@
             window.location.href = 'index.html';
         }
 
-        const GRID_CELLS = 16;
+        const GRID_CELLS = 20;
         const canvas = document.getElementById('snakeCanvas');
         const ctx = canvas.getContext('2d');
         const CELL_PX = canvas.width / GRID_CELLS;
+
+        // Cấu hình Lột xác tiến hóa (5 -> 10 đốt)
+        const SNAKE_MIN_LEN = 5;
+        const SNAKE_EVOLVE_LEN = 10;
+        const EVOLUTION_TIERS = [
+            {
+                name: 'Rắn Xanh Cốm',
+                bodyLight: '#d9f99d', bodyMid: '#74c62c', bodyDark: '#4d8b18',
+                headLight: '#ecfccb', headMid: '#84cc16', headDark: '#3f6212',
+                outline: '#1f3a0e', spot: 'rgba(254, 240, 138, 0.62)',
+                pillBg: '#dcfce7', pillColor: '#166534', pillBorder: '#22c55e'
+            },
+            {
+                name: 'Rắn Vàng Kim',
+                bodyLight: '#fef9c3', bodyMid: '#eab308', bodyDark: '#a16207',
+                headLight: '#fef08a', headMid: '#f59e0b', headDark: '#b45309',
+                outline: '#451a03', spot: 'rgba(255, 255, 255, 0.72)',
+                pillBg: '#fef9c3', pillColor: '#854d0e', pillBorder: '#eab308'
+            },
+            {
+                name: 'Rắn Lam Ngọc',
+                bodyLight: '#cffafe', bodyMid: '#06b6d4', bodyDark: '#0e7490',
+                headLight: '#ecfeff', headMid: '#22d3ee', headDark: '#155e75',
+                outline: '#083344', spot: 'rgba(254, 240, 138, 0.7)',
+                pillBg: '#cffafe', pillColor: '#155e75', pillBorder: '#06b6d4'
+            },
+            {
+                name: 'Rắn Tím Hoàng Gia',
+                bodyLight: '#f3e8ff', bodyMid: '#a855f7', bodyDark: '#6b21a8',
+                headLight: '#faf5ff', headMid: '#c084fc', headDark: '#581c87',
+                outline: '#2e1065', spot: 'rgba(253, 224, 71, 0.72)',
+                pillBg: '#f3e8ff', pillColor: '#581c87', pillBorder: '#a855f7'
+            },
+            {
+                name: 'Rắn Hỏa Long',
+                bodyLight: '#ffedd5', bodyMid: '#f97316', bodyDark: '#b91c1c',
+                headLight: '#fef08a', headMid: '#ef4444', headDark: '#7f1d1d',
+                outline: '#450a0a', spot: 'rgba(254, 240, 138, 0.8)',
+                pillBg: '#fee2e2', pillColor: '#991b1b', pillBorder: '#ef4444'
+            }
+        ];
+
+        // Thông số năng lượng Tăng tốc (đầy bình chạy được 4.5 giây, hồi đầy sau 6.5 giây)
+        const BOOST_DRAIN_PER_SEC = 100 / 4.5;
+        const BOOST_RECHARGE_PER_SEC = 100 / 6.5;
+        const BOOST_REENABLE_THRESHOLD = 20;
+
+        const FRUIT_STYLES = ['apple', 'pear', 'orange', 'blueberry', 'plum', 'strawberry'];
 
         let lessonsCache = [];
         let allWordsCache = [];
@@ -486,7 +719,7 @@
         let totalDurationSec = 300;
         let timeLeftSec = 300;
         let countdownTimer = null;
-        let gameLoopTimer = null;
+        let animFrameId = null;
 
         let originalWords = [];
         let playQueue = [];
@@ -494,16 +727,165 @@
         let currentWordState = null;
 
         let snake = [];
+        let prevSnake = [];
+        let evolutionStage = 0;
         let dir = { x: 1, y: 0 };
         let nextDir = { x: 1, y: 0 };
         let foods = [];
+        let powerItems = [];
+        let obstacles = [];
 
         let fullCorrectCount = 0;
         let halfCorrectCount = 0;
         let wrongCount = 0;
+        let comboStreak = 0;
         let isGameOver = true;
         let isPausedWrongModal = false;
+
+        let isBoosting = false;
+        let boostEnergy = 100;
+        let boostExhausted = false;
+
+        let moveAccumulator = 0;
+        let currentStepInterval = 200;
+        let lastFrameTime = 0;
+        let tickCounter = 0;
+
+        let magnetTimeMs = 0;
+        let bombRespawnMs = 0;
+        let chompAnimMs = 0;
+        let boostTrail = [];
+        let particles = [];
+        let fireflies = [];
+        let grassDetails = [];
         let touchStart = null;
+
+        function getCurrentEvolutionTier() {
+            return EVOLUTION_TIERS[evolutionStage % EVOLUTION_TIERS.length];
+        }
+
+        function updateEvolutionHUD() {
+            const tier = getCurrentEvolutionTier();
+            const pill = document.getElementById('evoPill');
+            if (!pill) return;
+            pill.textContent = `🐍 Cấp ${evolutionStage + 1} (${snake.length}/${SNAKE_EVOLVE_LEN})`;
+            pill.style.background = tier.pillBg;
+            pill.style.color = tier.pillColor;
+            pill.style.borderColor = tier.pillBorder;
+        }
+
+        function updateBoostEnergyUI() {
+            const fillEl = document.getElementById('boostMeterFill');
+            const btnEl = document.getElementById('boostBtn');
+            if (fillEl) {
+                fillEl.style.width = `${Math.max(0, Math.min(100, boostEnergy))}%`;
+                if (boostExhausted || boostEnergy < 25) {
+                    fillEl.style.background = 'linear-gradient(90deg, #ef4444 0%, #f97316 100%)';
+                } else {
+                    fillEl.style.background = 'linear-gradient(90deg, #facc15 0%, #22c55e 100%)';
+                }
+            }
+            if (btnEl) {
+                btnEl.classList.toggle('exhausted', boostExhausted);
+            }
+        }
+
+        function initForestDecor() {
+            fireflies = Array.from({ length: 16 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.35,
+                vy: (Math.random() - 0.5) * 0.35,
+                phase: Math.random() * Math.PI * 2,
+                r: 1.8 + Math.random() * 1.8
+            }));
+            grassDetails = [];
+            for (let r = 0; r < GRID_CELLS; r++) {
+                for (let c = 0; c < GRID_CELLS; c++) {
+                    const seed = (r * 31 + c * 17) % 19;
+                    if (seed === 2 || seed === 9) {
+                        grassDetails.push({ r, c, type: 'tuft' });
+                    } else if (seed === 5) {
+                        grassDetails.push({ r, c, type: 'flower', color: (r + c) % 2 === 0 ? '#fff3b0' : '#ffd6e0' });
+                    }
+                }
+            }
+        }
+        initForestDecor();
+
+        let audioCtx = null;
+        function playToneEffect(type) {
+            try {
+                if (window.GameSound && window.GameSound.isMuted) return;
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) audioCtx = new AudioContextClass();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'eat') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(580, now);
+                    osc.frequency.exponentialRampToValueAtTime(860, now + 0.12);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'evolve') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    osc.frequency.setValueAtTime(1046.5, now + 0.24);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.46);
+                } else if (type === 'bomb') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.2);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.23);
+                } else if (type === 'magnet') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.25);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.29);
+                } else if (type === 'bonk') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + 0.14);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                }
+            } catch (_) {}
+        }
+
+        function speakEnglishPhonics(text) {
+            try {
+                if (window.GameSound && window.GameSound.isMuted) return;
+                if (!('speechSynthesis' in window) || !text) return;
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'en-US';
+                utter.rate = 0.95;
+                utter.volume = 0.85;
+                window.speechSynthesis.speak(utter);
+            } catch (_) {}
+        }
 
         function matchesTeacher(itemTeacherStr, studentTeacherStr) {
             const itemList = String(itemTeacherStr || '')
@@ -686,8 +1068,9 @@
         function backToLessonSelect() {
             isGameOver = true;
             isPausedWrongModal = false;
+            setBoostState(false);
             if (countdownTimer) clearInterval(countdownTimer);
-            if (gameLoopTimer) clearInterval(gameLoopTimer);
+            if (animFrameId) cancelAnimationFrame(animFrameId);
             document.getElementById('wrongWordOverlay').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
             document.getElementById('lessonScreen').classList.remove('hidden');
@@ -718,7 +1101,7 @@
             };
         }
 
-        function renderWordBanner() {
+        function renderWordBanner(popSlotIdx = -1) {
             if (!currentWordState) return;
             const { wordObj, word, hiddenIndices, collectedLetters } = currentWordState;
             const completedCount = originalWords.filter(w => w.isCorrect).length;
@@ -743,22 +1126,165 @@
 
             for (let i = 0; i < word.length; i++) {
                 const hiddenOrder = hiddenIndices.indexOf(i);
+                const popCls = i === popSlotIdx ? 'pop-land' : '';
                 if (hiddenOrder === -1) {
-                    html += `<div class="slot-box">${word[i]}</div>`;
+                    html += `<div class="slot-box ${popCls}" data-slot-idx="${i}">${word[i]}</div>`;
                 } else if (collectPointer < collectedLetters.length) {
                     const ch = collectedLetters[collectPointer++];
-                    html += `<div class="slot-box filled">${ch}</div>`;
+                    html += `<div class="slot-box filled ${popCls}" data-slot-idx="${i}">${ch}</div>`;
                 } else {
                     const isNextBlank = hiddenOrder === collectedLetters.length;
-                    html += `<div class="slot-box blank ${isNextBlank ? 'next-target' : ''}">_</div>`;
+                    html += `<div class="slot-box blank ${isNextBlank ? 'next-target' : ''}" data-slot-idx="${i}">_</div>`;
                 }
             }
             slotsEl.innerHTML = html;
         }
 
-        function spawnFoodsForCurrentWord() {
+        function launchFlyingLetter(gridX, gridY, letterChar, targetWordSlotIdx) {
+            const canvasRect = canvas.getBoundingClientRect();
+            if (!canvasRect.width) return;
+
+            const startX = canvasRect.left + ((gridX + 0.5) / GRID_CELLS) * canvasRect.width;
+            const startY = canvasRect.top + ((gridY + 0.5) / GRID_CELLS) * canvasRect.height;
+
+            const slotEl = document.querySelector(`#letterSlots .slot-box[data-slot-idx="${targetWordSlotIdx}"]`);
+            if (!slotEl) return;
+            const slotRect = slotEl.getBoundingClientRect();
+            const endX = slotRect.left + slotRect.width / 2;
+            const endY = slotRect.top + slotRect.height / 2;
+
+            const flyer = document.createElement('div');
+            flyer.className = 'flying-letter';
+            flyer.textContent = letterChar;
+            flyer.style.left = `${startX}px`;
+            flyer.style.top = `${startY}px`;
+            document.body.appendChild(flyer);
+
+            const midX = (startX + endX) / 2 + (startX < endX ? -24 : 24);
+            const midY = Math.min(startY, endY) - 42;
+
+            const anim = flyer.animate([
+                { left: `${startX}px`, top: `${startY}px`, transform: 'translate(-50%, -50%) scale(1.15)' },
+                { left: `${midX}px`, top: `${midY}px`, transform: 'translate(-50%, -50%) scale(1.3)' },
+                { left: `${endX}px`, top: `${endY}px`, transform: 'translate(-50%, -50%) scale(0.95)' }
+            ], {
+                duration: 420,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+            });
+
+            anim.onfinish = () => {
+                flyer.remove();
+                const latestSlot = document.querySelector(`#letterSlots .slot-box[data-slot-idx="${targetWordSlotIdx}"]`);
+                if (latestSlot) {
+                    latestSlot.classList.remove('pop-land');
+                    void latestSlot.offsetWidth;
+                    latestSlot.classList.add('pop-land');
+                }
+            };
+        }
+
+        function spawnParticles(gridX, gridY, color, count = 10) {
+            const cx = (gridX + 0.5) * CELL_PX;
+            const cy = (gridY + 0.5) * CELL_PX;
+            for (let i = 0; i < count; i++) {
+                const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const spd = 1.2 + Math.random() * 2.5;
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    life: 1,
+                    color,
+                    r: 3 + Math.random() * 3
+                });
+            }
+        }
+
+        function buildSafeOccupiedSet(includeBorderBuffer = false) {
+            const blocked = new Set();
+            snake.forEach(seg => blocked.add(`${seg.x},${seg.y}`));
+            foods.forEach(f => blocked.add(`${f.x},${f.y}`));
+            powerItems.forEach(p => blocked.add(`${p.x},${p.y}`));
+            obstacles.forEach(o => blocked.add(`${o.x},${o.y}`));
+
+            if (snake.length > 0) {
+                const head = snake[0];
+                for (let dy = -2; dy <= 2; dy++) {
+                    for (let dx = -2; dx <= 2; dx++) {
+                        const sx = (head.x + dx + GRID_CELLS) % GRID_CELLS;
+                        const sy = (head.y + dy + GRID_CELLS) % GRID_CELLS;
+                        blocked.add(`${sx},${sy}`);
+                    }
+                }
+                const headings = [dir, nextDir];
+                for (const h of headings) {
+                    for (let step = 1; step <= 6; step++) {
+                        const fx = (head.x + h.x * step + GRID_CELLS) % GRID_CELLS;
+                        const fy = (head.y + h.y * step + GRID_CELLS) % GRID_CELLS;
+                        blocked.add(`${fx},${fy}`);
+                    }
+                }
+            }
+
+            if (includeBorderBuffer) {
+                for (let i = 0; i < GRID_CELLS; i++) {
+                    blocked.add(`${i},0`);
+                    blocked.add(`${i},1`);
+                    blocked.add(`${i},${GRID_CELLS - 1}`);
+                    blocked.add(`${i},${GRID_CELLS - 2}`);
+                    blocked.add(`0,${i}`);
+                    blocked.add(`1,${i}`);
+                    blocked.add(`${GRID_CELLS - 1},${i}`);
+                    blocked.add(`${GRID_CELLS - 2},${i}`);
+                }
+            }
+            return blocked;
+        }
+
+        function findSafeFreeCell(blockedSet, minObstacleGap = 0) {
+            for (let tries = 0; tries < 260; tries++) {
+                const rx = Math.floor(Math.random() * GRID_CELLS);
+                const ry = Math.floor(Math.random() * GRID_CELLS);
+                const key = `${rx},${ry}`;
+                if (blockedSet.has(key)) continue;
+
+                if (minObstacleGap > 0) {
+                    let tooClose = false;
+                    for (const obs of obstacles) {
+                        if (Math.abs(obs.x - rx) <= minObstacleGap && Math.abs(obs.y - ry) <= minObstacleGap) {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+                    if (tooClose) continue;
+                }
+
+                blockedSet.add(key);
+                return { x: rx, y: ry };
+            }
+            return null;
+        }
+
+        function spawnStageEntitiesForCurrentWord() {
             foods = [];
+            powerItems = [];
+            obstacles = [];
             if (!currentWordState) return;
+
+            const obstacleCount = Math.min(10, 6 + currentQueueIdx);
+            const obstacleKinds = ['rock', 'thorn', 'stump'];
+            const blockedForObs = buildSafeOccupiedSet(true);
+            for (let i = 0; i < obstacleCount; i++) {
+                const pos = findSafeFreeCell(blockedForObs, 1);
+                if (pos) {
+                    obstacles.push({
+                        x: pos.x,
+                        y: pos.y,
+                        kind: obstacleKinds[i % obstacleKinds.length]
+                    });
+                }
+            }
 
             const remainingNeeded = currentWordState.expectedLetters.slice(currentWordState.collectedLetters.length);
             const excludedSet = new Set(currentWordState.expectedLetters);
@@ -768,35 +1294,35 @@
 
             const distractorCount = 3;
             const lettersToSpawn = [...remainingNeeded];
-
             for (let i = 0; i < distractorCount; i++) {
                 const pool = availableDistractors.length > 0 ? availableDistractors : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-                const randCh = pool[Math.floor(Math.random() * pool.length)];
-                lettersToSpawn.push(randCh);
+                lettersToSpawn.push(pool[Math.floor(Math.random() * pool.length)]);
             }
 
-            const occupied = new Set(snake.map(seg => `${seg.x},${seg.y}`));
-            const colors = ['#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#3a86ff', '#06d6a0'];
-
+            const blockedAll = buildSafeOccupiedSet(false);
             for (let i = 0; i < lettersToSpawn.length; i++) {
-                let pos = null;
-                for (let tries = 0; tries < 100; tries++) {
-                    const rx = Math.floor(Math.random() * GRID_CELLS);
-                    const ry = Math.floor(Math.random() * GRID_CELLS);
-                    const key = `${rx},${ry}`;
-                    if (!occupied.has(key)) {
-                        occupied.add(key);
-                        pos = { x: rx, y: ry };
-                        break;
-                    }
-                }
+                const pos = findSafeFreeCell(blockedAll, 0);
                 if (pos) {
                     foods.push({
                         x: pos.x,
                         y: pos.y,
                         letter: lettersToSpawn[i],
-                        color: colors[i % colors.length]
+                        style: FRUIT_STYLES[(i + currentQueueIdx) % FRUIT_STYLES.length],
+                        bobPhase: Math.random() * Math.PI * 2
                     });
+                }
+            }
+
+            const bombPos = findSafeFreeCell(blockedAll, 0);
+            if (bombPos) {
+                powerItems.push({ x: bombPos.x, y: bombPos.y, type: 'bomb', bobPhase: 0.5 });
+            }
+
+            // Nam châm xuất hiện hiếm hơn (25% cơ hội mỗi lượt từ)
+            if (Math.random() < 0.25) {
+                const magPos = findSafeFreeCell(blockedAll, 0);
+                if (magPos) {
+                    powerItems.push({ x: magPos.x, y: magPos.y, type: 'magnet', bobPhase: 2.1 });
                 }
             }
         }
@@ -809,8 +1335,7 @@
             currentQueueIdx = index;
             currentWordState = createMaskedWord(playQueue[index]);
             renderWordBanner();
-            spawnFoodsForCurrentWord();
-            drawBoard();
+            spawnStageEntitiesForCurrentWord();
         }
 
         function computeCurrentScore() {
@@ -823,15 +1348,22 @@
 
         function updateScoreDisplay() {
             document.getElementById('scoreDisplay').textContent = computeCurrentScore();
+            const comboEl = document.getElementById('comboPill');
+            if (comboStreak >= 2) {
+                comboEl.textContent = comboStreak >= 3 ? `👑 Combo x${comboStreak}` : `🔥 Combo x${comboStreak}`;
+                comboEl.classList.remove('hidden');
+            } else {
+                comboEl.classList.add('hidden');
+            }
         }
 
         function showFloatingFeedback(text, isPositive) {
             const badge = document.createElement('div');
             badge.className = 'float-score';
             badge.textContent = text;
-            badge.style.color = isPositive ? '#80ed99' : '#ff6b6b';
+            badge.style.color = isPositive ? '#fef08a' : '#fca5a5';
             document.body.appendChild(badge);
-            setTimeout(() => badge.remove(), 900);
+            setTimeout(() => badge.remove(), 950);
         }
 
         function startCountdown() {
@@ -839,18 +1371,31 @@
             timeLeftSec = totalDurationSec;
             const timerEl = document.getElementById('timerDisplay');
             timerEl.textContent = formatClock(timeLeftSec);
-            timerEl.style.color = '#1b4332';
+            timerEl.style.color = '#4a2c0f';
 
             countdownTimer = setInterval(() => {
                 if (isGameOver || isPausedWrongModal) return;
                 timeLeftSec--;
                 timerEl.textContent = formatClock(timeLeftSec);
-                if (timeLeftSec <= 15) timerEl.style.color = '#d9534f';
+                if (timeLeftSec <= 15) timerEl.style.color = '#dc2626';
                 if (timeLeftSec <= 0) {
                     clearInterval(countdownTimer);
                     endGame('HẾT THỜI GIAN LÀM BÀI!');
                 }
             }, 1000);
+        }
+
+        function setBoostState(active) {
+            if (active) {
+                if (isGameOver || isPausedWrongModal || boostExhausted || boostEnergy <= 0) return;
+                isBoosting = true;
+            } else {
+                isBoosting = false;
+            }
+            const btn = document.getElementById('boostBtn');
+            const pill = document.getElementById('boostBuffPill');
+            if (btn) btn.classList.toggle('active', isBoosting);
+            if (pill) pill.classList.toggle('hidden', !isBoosting);
         }
 
         function startNewSession() {
@@ -861,6 +1406,17 @@
             fullCorrectCount = 0;
             halfCorrectCount = 0;
             wrongCount = 0;
+            comboStreak = 0;
+            evolutionStage = 0;
+            magnetTimeMs = 0;
+            bombRespawnMs = 0;
+            chompAnimMs = 0;
+            boostEnergy = 100;
+            boostExhausted = false;
+            boostTrail = [];
+            particles = [];
+            setBoostState(false);
+            updateBoostEnergyUI();
 
             originalWords.forEach(w => {
                 w.hasFailed = false;
@@ -873,21 +1429,28 @@
             playQueue = [...originalWords];
 
             snake = [
-                { x: 6, y: 8 },
-                { x: 5, y: 8 },
-                { x: 4, y: 8 }
+                { x: 8, y: 10 },
+                { x: 7, y: 10 },
+                { x: 6, y: 10 },
+                { x: 5, y: 10 },
+                { x: 4, y: 10 }
             ];
+            prevSnake = snake.map(s => ({ x: s.x, y: s.y }));
             dir = { x: 1, y: 0 };
             nextDir = { x: 1, y: 0 };
 
             document.getElementById('wrongWordOverlay').classList.add('hidden');
             document.getElementById('resultOverlay').classList.add('hidden');
             updateScoreDisplay();
+            updateEvolutionHUD();
             setupQueueAt(0);
             startCountdown();
 
-            if (gameLoopTimer) clearInterval(gameLoopTimer);
-            gameLoopTimer = setInterval(gameTick, 210);
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            lastFrameTime = performance.now();
+            moveAccumulator = 0;
+            currentStepInterval = 200;
+            animFrameId = requestAnimationFrame(mainLoop);
         }
 
         function restartGame() {
@@ -900,6 +1463,15 @@
             nextDir = { x: dx, y: dy };
         }
 
+        const boostBtnEl = document.getElementById('boostBtn');
+        boostBtnEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            setBoostState(true);
+        });
+        boostBtnEl.addEventListener('pointerup', () => setBoostState(false));
+        boostBtnEl.addEventListener('pointerleave', () => setBoostState(false));
+        boostBtnEl.addEventListener('pointercancel', () => setBoostState(false));
+
         window.addEventListener('keydown', (e) => {
             if (isPausedWrongModal) {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -908,7 +1480,12 @@
                 }
                 return;
             }
-            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+            if (e.key === ' ') {
+                e.preventDefault();
+                if (!e.repeat) setBoostState(true);
+                return;
+            }
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
                 e.preventDefault();
             }
             if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') changeDirection(0, -1);
@@ -916,6 +1493,11 @@
             else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') changeDirection(-1, 0);
             else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') changeDirection(1, 0);
         });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === ' ') setBoostState(false);
+        });
+        window.addEventListener('blur', () => setBoostState(false));
 
         canvas.addEventListener('touchstart', (e) => {
             if (e.touches.length > 0) {
@@ -949,6 +1531,7 @@
 
         function openWrongWordModal(wordObj, formedWord, correctWord) {
             isPausedWrongModal = true;
+            setBoostState(false);
             const halfPt = roundPoint(rules.plus_point * 0.5);
             document.getElementById('wrongHeading').textContent = `GHÉP SAI TỪ VỰNG! (−${rules.minus_point} điểm)`;
             document.getElementById('wrongMeaningText').textContent = wordObj.meaning || '(Không có nghĩa tiếng Việt)';
@@ -962,40 +1545,149 @@
             if (!isPausedWrongModal) return;
             document.getElementById('wrongWordOverlay').classList.add('hidden');
             isPausedWrongModal = false;
+            lastFrameTime = performance.now();
             if (!isGameOver) {
                 setupQueueAt(currentQueueIdx + 1);
             }
         }
 
+        function pickSafeDetourDirection(head, blockedDir) {
+            const perpDirs = blockedDir.x !== 0
+                ? [{ x: 0, y: -1 }, { x: 0, y: 1 }]
+                : [{ x: -1, y: 0 }, { x: 1, y: 0 }];
+
+            for (const candidate of perpDirs) {
+                const nx = (head.x + candidate.x + GRID_CELLS) % GRID_CELLS;
+                const ny = (head.y + candidate.y + GRID_CELLS) % GRID_CELLS;
+                if (!obstacles.some(o => o.x === nx && o.y === ny)) {
+                    return candidate;
+                }
+            }
+            return { x: -blockedDir.x, y: -blockedDir.y };
+        }
+
+        function pullTargetLetterWithMagnet() {
+            if (!currentWordState || magnetTimeMs <= 0) return;
+            const collectIdx = currentWordState.collectedLetters.length;
+            const nextExpected = currentWordState.expectedLetters[collectIdx];
+            if (!nextExpected) return;
+
+            const targetFood = foods.find(f => f.letter === nextExpected);
+            if (!targetFood) return;
+
+            const head = snake[0];
+            const dx = head.x - targetFood.x;
+            const dy = head.y - targetFood.y;
+            if (dx === 0 && dy === 0) return;
+
+            const stepX = dx === 0 ? 0 : (dx > 0 ? 1 : -1);
+            const stepY = dy === 0 ? 0 : (dy > 0 ? 1 : -1);
+            const candidates = Math.abs(dx) >= Math.abs(dy)
+                ? [{ x: targetFood.x + stepX, y: targetFood.y }, { x: targetFood.x, y: targetFood.y + stepY }]
+                : [{ x: targetFood.x, y: targetFood.y + stepY }, { x: targetFood.x + stepX, y: targetFood.y }];
+
+            for (const cand of candidates) {
+                if (cand.x < 0 || cand.x >= GRID_CELLS || cand.y < 0 || cand.y >= GRID_CELLS) continue;
+                const isObs = obstacles.some(o => o.x === cand.x && o.y === cand.y);
+                const isOtherFood = foods.some(f => f !== targetFood && f.x === cand.x && f.y === cand.y);
+                if (!isObs && !isOtherFood) {
+                    targetFood.x = cand.x;
+                    targetFood.y = cand.y;
+                    spawnParticles(cand.x, cand.y, '#60a5fa', 4);
+                    break;
+                }
+            }
+        }
+
         function gameTick() {
             if (isGameOver || isPausedWrongModal) return;
+            tickCounter++;
+
+            prevSnake = snake.map(s => ({ x: s.x, y: s.y }));
 
             dir = nextDir;
             const headX = (snake[0].x + dir.x + GRID_CELLS) % GRID_CELLS;
             const headY = (snake[0].y + dir.y + GRID_CELLS) % GRID_CELLS;
+
+            // 1. Kiểm tra va chạm chướng ngại vật
+            const hitObstacle = obstacles.some(o => o.x === headX && o.y === headY);
+            if (hitObstacle) {
+                playToneEffect('bonk');
+                if (comboStreak > 0) {
+                    comboStreak = 0;
+                    updateScoreDisplay();
+                }
+                spawnParticles(headX, headY, '#a3e635', 10);
+                showFloatingFeedback('🪨 Va chướng ngại vật! Lách đường khác nhé', false);
+
+                const safeTurn = pickSafeDetourDirection(snake[0], dir);
+                dir = safeTurn;
+                nextDir = safeTurn;
+                return;
+            }
+
             const newHead = { x: headX, y: headY };
 
+            if (isBoosting) {
+                boostTrail.push({ x: snake[0].x, y: snake[0].y, life: 1 });
+            }
+
+            // 2. Kiểm tra ăn vật phẩm hỗ trợ (Trái Bom / Nam châm)
+            const pIdx = powerItems.findIndex(p => p.x === newHead.x && p.y === newHead.y);
+            if (pIdx !== -1) {
+                const item = powerItems.splice(pIdx, 1)[0];
+                chompAnimMs = 280;
+
+                if (item.type === 'bomb') {
+                    playToneEffect('bomb');
+                    spawnParticles(newHead.x, newHead.y, '#f97316', 14);
+                    bombRespawnMs = 3500;
+
+                    if (currentWordState && currentWordState.collectedLetters.length > 0) {
+                        const poppedLetter = currentWordState.collectedLetters.pop();
+                        renderWordBanner();
+                        showFloatingFeedback(`💣 Nhả chữ "${poppedLetter}" ra ngoài!`, true);
+
+                        const blocked = buildSafeOccupiedSet(false);
+                        const dropPos = findSafeFreeCell(blocked, 0);
+                        if (dropPos) {
+                            foods.push({
+                                x: dropPos.x,
+                                y: dropPos.y,
+                                letter: poppedLetter,
+                                style: FRUIT_STYLES[Math.floor(Math.random() * FRUIT_STYLES.length)],
+                                bobPhase: 0
+                            });
+                        }
+                    } else {
+                        showFloatingFeedback('💣 Trái Bom: Sẵn sàng nhả chữ vừa ăn!', true);
+                    }
+                } else if (item.type === 'magnet') {
+                    playToneEffect('magnet');
+                    magnetTimeMs = 3000;
+                    spawnParticles(newHead.x, newHead.y, '#38bdf8', 14);
+                    showFloatingFeedback('🧲 Nam châm hút chữ (3 giây)!', true);
+                }
+            }
+
+            // 3. Kiểm tra ăn Trái cây chữ cái
             const eatenIndex = foods.findIndex(f => f.x === newHead.x && f.y === newHead.y);
             let grew = false;
 
             if (eatenIndex !== -1) {
-                const candidateFood = foods[eatenIndex];
+                const candidateFood = foods.splice(eatenIndex, 1)[0];
                 const collectIdx = currentWordState.collectedLetters.length;
-                const nextExpected = currentWordState.expectedLetters[collectIdx];
-                const remainingNeeded = currentWordState.expectedLetters.slice(collectIdx);
+                const targetWordSlotIdx = currentWordState.hiddenIndices[collectIdx];
 
-                // Nếu chữ cái thuộc ô trống phía sau của từ hiện tại thì bỏ qua, không ăn nhầm thứ tự
-                if (candidateFood.letter !== nextExpected && remainingNeeded.includes(candidateFood.letter)) {
-                    snake.unshift(newHead);
-                    snake.pop();
-                    drawBoard();
-                    return;
-                }
-
-                foods.splice(eatenIndex, 1);
+                chompAnimMs = 320;
                 currentWordState.collectedLetters.push(candidateFood.letter);
-                renderWordBanner();
 
+                playToneEffect('eat');
+                spawnParticles(newHead.x, newHead.y, '#fde047', 11);
+                renderWordBanner(targetWordSlotIdx);
+                launchFlyingLetter(newHead.x, newHead.y, candidateFood.letter, targetWordSlotIdx);
+
+                // Chỉ kiểm tra đúng/sai khi đã nhặt đủ toàn bộ chỗ trống của từ
                 if (currentWordState.collectedLetters.length >= currentWordState.expectedLetters.length) {
                     const formedWord = buildReconstructedWord(currentWordState);
                     const isExactMatch = formedWord === currentWordState.word;
@@ -1003,37 +1695,56 @@
 
                     if (isExactMatch) {
                         if (window.GameSound) GameSound.playCorrect();
+                        speakEnglishPhonics(wObj.displayWord);
 
                         grew = true;
                         wObj.isCorrect = true;
+                        magnetTimeMs = 0;
 
                         if (wObj.hasFailed) {
                             halfCorrectCount++;
+                            comboStreak = 0;
                             wObj.isHalfPoint = true;
                             wObj.status = 'Đúng (nửa điểm)';
                             const halfPt = roundPoint(rules.plus_point * 0.5);
-                            showFloatingFeedback(`+${halfPt} (${currentWordState.word} - Nửa điểm)`, true);
+                            showFloatingFeedback(`+${halfPt}đ (${currentWordState.word} - Nửa điểm)`, true);
                         } else {
                             fullCorrectCount++;
+                            comboStreak++;
                             wObj.isHalfPoint = false;
                             wObj.status = 'Đúng';
-                            showFloatingFeedback(`+${rules.plus_point} (${currentWordState.word})`, true);
+                            const crownNote = comboStreak >= 3 ? ' 👑' : '';
+                            showFloatingFeedback(`+${rules.plus_point}đ (${currentWordState.word})${crownNote}`, true);
                         }
 
                         updateScoreDisplay();
                         renderWordBanner();
 
                         snake.unshift(newHead);
-                        if (!grew) snake.pop();
-                        drawBoard();
+                        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
+
+                        // Lột xác tiến hóa khi rắn đạt 10 đốt -> thu gọn về 5 đốt và đổi màu da mới
+                        if (snake.length >= SNAKE_EVOLVE_LEN) {
+                            evolutionStage++;
+                            const newTier = getCurrentEvolutionTier();
+                            snake.forEach(seg => spawnParticles(seg.x, seg.y, newTier.bodyMid, 6));
+                            playToneEffect('evolve');
+                            showFloatingFeedback(`✨ LỘT XÁC CẤP ${evolutionStage + 1}: ${newTier.name}!`, true);
+
+                            snake = snake.slice(0, SNAKE_MIN_LEN);
+                            prevSnake = prevSnake.slice(0, SNAKE_MIN_LEN);
+                        }
+                        updateEvolutionHUD();
 
                         setTimeout(() => {
                             if (!isGameOver) setupQueueAt(currentQueueIdx + 1);
-                        }, 300);
+                        }, 460);
                     } else {
                         if (window.GameSound) GameSound.playWrong();
 
                         wrongCount++;
+                        comboStreak = 0;
+                        magnetTimeMs = 0;
                         wObj.hasFailed = true;
                         wObj.isCorrect = false;
                         wObj.wrongTries.push(formedWord);
@@ -1048,7 +1759,6 @@
 
                         snake.unshift(newHead);
                         snake.pop();
-                        drawBoard();
 
                         openWrongWordModal(wObj, formedWord, currentWordState.word);
                     }
@@ -1059,73 +1769,855 @@
             snake.unshift(newHead);
             if (!grew) {
                 snake.pop();
+            } else {
+                prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
             }
 
-            drawBoard();
+            if (magnetTimeMs > 0 && tickCounter % 2 === 0) {
+                pullTargetLetterWithMagnet();
+            }
         }
 
-        function drawBoard() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
+        // --- VẼ ĐỒ HỌA RỪNG, TRÁI CÂY MINH HỌA SINH ĐỘNG & RẮN HOẠT HÌNH MƯỢT MÀ ---
+        function drawGrassBackground() {
             for (let r = 0; r < GRID_CELLS; r++) {
                 for (let c = 0; c < GRID_CELLS; c++) {
-                    ctx.fillStyle = (r + c) % 2 === 0 ? '#143629' : '#102d22';
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#79b443' : '#68a036';
                     ctx.fillRect(c * CELL_PX, r * CELL_PX, CELL_PX, CELL_PX);
                 }
             }
 
-            foods.forEach(f => {
-                const cx = f.x * CELL_PX + CELL_PX / 2;
-                const cy = f.y * CELL_PX + CELL_PX / 2;
-                const radius = CELL_PX * 0.43;
-
-                ctx.beginPath();
-                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-                ctx.fillStyle = f.color;
-                ctx.fill();
-                ctx.lineWidth = 2.5;
-                ctx.strokeStyle = '#ffffff';
-                ctx.stroke();
-
-                ctx.fillStyle = '#111';
-                ctx.font = `bold ${Math.floor(CELL_PX * 0.56)}px Segoe UI, Arial`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(f.letter, cx, cy + 1);
-            });
-
-            snake.forEach((seg, idx) => {
-                const pad = 2;
-                const x = seg.x * CELL_PX + pad;
-                const y = seg.y * CELL_PX + pad;
-                const size = CELL_PX - pad * 2;
-
-                ctx.fillStyle = idx === 0 ? '#9ef01a' : '#38b000';
-                ctx.beginPath();
-                if (typeof ctx.roundRect === 'function') {
-                    ctx.roundRect(x, y, size, size, idx === 0 ? 9 : 6);
-                } else {
-                    ctx.rect(x, y, size, size);
-                }
-                ctx.fill();
-
-                if (idx === 0) {
-                    ctx.fillStyle = '#081c15';
-                    const eyeR = 2.8;
+            grassDetails.forEach(item => {
+                const cx = (item.c + 0.5) * CELL_PX;
+                const cy = (item.r + 0.5) * CELL_PX;
+                if (item.type === 'tuft') {
+                    ctx.strokeStyle = '#538626';
+                    ctx.lineWidth = 1.6;
                     ctx.beginPath();
-                    ctx.arc(x + size * 0.32, y + size * 0.35, eyeR, 0, Math.PI * 2);
-                    ctx.arc(x + size * 0.68, y + size * 0.35, eyeR, 0, Math.PI * 2);
+                    ctx.moveTo(cx - 4, cy + 4);
+                    ctx.lineTo(cx - 6, cy - 2);
+                    ctx.moveTo(cx, cy + 4);
+                    ctx.lineTo(cx, cy - 3);
+                    ctx.moveTo(cx + 4, cy + 4);
+                    ctx.lineTo(cx + 6, cy - 2);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = item.color;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 2.6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 1.1, 0, Math.PI * 2);
                     ctx.fill();
                 }
             });
+        }
+
+        function drawObstacles() {
+            obstacles.forEach(obs => {
+                const cx = (obs.x + 0.5) * CELL_PX;
+                const cy = (obs.y + 0.5) * CELL_PX;
+                const r = CELL_PX * 0.44;
+
+                ctx.fillStyle = 'rgba(20, 40, 12, 0.35)';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + r * 0.75, r * 0.9, r * 0.34, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (obs.kind === 'stump') {
+                    ctx.fillStyle = '#78350f';
+                    ctx.strokeStyle = '#3e1a05';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - r * 0.72, cy + r * 0.6);
+                    ctx.lineTo(cx - r * 0.56, cy - r * 0.35);
+                    ctx.lineTo(cx + r * 0.56, cy - r * 0.35);
+                    ctx.lineTo(cx + r * 0.72, cy + r * 0.6);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fcd34d';
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy - r * 0.35, r * 0.56, r * 0.25, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#65a30d';
+                    ctx.beginPath();
+                    ctx.arc(cx - r * 0.45, cy + r * 0.25, r * 0.24, 0, Math.PI * 2);
+                    ctx.fill();
+                    return;
+                }
+
+                const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 2, cx, cy, r);
+                grad.addColorStop(0, '#cbd5e1');
+                grad.addColorStop(0.6, '#64748b');
+                grad.addColorStop(1, '#334155');
+                ctx.fillStyle = grad;
+
+                ctx.beginPath();
+                ctx.moveTo(cx - r * 0.85, cy + r * 0.55);
+                ctx.lineTo(cx - r * 0.65, cy - r * 0.45);
+                ctx.lineTo(cx - r * 0.1, cy - r * 0.82);
+                ctx.lineTo(cx + r * 0.6, cy - r * 0.5);
+                ctx.lineTo(cx + r * 0.88, cy + r * 0.55);
+                ctx.closePath();
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#1e293b';
+                ctx.stroke();
+
+                ctx.fillStyle = '#65a30d';
+                ctx.beginPath();
+                ctx.ellipse(cx - r * 0.05, cy - r * 0.48, r * 0.52, r * 0.24, -0.15, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (obs.kind === 'thorn') {
+                    ctx.fillStyle = '#dc2626';
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 5, cy - r * 0.55);
+                    ctx.lineTo(cx - 1, cy - r * 0.96);
+                    ctx.lineTo(cx + 3, cy - r * 0.55);
+                    ctx.moveTo(cx + 1, cy - r * 0.48);
+                    ctx.lineTo(cx + 6, cy - r * 0.85);
+                    ctx.lineTo(cx + 8, cy - r * 0.45);
+                    ctx.fill();
+                }
+            });
+        }
+
+        function drawFruitLetter(f, nowMs) {
+            const t = nowMs * 0.0045 + f.bobPhase;
+            const bob = Math.sin(t) * 2.6;
+            const breathe = 1 + Math.sin(t * 1.4) * 0.055;
+            const cx = (f.x + 0.5) * CELL_PX;
+            const cy = (f.y + 0.5) * CELL_PX + bob;
+            const baseR = CELL_PX * 0.45;
+
+            const collectIdx = currentWordState ? currentWordState.collectedLetters.length : 0;
+            const nextExpected = currentWordState ? currentWordState.expectedLetters[collectIdx] : '';
+            const isMagnetTarget = magnetTimeMs > 0 && f.letter === nextExpected;
+
+            if (isMagnetTarget) {
+                const pulse = 1 + Math.sin(nowMs * 0.012) * 0.16;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, baseR * 1.35 * pulse, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const shadowScale = 1 - Math.sin(t) * 0.12;
+            ctx.fillStyle = 'rgba(18, 38, 10, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(cx, (f.y + 0.5) * CELL_PX + baseR * 0.9, baseR * 0.72 * shadowScale, baseR * 0.24 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(breathe, breathe);
+
+            const r = baseR;
+
+            if (f.style === 'apple') {
+                const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.25, 2, 0, 0, r);
+                grad.addColorStop(0, '#ff8787');
+                grad.addColorStop(0.55, '#ef4444');
+                grad.addColorStop(1, '#991b1b');
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.62);
+                ctx.bezierCurveTo(-r * 0.65, -r * 1.05, -r * 1.15, -r * 0.2, -r * 0.85, r * 0.58);
+                ctx.bezierCurveTo(-r * 0.55, r * 1.02, -r * 0.15, r * 0.92, 0, r * 0.78);
+                ctx.bezierCurveTo(r * 0.15, r * 0.92, r * 0.55, r * 1.02, r * 0.85, r * 0.58);
+                ctx.bezierCurveTo(r * 1.15, -r * 0.2, r * 0.65, -r * 1.05, 0, -r * 0.62);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#5c2d0c';
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.58);
+                ctx.quadraticCurveTo(1, -r * 0.95, 3, -r * 1.05);
+                ctx.stroke();
+
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.ellipse(6, -r * 0.86, 5.5, 2.8, -0.35, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (f.style === 'pear') {
+                const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.1, 2, 0, r * 0.15, r * 1.05);
+                grad.addColorStop(0, '#ecfccb');
+                grad.addColorStop(0.55, '#a3e635');
+                grad.addColorStop(1, '#4d7c0f');
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#365314';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.85);
+                ctx.bezierCurveTo(-r * 0.45, -r * 0.85, -r * 0.48, -r * 0.32, -r * 0.75, r * 0.08);
+                ctx.bezierCurveTo(-r * 1.02, r * 0.52, -r * 0.68, r * 0.96, 0, r * 0.94);
+                ctx.bezierCurveTo(r * 0.68, r * 0.96, r * 1.02, r * 0.52, r * 0.75, r * 0.08);
+                ctx.bezierCurveTo(r * 0.48, -r * 0.32, r * 0.45, -r * 0.85, 0, -r * 0.85);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#5c2d0c';
+                ctx.lineWidth = 2.3;
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.82);
+                ctx.lineTo(2, -r * 1.08);
+                ctx.stroke();
+
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath();
+                ctx.ellipse(5.5, -r * 0.92, 5, 2.5, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (f.style === 'orange') {
+                const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+                grad.addColorStop(0, '#fde047');
+                grad.addColorStop(0.55, '#f97316');
+                grad.addColorStop(1, '#c2410c');
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#9a3412';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.arc(0, r * 0.04, r * 0.9, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath();
+                ctx.ellipse(0, -r * 0.82, 6, 2.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.ellipse(5, -r * 0.92, 5.5, 2.6, -0.4, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (f.style === 'blueberry') {
+                const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r);
+                grad.addColorStop(0, '#93c5fd');
+                grad.addColorStop(0.55, '#2563eb');
+                grad.addColorStop(1, '#1e3a8a');
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#172554';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.ellipse(0, r * 0.04, r * 0.92, r * 0.86, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#1e40af';
+                ctx.beginPath();
+                ctx.moveTo(-5, -r * 0.78);
+                ctx.lineTo(-3, -r * 1.0);
+                ctx.lineTo(0, -r * 0.84);
+                ctx.lineTo(3, -r * 1.0);
+                ctx.lineTo(5, -r * 0.78);
+                ctx.closePath();
+                ctx.fill();
+            } else if (f.style === 'plum') {
+                const grad = ctx.createRadialGradient(-r * 0.28, -r * 0.28, 2, 0, 0, r);
+                grad.addColorStop(0, '#e9d5ff');
+                grad.addColorStop(0.55, '#9333ea');
+                grad.addColorStop(1, '#581c87');
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#3b0764';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.ellipse(0, r * 0.04, r * 0.86, r * 0.92, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(59, 7, 100, 0.38)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(-r * 0.15, r * 0.04, r * 0.68, -0.9, 0.9);
+                ctx.stroke();
+
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.ellipse(4, -r * 0.88, 5, 2.5, -0.35, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 2, 0, 0, r);
+                grad.addColorStop(0, '#fda4af');
+                grad.addColorStop(0.55, '#e11d48');
+                grad.addColorStop(1, '#881337');
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#881337';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.75);
+                ctx.bezierCurveTo(-r * 0.95, -r * 0.78, -r * 0.98, r * 0.2, 0, r * 0.95);
+                ctx.bezierCurveTo(r * 0.98, r * 0.2, r * 0.95, -r * 0.78, 0, -r * 0.75);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.55, -r * 0.68);
+                ctx.lineTo(0, -r * 0.92);
+                ctx.lineTo(r * 0.55, -r * 0.68);
+                ctx.lineTo(0, -r * 0.52);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.36, -r * 0.32, r * 0.22, r * 0.13, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+            ctx.beginPath();
+            ctx.arc(0, 2, r * 0.54, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = `900 ${Math.floor(CELL_PX * 0.54)}px Segoe UI, Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 3.2;
+            ctx.strokeStyle = 'rgba(15, 10, 5, 0.9)';
+            ctx.strokeText(f.letter, 0, 2.5);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(f.letter, 0, 2.5);
+
+            ctx.restore();
+        }
+
+        function drawPowerItems(nowMs) {
+            powerItems.forEach(item => {
+                const bob = Math.sin(nowMs * 0.005 + item.bobPhase) * 2.4;
+                const cx = (item.x + 0.5) * CELL_PX;
+                const cy = (item.y + 0.5) * CELL_PX + bob;
+                const r = CELL_PX * 0.43;
+
+                if (item.type === 'bomb') {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r * 1.15, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+                    ctx.fill();
+
+                    const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 2, cx, cy, r);
+                    grad.addColorStop(0, '#64748b');
+                    grad.addColorStop(0.5, '#1e293b');
+                    grad.addColorStop(1, '#090d16');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy + 1, r * 0.88, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#f97316';
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + 3, cy - r * 0.72);
+                    ctx.quadraticCurveTo(cx + 8, cy - r * 1.15, cx + 11, cy - r * 0.95);
+                    ctx.stroke();
+
+                    const sparkR = 2.5 + Math.sin(nowMs * 0.02) * 1.2;
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(cx + 11, cy - r * 0.95, sparkR, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (item.type === 'magnet') {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r * 1.18, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+                    ctx.fill();
+
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(-0.35);
+                    ctx.lineWidth = 5.5;
+                    ctx.lineCap = 'butt';
+
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.56, Math.PI * 0.5, Math.PI * 1.5);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#2563eb';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.56, -Math.PI * 0.5, Math.PI * 0.5);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(0, -r * 0.56 - 2.8, 5, 5.6);
+                    ctx.fillRect(0, r * 0.56 - 2.8, 5, 5.6);
+                    ctx.restore();
+                }
+            });
+        }
+
+        function getInterpolatedSnakePoints(alpha, nowMs) {
+            const pts = [];
+            for (let i = 0; i < snake.length; i++) {
+                const curr = snake[i];
+                const prev = prevSnake[i] || curr;
+
+                let dx = curr.x - prev.x;
+                let dy = curr.y - prev.y;
+
+                if (dx > 1) dx = -1;
+                else if (dx < -1) dx = 1;
+                if (dy > 1) dy = -1;
+                else if (dy < -1) dy = 1;
+
+                const gx = (prev.x + dx * alpha + GRID_CELLS) % GRID_CELLS;
+                const gy = (prev.y + dy * alpha + GRID_CELLS) % GRID_CELLS;
+
+                let slitherX = 0;
+                let slitherY = 0;
+                if (i >= 1) {
+                    const wave = Math.sin(nowMs * 0.011 - i * 0.95) * 2.1;
+                    if (dx !== 0) slitherY = wave;
+                    else if (dy !== 0) slitherX = wave;
+                    else slitherY = wave * 0.6;
+                }
+
+                const progress = i / Math.max(1, snake.length - 1);
+                const radius = CELL_PX * (0.45 - progress * 0.24);
+
+                pts.push({
+                    gx,
+                    gy,
+                    cx: (gx + 0.5) * CELL_PX + slitherX,
+                    cy: (gy + 0.5) * CELL_PX + slitherY,
+                    r: Math.max(5.2, radius)
+                });
+            }
+            return pts;
+        }
+
+        function drawCuteCartoonSnake(alpha, nowMs) {
+            if (!snake.length) return;
+            const tier = getCurrentEvolutionTier();
+
+            boostTrail.forEach(tr => {
+                const tx = (tr.x + 0.5) * CELL_PX;
+                const ty = (tr.y + 0.5) * CELL_PX;
+                ctx.fillStyle = `rgba(253, 224, 71, ${tr.life * 0.35})`;
+                ctx.beginPath();
+                ctx.arc(tx, ty, CELL_PX * 0.36 * tr.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const points = getInterpolatedSnakePoints(alpha, nowMs);
+
+            // 1. Bóng đổ mềm dưới toàn thân rắn
+            ctx.save();
+            ctx.fillStyle = 'rgba(18, 42, 10, 0.25)';
+            points.forEach(pt => {
+                ctx.beginPath();
+                ctx.arc(pt.cx, pt.cy + 4, pt.r + 1.2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+
+            // 2. Viền ngoài liền mạch theo màu tiến hóa
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = tier.outline;
+            for (let i = 0; i < points.length - 1; i++) {
+                const a = points[i];
+                const b = points[i + 1];
+                if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < CELL_PX * 1.9) {
+                    ctx.lineWidth = (a.r + b.r) + 4.6;
+                    ctx.beginPath();
+                    ctx.moveTo(a.cx, a.cy);
+                    ctx.lineTo(b.cx, b.cy);
+                    ctx.stroke();
+                }
+            }
+            points.forEach(pt => {
+                ctx.fillStyle = tier.outline;
+                ctx.beginPath();
+                ctx.arc(pt.cx, pt.cy, pt.r + 2.3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+
+            // 3. Thân rắn gradient theo cấp tiến hóa + hoa văn lưng
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = tier.bodyMid;
+            for (let i = 0; i < points.length - 1; i++) {
+                const a = points[i];
+                const b = points[i + 1];
+                if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < CELL_PX * 1.9) {
+                    ctx.lineWidth = a.r + b.r;
+                    ctx.beginPath();
+                    ctx.moveTo(a.cx, a.cy);
+                    ctx.lineTo(b.cx, b.cy);
+                    ctx.stroke();
+                }
+            }
+            for (let i = points.length - 1; i >= 1; i--) {
+                const pt = points[i];
+                const grad = ctx.createRadialGradient(pt.cx - 2.5, pt.cy - 2.5, 1, pt.cx, pt.cy, pt.r);
+                grad.addColorStop(0, tier.bodyLight);
+                grad.addColorStop(0.6, tier.bodyMid);
+                grad.addColorStop(1, tier.bodyDark);
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(pt.cx, pt.cy, pt.r, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (i % 2 === 1 && i < points.length - 1) {
+                    ctx.fillStyle = tier.spot;
+                    ctx.beginPath();
+                    ctx.ellipse(pt.cx, pt.cy - pt.r * 0.22, pt.r * 0.44, pt.r * 0.25, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+
+            // 4. Đầu rắn biểu cảm
+            const head = points[0];
+            const headR = CELL_PX * 0.55;
+            const headBob = Math.sin(nowMs * 0.012) * 1.1;
+            const isBlinking = (nowMs % 3600) < 130;
+
+            let nearFood = false;
+            for (const f of foods) {
+                if (Math.hypot(f.x - head.gx, f.y - head.gy) <= 2.8) {
+                    nearFood = true;
+                    break;
+                }
+            }
+            const mouthOpen = nearFood || chompAnimMs > 0;
+
+            ctx.save();
+            ctx.translate(head.cx, head.cy + headBob);
+
+            if (magnetTimeMs > 0) {
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, headR + 4 + Math.sin(nowMs * 0.015) * 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            if (dir.y === 0) {
+                const faceSign = dir.x >= 0 ? 1 : -1;
+                ctx.scale(faceSign, 1);
+
+                if (!mouthOpen && Math.sin(nowMs * 0.0065) > 0.3) {
+                    const tongueLen = 6 + Math.sin(nowMs * 0.025) * 2.2;
+                    ctx.strokeStyle = '#fb7185';
+                    ctx.lineWidth = 2.1;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(headR * 0.9, 3);
+                    ctx.lineTo(headR * 0.9 + tongueLen, 3);
+                    ctx.lineTo(headR * 0.9 + tongueLen + 2.6, 1);
+                    ctx.moveTo(headR * 0.9 + tongueLen, 3);
+                    ctx.lineTo(headR * 0.9 + tongueLen + 2.6, 5);
+                    ctx.stroke();
+                }
+
+                const hGrad = ctx.createRadialGradient(-3, -5, 2, 0, 0, headR);
+                hGrad.addColorStop(0, tier.headLight);
+                hGrad.addColorStop(0.5, tier.headMid);
+                hGrad.addColorStop(1, tier.headDark);
+                ctx.fillStyle = hGrad;
+                ctx.beginPath();
+                ctx.ellipse(1, 0, headR * 1.1, headR * 0.95, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 2.3;
+                ctx.strokeStyle = tier.outline;
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(251, 113, 133, 0.58)';
+                ctx.beginPath();
+                ctx.ellipse(headR * 0.25, headR * 0.36, 4.4, 2.6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (mouthOpen) {
+                    ctx.fillStyle = '#991b1b';
+                    ctx.beginPath();
+                    ctx.ellipse(headR * 0.62, headR * 0.2, headR * 0.36, headR * 0.28, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fb7185';
+                    ctx.beginPath();
+                    ctx.ellipse(headR * 0.7, headR * 0.28, headR * 0.22, headR * 0.13, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.strokeStyle = tier.outline;
+                    ctx.lineWidth = 1.9;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.arc(headR * 0.52, headR * 0.18, 4.6, 0.1, Math.PI * 0.78);
+                    ctx.stroke();
+                }
+
+                const eyes = [
+                    { x: headR * 0.52, y: -headR * 0.3, r: 4.6 },
+                    { x: headR * 0.1, y: -headR * 0.26, r: 5.3 }
+                ];
+                eyes.forEach(eye => {
+                    if (isBlinking) {
+                        ctx.strokeStyle = tier.outline;
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(eye.x, eye.y + 1, eye.r * 0.7, Math.PI * 0.1, Math.PI * 0.9);
+                        ctx.stroke();
+                        return;
+                    }
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(eye.x, eye.y, eye.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.lineWidth = 1.4;
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(eye.x + 1.2, eye.y, eye.r * 0.56, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(eye.x + 2, eye.y - 1.3, eye.r * 0.22, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            } else {
+                const angle = dir.y < 0 ? -Math.PI / 2 : Math.PI / 2;
+                ctx.rotate(angle);
+
+                const hGrad = ctx.createRadialGradient(-3, -4, 2, 0, 0, headR);
+                hGrad.addColorStop(0, tier.headLight);
+                hGrad.addColorStop(0.5, tier.headMid);
+                hGrad.addColorStop(1, tier.headDark);
+                ctx.fillStyle = hGrad;
+                ctx.beginPath();
+                ctx.ellipse(1, 0, headR * 1.08, headR * 0.95, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 2.3;
+                ctx.strokeStyle = tier.outline;
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(251, 113, 133, 0.58)';
+                ctx.beginPath();
+                ctx.ellipse(headR * 0.1, -headR * 0.55, 2.5, 3.8, 0, 0, Math.PI * 2);
+                ctx.ellipse(headR * 0.1, headR * 0.55, 2.5, 3.8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (mouthOpen) {
+                    ctx.fillStyle = '#991b1b';
+                    ctx.beginPath();
+                    ctx.ellipse(headR * 0.62, 0, headR * 0.34, headR * 0.3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                const eyes = [
+                    { x: headR * 0.24, y: -headR * 0.42 },
+                    { x: headR * 0.24, y: headR * 0.42 }
+                ];
+                eyes.forEach(eye => {
+                    if (isBlinking) {
+                        ctx.strokeStyle = tier.outline;
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(eye.x, eye.y - 3);
+                        ctx.lineTo(eye.x, eye.y + 3);
+                        ctx.stroke();
+                        return;
+                    }
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(eye.x, eye.y, 4.7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.lineWidth = 1.4;
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(eye.x + 1.2, eye.y, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(eye.x + 1.9, eye.y - 0.9, 0.9, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+            ctx.restore();
+
+            // 5. Vương miện tiến hóa (khi đã lột xác >= 1 lần hoặc Combo >= 3)
+            if (evolutionStage >= 1 || comboStreak >= 3) {
+                const crownY = head.cy + headBob - headR - 4 + Math.sin(nowMs * 0.008) * 1.5;
+                ctx.save();
+                ctx.fillStyle = evolutionStage >= 2 ? '#38bdf8' : '#facc15';
+                ctx.strokeStyle = '#854d0e';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(head.cx - 9, crownY + 5);
+                ctx.lineTo(head.cx - 10, crownY - 4);
+                ctx.lineTo(head.cx - 4, crownY + 1);
+                ctx.lineTo(head.cx, crownY - 6);
+                ctx.lineTo(head.cx + 4, crownY + 1);
+                ctx.lineTo(head.cx + 10, crownY - 4);
+                ctx.lineTo(head.cx + 9, crownY + 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            } else {
+                ctx.save();
+                ctx.fillStyle = '#4ade80';
+                ctx.strokeStyle = '#166534';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.ellipse(head.cx - 4, head.cy + headBob - headR - 1, 5, 2.6, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.ellipse(head.cx + 3, head.cy + headBob - headR - 1, 4.5, 2.4, 0.45, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawFirefliesAndParticles(dtMs, nowMs) {
+            fireflies.forEach(ff => {
+                ff.x += ff.vx;
+                ff.y += ff.vy;
+                if (ff.x < 0) ff.x = canvas.width;
+                if (ff.x > canvas.width) ff.x = 0;
+                if (ff.y < 0) ff.y = canvas.height;
+                if (ff.y > canvas.height) ff.y = 0;
+
+                const alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(nowMs * 0.004 + ff.phase));
+                ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(ff.x, ff.y, ff.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= dtMs * 0.0028;
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.fillStyle = pt.color;
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.r * pt.life, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            for (let i = boostTrail.length - 1; i >= 0; i--) {
+                boostTrail[i].life -= dtMs * 0.0045;
+                if (boostTrail[i].life <= 0) boostTrail.splice(i, 1);
+            }
+        }
+
+        function drawBoard(dtMs, nowMs, moveAlpha) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrassBackground();
+            drawObstacles();
+            drawPowerItems(nowMs);
+            foods.forEach(f => drawFruitLetter(f, nowMs));
+            drawCuteCartoonSnake(moveAlpha, nowMs);
+            drawFirefliesAndParticles(dtMs, nowMs);
+        }
+
+        function mainLoop(nowMs) {
+            if (isGameOver) return;
+            const dtMs = Math.min(100, nowMs - lastFrameTime);
+            const dtSec = dtMs / 1000;
+            lastFrameTime = nowMs;
+
+            if (!isPausedWrongModal) {
+                if (chompAnimMs > 0) chompAnimMs = Math.max(0, chompAnimMs - dtMs);
+
+                // Quản lý năng lượng Tăng tốc (tối đa 4.5s liên tục)
+                if (isBoosting) {
+                    boostEnergy = Math.max(0, boostEnergy - BOOST_DRAIN_PER_SEC * dtSec);
+                    if (boostEnergy <= 0) {
+                        boostExhausted = true;
+                        setBoostState(false);
+                        showFloatingFeedback('⚡ Hết năng lượng tăng tốc! Đang hồi...', false);
+                    }
+                } else {
+                    boostEnergy = Math.min(100, boostEnergy + BOOST_RECHARGE_PER_SEC * dtSec);
+                    if (boostExhausted && boostEnergy >= BOOST_REENABLE_THRESHOLD) {
+                        boostExhausted = false;
+                    }
+                }
+                updateBoostEnergyUI();
+
+                // Quản lý Nam châm (3 giây)
+                const magPill = document.getElementById('magnetBuffPill');
+                if (magnetTimeMs > 0) {
+                    magnetTimeMs = Math.max(0, magnetTimeMs - dtMs);
+                    magPill.textContent = `🧲 Nam châm: ${Math.ceil(magnetTimeMs / 1000)}s`;
+                    magPill.classList.remove('hidden');
+                } else {
+                    magPill.classList.add('hidden');
+                }
+
+                if (bombRespawnMs > 0) {
+                    bombRespawnMs -= dtMs;
+                    if (bombRespawnMs <= 0 && !powerItems.some(p => p.type === 'bomb')) {
+                        const blocked = buildSafeOccupiedSet(false);
+                        const pos = findSafeFreeCell(blocked, 0);
+                        if (pos) powerItems.push({ x: pos.x, y: pos.y, type: 'bomb', bobPhase: 0.4 });
+                    }
+                }
+
+                currentStepInterval = isBoosting ? 100 : 200;
+                moveAccumulator += dtMs;
+                while (moveAccumulator >= currentStepInterval) {
+                    moveAccumulator -= currentStepInterval;
+                    gameTick();
+                    if (isGameOver || isPausedWrongModal) break;
+                }
+            }
+
+            const moveAlpha = isPausedWrongModal ? 1 : Math.min(1, moveAccumulator / currentStepInterval);
+            drawBoard(dtMs, nowMs, moveAlpha);
+            animFrameId = requestAnimationFrame(mainLoop);
         }
 
         async function endGame(headingTitle) {
             if (isGameOver) return;
             isGameOver = true;
             isPausedWrongModal = false;
+            setBoostState(false);
             if (countdownTimer) clearInterval(countdownTimer);
-            if (gameLoopTimer) clearInterval(gameLoopTimer);
+            if (animFrameId) cancelAnimationFrame(animFrameId);
             document.getElementById('wrongWordOverlay').classList.add('hidden');
 
             const timeSpentSec = Math.max(1, totalDurationSec - Math.max(0, timeLeftSec));

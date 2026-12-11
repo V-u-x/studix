@@ -66,7 +66,6 @@
         .badge-distractor { background: #fff3cd; color: #856404; padding: 2px 7px; border-radius: 4px; font-size: 12px; font-weight: bold; }
         .inline-class-input { width: 115px !important; padding: 5px 8px !important; margin: 0 !important; font-size: 13px !important; display: inline-block; }
 
-        /* Thẻ nhập câu hỏi & nhiều đáp án cho Game 5 */
         .g5-q-card { background: #f8fafc; border: 1.5px solid #bae6fd; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
         .g5-q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; color: #0369a1; font-weight: bold; }
         .g5-opt-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
@@ -77,7 +76,6 @@
         .btn-mini-add:hover { background: #bae6fd; }
         .btn-mini-del { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 4px 8px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
 
-        /* Khu vực thiết kế Game 6: Ô Chữ Phép Thuật */
         .g6-magic-box { background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
         .g6-magic-box h4 { font-size: 15px; color: #5b21b6; margin-bottom: 6px; }
         .g6-row-item { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; background: #fff; padding: 7px 9px; border-radius: 6px; border: 1px solid #ddd6fe; }
@@ -89,11 +87,9 @@
         .g6-mini-row { font-family: Consolas, monospace; font-size: 14px; letter-spacing: 2px; margin-top: 3px; }
         .g6-mini-kw { background: #10b981; color: #fff; font-weight: bold; padding: 1px 4px; border-radius: 3px; }
 
-        /* Khu vực thiết kế Game 7: Đấu Trường Cổ Ngữ */
         .g7-arena-box { background: #fff7ed; border: 1.5px solid #fdba74; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
         .g7-arena-box h4 { font-size: 15px; color: #9a3412; margin-bottom: 6px; }
 
-        /* Khu vực thiết kế Game 8: Đập Chuột Vũ Trụ */
         .g8-mole-box { background: #eef2ff; border: 1.5px solid #a5b4fc; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
         .g8-mole-box h4 { font-size: 15px; color: #3730a3; margin-bottom: 6px; }
 
@@ -232,7 +228,7 @@
                     <select id="examSubClassFilter" onchange="renderExamSubmissionsTable()" style="width:auto; margin:0; padding:6px 10px; font-size:14px;">
                         <option value="">Tất cả các lớp</option>
                     </select>
-                    <button onclick="loadAllTeacherData()" style="padding:7px 14px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor:pointer;">Làm mới</button>
+                    <button onclick="loadSubmissionsData()" style="padding:7px 14px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor:pointer;">Làm mới</button>
                 </div>
             </div>
             <div class="table-wrap">
@@ -516,7 +512,7 @@
                     <select id="gameSubClassFilter" onchange="renderGameSubmissionsTable()" style="width:auto; margin:0; padding:6px 10px; font-size:14px;">
                         <option value="">Tất cả các lớp</option>
                     </select>
-                    <button onclick="loadAllTeacherData()" style="padding:7px 14px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor:pointer;">Làm mới</button>
+                    <button onclick="loadSubmissionsData()" style="padding:7px 14px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor:pointer;">Làm mới</button>
                 </div>
             </div>
             <div class="table-wrap">
@@ -544,7 +540,6 @@
     <!-- ================= TAB 3: TẠO TÀI KHOẢN, DANH SÁCH HỌC SINH & PHÂN LỚP ================= -->
     <div id="tabStudents" class="hidden">
         <div class="grid">
-            <!-- Khối tạo tài khoản học sinh -->
             <div class="card" style="flex: 1;">
                 <h3>Tạo tài khoản học sinh mới</h3>
                 <label>Họ và tên học sinh:</label>
@@ -570,7 +565,6 @@
                 </details>
             </div>
 
-            <!-- Khối danh sách học sinh -->
             <div class="card" style="flex: 1.7;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
                     <h3>Danh sách học sinh thuộc lớp bạn quản lý (<span id="myStudentCount">0</span>)</h3>
@@ -754,7 +748,6 @@
                     </div>
                 </div>
 
-                <!-- Điểm riêng cho Từ khóa chính của Game 6 -->
                 <div id="editLessonGame6Wrap" class="g6-magic-box hidden" style="margin-top:6px;">
                     <h4>🔮 Điểm thưởng & Gợi ý Từ khóa chính (Game 6)</h4>
                     <label>Gợi ý từ khóa chính:</label>
@@ -771,7 +764,6 @@
                     </div>
                 </div>
 
-                <!-- Cấu hình riêng cho Game 7 -->
                 <div id="editLessonGame7Wrap" class="g7-arena-box hidden" style="margin-top:6px;">
                     <h4>⚔️ Thiết lập Máu quái (Số cặp từ) & Máu nhân vật (Game 7)</h4>
                     <div class="row-2">
@@ -787,7 +779,6 @@
                     <p id="editLessonG7HintText" style="font-size:12px; color:#9a3412; margin-top:2px;"></p>
                 </div>
 
-                <!-- Cấu hình riêng cho Game 8 -->
                 <div id="editLessonGame8Wrap" class="g8-mole-box hidden" style="margin-top:6px;">
                     <h4>🛸 Thiết lập Tốc độ chuột & Combo Búa Vàng (Game 8)</h4>
                     <div class="row-2">
@@ -852,7 +843,6 @@
                 <button onclick="closeLessonModal()" style="padding:6px 12px; border:1px solid #ccc; background:#fff; border-radius:6px; cursor:pointer; font-weight:bold;">Đóng</button>
             </div>
             <div class="modal-body">
-                <!-- Khu vực thêm từ cho Game 1 -->
                 <div id="modalGame1AddArea" class="row-2" style="margin-bottom:10px;">
                     <div>
                         <label>Thêm từ mới (Nghĩa - Tiếng Anh):</label>
@@ -866,7 +856,6 @@
                     </div>
                 </div>
 
-                <!-- Khu vực thêm câu & từ gây nhiễu cho Game 4 -->
                 <div id="modalGame4AddArea" class="row-2 hidden" style="margin-bottom:10px;">
                     <div>
                         <label>Thêm câu mới (Nghĩa - Câu tiếng Anh):</label>
@@ -880,7 +869,6 @@
                     </div>
                 </div>
 
-                <!-- Khu vực thêm câu hỏi & từ gây nhiễu cho Game 8 -->
                 <div id="modalGame8AddArea" class="row-2 hidden" style="margin-bottom:10px;">
                     <div>
                         <label>Thêm câu hỏi mới (Nghĩa / Câu hỏi - Từ đúng):</label>
@@ -894,14 +882,12 @@
                     </div>
                 </div>
 
-                <!-- Khu vực thêm từ cho Game 2, Game 3 & Game 7 -->
                 <div id="modalGame2AddArea" class="hidden" style="margin-bottom:12px;">
                     <label id="modalGame2SizeLabel">Thêm nội dung mới (Mỗi dòng: <b>Nghĩa tiếng Việt - Tiếng Anh</b>):</label>
                     <textarea id="modalAddWsWords" style="height:65px;" placeholder="Con gấu - Bear&#10;Con hổ - Tiger"></textarea>
                     <button class="btn btn-orange" style="padding:8px;" onclick="appendWordsToLesson('ws')">+ Thêm vào bài</button>
                 </div>
 
-                <!-- Khu vực thêm câu hỏi cho Game 5 -->
                 <div id="modalGame5AddArea" class="hidden" style="margin-bottom:12px;">
                     <label>Thêm câu hỏi mới cho Game 5 (Tích chọn ô tròn làm đáp án đúng, có thể thêm nhiều hơn 4 đáp án):</label>
                     <div id="modalG5QuestionsList" style="margin-top:6px;"></div>
@@ -915,7 +901,6 @@
                     <button class="btn btn-green" style="padding:8px;" onclick="appendWordsToLesson('game5')">+ Lưu câu hỏi vào bài</button>
                 </div>
 
-                <!-- Khu vực sửa bộ Ô Chữ cho Game 6 -->
                 <div id="modalGame6Area" class="hidden">
                     <div class="g6-magic-box">
                         <h4>🔮 Chỉnh sửa Từ khóa chính & Các hàng ngang Ô Chữ</h4>
@@ -988,12 +973,10 @@
             document.getElementById('teacherHeaderName').textContent = `${currentTeacher.full_name} (${currentTeacher.username})`;
         }
 
-        // Chuẩn hóa mọi ký tự gạch ngang trên iPhone (en-dash, em-dash, minus...) về dấu '-' chuẩn
         function normalizeDashes(str) {
             return String(str ?? '').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
         }
 
-        // Tự động chuẩn hóa dấu '-' khi nhập/dán trên iPhone ở các ô nhập liệu văn bản
         document.addEventListener('input', (e) => {
             const el = e.target;
             if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
@@ -1010,7 +993,6 @@
             }
         });
 
-        // Tải toàn bộ dữ liệu vượt ngưỡng 1000 dòng mặc định của Supabase PostgREST
         async function fetchAllPaginated(buildQueryFn) {
             const pageSize = 1000;
             let from = 0;
@@ -1033,6 +1015,10 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function escapeLike(str) {
+            return String(str || '').trim().replace(/[\\%_]/g, '\\$&');
         }
 
         function safeJsonParse(str, fallback = null) {
@@ -1289,7 +1275,7 @@
                 updateMcqCounter();
                 updateP1Counter();
                 renderP3Inputs();
-                loadAllTeacherData();
+                await loadExamsData();
             }
 
             btn.disabled = false;
@@ -1542,7 +1528,20 @@
 
             let skippedMismatchCount = 0;
             if (shouldRecalc) {
-                const matchingSubs = myExamSubmissions.filter(s => s.exam_title === activeEditExam.title && s.details);
+                const targetIds = myExamSubmissions
+                    .filter(s => s.exam_title === activeEditExam.title)
+                    .map(s => s.id);
+
+                const matchingSubs = [];
+                for (let i = 0; i < targetIds.length; i += 100) {
+                    const chunk = targetIds.slice(i, i + 100);
+                    const { data: subDetailsRows } = await supabaseClient
+                        .from('submissions')
+                        .select('id, exam_title, details')
+                        .in('id', chunk);
+                    if (subDetailsRows) matchingSubs.push(...subDetailsRows);
+                }
+
                 for (const sub of matchingSubs) {
                     const det = safeJsonParse(sub.details);
                     if (!det) continue;
@@ -1636,7 +1635,8 @@
             } else {
                 alert('Đã cập nhật đề thi và đáp án thành công!');
             }
-            loadAllTeacherData();
+            await loadExamsData();
+            if (shouldRecalc) await loadSubmissionsData();
         }
 
         async function updateExamClass(inputEl) {
@@ -1664,7 +1664,7 @@
                 alert('Lỗi xóa đề thi: ' + error.message);
                 return;
             }
-            loadAllTeacherData();
+            await loadExamsData();
         }
 
         // --- FORM TRÒ CHƠI (GAME 1..8) ---
@@ -1733,7 +1733,6 @@
             }
         }
 
-        // Trình dựng câu hỏi nhiều đáp án (không giới hạn số đáp án) cho Game 5
         let g5CardCounter = 0;
 
         function refreshG5CardLabels(containerId) {
@@ -1917,7 +1916,6 @@
             return { rows };
         }
 
-        // --- TRÌNH DỰNG & KIỂM TRA TỪ KHÓA CHO GAME 6: Ô CHỮ PHÉP THUẬT ---
         function refreshG6RowNumbers(containerId) {
             const container = document.getElementById(containerId);
             if (!container) return;
@@ -2160,6 +2158,7 @@
             return parseTargetLines(rawText);
         }
 
+        // Chỉ kiểm tra xếp theo 4 chiều thuận (khớp với game2.html)
         function canFitWordsInGrid(wordsArr, size) {
             const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
             const sorted = [...wordsArr].sort((a, b) => b.length - a.length);
@@ -2459,7 +2458,7 @@
                 addG6RowCard('g6RowsList');
                 addG6RowCard('g6RowsList');
 
-                loadAllTeacherData();
+                await loadLessonsData();
             }
 
             btn.disabled = false;
@@ -2805,7 +2804,20 @@
             }
 
             if (shouldRecalc) {
-                const matchingSubs = myGameSubmissions.filter(s => s.lesson_title === activeEditLesson.title);
+                const targetIds = myGameSubmissions
+                    .filter(s => s.lesson_title === activeEditLesson.title)
+                    .map(s => s.id);
+
+                const matchingSubs = [];
+                for (let i = 0; i < targetIds.length; i += 100) {
+                    const chunk = targetIds.slice(i, i + 100);
+                    const { data: subDetailsRows } = await supabaseClient
+                        .from('game_submissions')
+                        .select('id, lesson_title, correct_count, details')
+                        .in('id', chunk);
+                    if (subDetailsRows) matchingSubs.push(...subDetailsRows);
+                }
+
                 const g6PlusVal = parseFloat(document.getElementById('editLessonG6Plus').value) || 0;
                 const g6MinusVal = parseFloat(document.getElementById('editLessonG6Minus').value) || 0;
 
@@ -2881,7 +2893,8 @@
             btn.textContent = 'Lưu cơ chế điểm';
             closeEditLessonRuleModal();
             alert('Đã cập nhật cơ chế tính điểm thành công!');
-            loadAllTeacherData();
+            await loadLessonsData();
+            if (shouldRecalc) await loadSubmissionsData();
         }
 
         async function updateLessonClass(inputEl) {
@@ -2905,7 +2918,7 @@
                 alert('Lỗi xóa bài học: ' + error.message);
                 return;
             }
-            loadAllTeacherData();
+            await loadLessonsData();
         }
 
         // --- QUẢN LÝ TẠO, SỬA, XÓA TÀI KHOẢN HỌC SINH ---
@@ -2931,7 +2944,7 @@
             const { data: existingUsers, error: checkErr } = await supabaseClient
                 .from('users')
                 .select('id')
-                .ilike('username', username);
+                .ilike('username', escapeLike(username));
 
             if (checkErr) {
                 alert('Lỗi kiểm tra tài khoản: ' + checkErr.message);
@@ -2963,7 +2976,7 @@
                 document.getElementById('newStudentFullName').value = '';
                 document.getElementById('newStudentUsername').value = '';
                 document.getElementById('newStudentPassword').value = '';
-                loadAllTeacherData();
+                await loadStudentsData();
             }
 
             btn.disabled = false;
@@ -3016,18 +3029,25 @@
             btn.disabled = true;
             btn.textContent = 'Đang tạo danh sách...';
 
-            const { data: allExisting, error: fetchUsersErr } = await fetchAllPaginated(() =>
-                supabaseClient.from('users').select('username').order('id', { ascending: true })
-            );
-            if (fetchUsersErr) {
-                alert('Lỗi kiểm tra danh sách tài khoản: ' + fetchUsersErr.message);
-                btn.disabled = false;
-                btn.textContent = 'Tạo danh sách tài khoản';
-                return;
-            }
-            const existingSet = new Set((allExisting || []).map(u => (u.username || '').toLowerCase()));
-            const duplicates = parsedList.filter(item => existingSet.has(item.username.toLowerCase()));
+            const existingSet = new Set();
+            for (let i = 0; i < parsedList.length; i += 50) {
+                const chunk = parsedList.slice(i, i + 50);
+                const orClause = chunk.map(item => `username.ilike.${escapeLike(item.username)}`).join(',');
+                const { data: matchedUsers, error: fetchUsersErr } = await supabaseClient
+                    .from('users')
+                    .select('username')
+                    .or(orClause);
 
+                if (fetchUsersErr) {
+                    alert('Lỗi kiểm tra danh sách tài khoản: ' + fetchUsersErr.message);
+                    btn.disabled = false;
+                    btn.textContent = 'Tạo danh sách tài khoản';
+                    return;
+                }
+                (matchedUsers || []).forEach(u => existingSet.add((u.username || '').toLowerCase()));
+            }
+
+            const duplicates = parsedList.filter(item => existingSet.has(item.username.toLowerCase()));
             if (duplicates.length > 0) {
                 alert(`Các tên đăng nhập sau đã tồn tại trên hệ thống:\n- ${duplicates.map(d => d.username).join('\n- ')}\n\nVui lòng đổi tên đăng nhập khác trước khi tạo!`);
                 btn.disabled = false;
@@ -3041,7 +3061,7 @@
             } else {
                 alert(`Đã tạo thành công ${parsedList.length} tài khoản học sinh!`);
                 document.getElementById('bulkStudentsInput').value = '';
-                loadAllTeacherData();
+                await loadStudentsData();
             }
 
             btn.disabled = false;
@@ -3121,49 +3141,25 @@
                     return;
                 }
             }
-            loadAllTeacherData();
+            await loadStudentsData();
         }
 
-        // --- TẢI TỔNG HỢP DỮ LIỆU CỦA GIÁO VIÊN (PHÂN TRANG ĐẦY ĐỦ >1000 DÒNG) ---
-        async function loadAllTeacherData() {
-            const [usersRes, examsRes, examSubsRes, lessonsRes, gameSubsRes] = await Promise.all([
-                fetchAllPaginated(() => supabaseClient.from('users').select('*').neq('role', 'teacher').order('id', { ascending: true })),
-                fetchAllPaginated(() => supabaseClient.from('exams').select('*').order('id', { ascending: false })),
-                fetchAllPaginated(() => supabaseClient.from('submissions').select('*').order('id', { ascending: false })),
-                fetchAllPaginated(() => supabaseClient.from('vocab_lessons').select('*').order('id', { ascending: true })),
-                fetchAllPaginated(() => supabaseClient.from('game_submissions').select('*').order('id', { ascending: false }))
-            ]);
+        // --- CÁC HÀM TẢI DỮ LIỆU ĐÃ TỐI ƯU BĂNG THÔNG (LỌC SERVER + KHÔNG TẢI CỘT DETAILS) ---
+        async function loadStudentsData() {
+            const teacherFilter = escapeLike(currentTeacher.username);
+            const usersRes = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from('users')
+                    .select('id, full_name, username, password, class_name, role, teacher_username')
+                    .neq('role', 'teacher')
+                    .neq('role', 'admin')
+                    .ilike('teacher_username', `%${teacherFilter}%`)
+                    .order('id', { ascending: true })
+            );
 
-            if (usersRes.error || examsRes.error || examSubsRes.error || lessonsRes.error || gameSubsRes.error) {
-                const firstErr = usersRes.error || examsRes.error || examSubsRes.error || lessonsRes.error || gameSubsRes.error;
-                alert('Lỗi tải dữ liệu từ máy chủ: ' + firstErr.message);
+            if (usersRes.error) {
+                alert('Lỗi tải danh sách học sinh: ' + usersRes.error.message);
                 return;
-            }
-
-            lessonsCache = (lessonsRes.data || []).filter(ls => matchesTeacher(ls.teacher_username, currentTeacher.username));
-            const myLessonIds = lessonsCache.map(ls => ls.id);
-
-            if (myLessonIds.length > 0) {
-                const chunkSize = 200;
-                let mergedWords = [];
-                for (let i = 0; i < myLessonIds.length; i += chunkSize) {
-                    const idChunk = myLessonIds.slice(i, i + chunkSize);
-                    const wordsRes = await fetchAllPaginated(() =>
-                        supabaseClient
-                            .from('vocab_words')
-                            .select('id, lesson_id, meaning, english_word')
-                            .in('lesson_id', idChunk)
-                            .order('id', { ascending: true })
-                    );
-                    if (wordsRes.error) {
-                        alert('Lỗi tải từ vựng trò chơi: ' + wordsRes.error.message);
-                        break;
-                    }
-                    mergedWords = mergedWords.concat(wordsRes.data || []);
-                }
-                allLessonWordsCache = mergedWords;
-            } else {
-                allLessonWordsCache = [];
             }
 
             myStudentsCache = (usersRes.data || []).filter(u =>
@@ -3173,12 +3169,27 @@
             );
             studentClassMap = {};
             myStudentsCache.forEach(s => { studentClassMap[s.username] = s.class_name || ''; });
-            const myStudentUsernames = new Set(myStudentsCache.map(s => s.username));
 
             document.getElementById('myStudentCount').textContent = myStudentsCache.length;
             document.getElementById('myStudentCountTab').textContent = myStudentsCache.length;
             renderClassHelpers();
             renderStudentListTable();
+        }
+
+        async function loadExamsData() {
+            const teacherFilter = escapeLike(currentTeacher.username);
+            const examsRes = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from('exams')
+                    .select('id, title, pdf_url, answer_key, duration, exam_type, teacher_username, class_name')
+                    .ilike('teacher_username', `%${teacherFilter}%`)
+                    .order('id', { ascending: false })
+            );
+
+            if (examsRes.error) {
+                alert('Lỗi tải danh sách đề thi: ' + examsRes.error.message);
+                return;
+            }
 
             myExamsCache = (examsRes.data || []).filter(ex => matchesTeacher(ex.teacher_username, currentTeacher.username));
             document.getElementById('examCount').textContent = myExamsCache.length;
@@ -3214,11 +3225,48 @@
                         </div>`;
                 }).join('');
             }
+        }
 
-            myExamSubmissions = (examSubsRes.data || []).filter(sub =>
-                myStudentUsernames.has(sub.username) || matchesTeacher(sub.teacher_username, currentTeacher.username)
+        async function loadLessonsData() {
+            const teacherFilter = escapeLike(currentTeacher.username);
+            const lessonsRes = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from('vocab_lessons')
+                    .select('id, title, duration, max_score, start_score, plus_point, minus_point, teacher_username, class_name, game_type, grid_size')
+                    .ilike('teacher_username', `%${teacherFilter}%`)
+                    .order('id', { ascending: true })
             );
-            renderExamSubmissionsTable();
+
+            if (lessonsRes.error) {
+                alert('Lỗi tải danh sách bài học: ' + lessonsRes.error.message);
+                return;
+            }
+
+            lessonsCache = (lessonsRes.data || []).filter(ls => matchesTeacher(ls.teacher_username, currentTeacher.username));
+            const myLessonIds = lessonsCache.map(ls => ls.id);
+
+            if (myLessonIds.length > 0) {
+                const chunkSize = 200;
+                let mergedWords = [];
+                for (let i = 0; i < myLessonIds.length; i += chunkSize) {
+                    const idChunk = myLessonIds.slice(i, i + chunkSize);
+                    const wordsRes = await fetchAllPaginated(() =>
+                        supabaseClient
+                            .from('vocab_words')
+                            .select('id, lesson_id, meaning, english_word')
+                            .in('lesson_id', idChunk)
+                            .order('id', { ascending: true })
+                    );
+                    if (wordsRes.error) {
+                        alert('Lỗi tải từ vựng trò chơi: ' + wordsRes.error.message);
+                        break;
+                    }
+                    mergedWords = mergedWords.concat(wordsRes.data || []);
+                }
+                allLessonWordsCache = mergedWords;
+            } else {
+                allLessonWordsCache = [];
+            }
 
             document.getElementById('lessonCount').textContent = lessonsCache.length;
             const lessonListEl = document.getElementById('lessonList');
@@ -3284,11 +3332,75 @@
                         </div>`;
                 }).join('');
             }
+        }
 
-            myGameSubmissions = (gameSubsRes.data || []).filter(sub =>
-                myStudentUsernames.has(sub.username) || matchesTeacher(sub.teacher_username, currentTeacher.username)
+        async function fetchTeacherScopedRows(tableName, selectCols, studentUsernames) {
+            const teacherFilter = escapeLike(currentTeacher.username);
+            const byId = new Map();
+
+            const byTeacherRes = await fetchAllPaginated(() =>
+                supabaseClient
+                    .from(tableName)
+                    .select(selectCols)
+                    .ilike('teacher_username', `%${teacherFilter}%`)
+                    .order('id', { ascending: false })
             );
+            if (byTeacherRes.error) return { data: [], error: byTeacherRes.error };
+            (byTeacherRes.data || []).forEach(row => byId.set(row.id, row));
+
+            if (studentUsernames.length > 0) {
+                const chunkSize = 100;
+                for (let i = 0; i < studentUsernames.length; i += chunkSize) {
+                    const chunk = studentUsernames.slice(i, i + chunkSize);
+                    const byStudentRes = await fetchAllPaginated(() =>
+                        supabaseClient
+                            .from(tableName)
+                            .select(selectCols)
+                            .in('username', chunk)
+                            .order('id', { ascending: false })
+                    );
+                    if (byStudentRes.error) return { data: [], error: byStudentRes.error };
+                    (byStudentRes.data || []).forEach(row => byId.set(row.id, row));
+                }
+            }
+
+            const studentSet = new Set(studentUsernames);
+            const filtered = [...byId.values()]
+                .filter(sub => studentSet.has(sub.username) || matchesTeacher(sub.teacher_username, currentTeacher.username))
+                .sort((a, b) => Number(b.id) - Number(a.id));
+
+            return { data: filtered, error: null };
+        }
+
+        async function loadSubmissionsData() {
+            const studentUsernames = myStudentsCache.map(s => s.username).filter(Boolean);
+            const examCols = 'id, username, student_name, teacher_username, exam_title, correct_count, score, created_at';
+            const gameCols = 'id, username, student_name, teacher_username, game_name, lesson_title, correct_count, total_questions, score, time_spent, created_at';
+
+            const [examSubsRes, gameSubsRes] = await Promise.all([
+                fetchTeacherScopedRows('submissions', examCols, studentUsernames),
+                fetchTeacherScopedRows('game_submissions', gameCols, studentUsernames)
+            ]);
+
+            if (examSubsRes.error || gameSubsRes.error) {
+                const err = examSubsRes.error || gameSubsRes.error;
+                alert('Lỗi tải lịch sử nộp bài: ' + err.message);
+                return;
+            }
+
+            myExamSubmissions = examSubsRes.data || [];
+            myGameSubmissions = gameSubsRes.data || [];
+            renderExamSubmissionsTable();
             renderGameSubmissionsTable();
+        }
+
+        async function loadAllTeacherData() {
+            await loadStudentsData();
+            await Promise.all([
+                loadExamsData(),
+                loadLessonsData(),
+                loadSubmissionsData()
+            ]);
         }
 
         function filterBySelectedClass(list, filterVal) {
@@ -3383,15 +3495,31 @@
             }).join('');
         }
 
-        // --- MODAL CHI TIẾT ĐỀ THI ---
-        function viewExamDetails(index) {
+        // --- MODAL CHI TIẾT ĐỀ THI (TẢI CỘT DETAILS THEO YÊU CẦU) ---
+        async function viewExamDetails(index) {
             activeExamSub = myExamSubmissions[index];
             if (!activeExamSub) return;
             document.getElementById('examModalTitle').textContent = `Bài thi của: ${activeExamSub.student_name} (${activeExamSub.username})`;
             document.getElementById('examModalSubTitle').textContent = `${activeExamSub.exam_title} — Điểm: ${activeExamSub.score}`;
             document.getElementById('examOnlyWrongCheck').checked = false;
-            renderExamModalBody();
             document.getElementById('examDetailModal').classList.remove('hidden');
+
+            if (activeExamSub.details === undefined) {
+                document.getElementById('examModalStats').textContent = '';
+                document.getElementById('examModalBody').innerHTML = '<p style="color:#666;">Đang tải chi tiết bài làm...</p>';
+                const { data, error } = await supabaseClient
+                    .from('submissions')
+                    .select('details')
+                    .eq('id', activeExamSub.id)
+                    .single();
+                if (error) {
+                    document.getElementById('examModalBody').innerHTML = `<p style="color:#d9534f;">Lỗi tải chi tiết: ${escapeHtml(error.message)}</p>`;
+                    return;
+                }
+                activeExamSub.details = data ? data.details : null;
+            }
+
+            renderExamModalBody();
         }
 
         function closeExamModal() {
@@ -3406,7 +3534,7 @@
             const parsed = activeExamSub ? safeJsonParse(activeExamSub.details) : null;
             if (!parsed) {
                 statsEl.textContent = '';
-                body.innerHTML = '<p style="color:#666;">Bài thi này chưa có dữ liệu chi tiết đáp án.</p>';
+                body.innerHTML = '<p style="color:#666;">Bài thi này chưa có dữ liệu chi tiết đáp án (hoặc đã được dọn dẹp để tiết kiệm dung lượng).</p>';
                 return;
             }
 
@@ -3506,7 +3634,7 @@
                 alert('Lỗi xóa bài nộp: ' + error.message);
                 return;
             }
-            loadAllTeacherData();
+            await loadSubmissionsData();
         }
 
         // --- MODAL SỬA TỪ / CÂU (CẢ GAME 1..8) ---
@@ -3549,10 +3677,10 @@
             await loadModalWords();
         }
 
-        function closeLessonModal() {
+        async function closeLessonModal() {
             document.getElementById('lessonModal').classList.add('hidden');
             activeLessonObj = null;
-            loadAllTeacherData();
+            await loadLessonsData();
         }
 
         async function loadModalWords() {
@@ -3703,7 +3831,7 @@
             btn.disabled = false;
             btn.textContent = '💾 Lưu thay đổi Ô Chữ Phép Thuật';
             alert('Đã cập nhật bộ Ô Chữ Phép Thuật thành công!');
-            closeLessonModal();
+            await closeLessonModal();
         }
 
         async function appendWordsToLesson(type) {
@@ -3828,14 +3956,31 @@
             loadModalWords();
         }
 
-        function viewGameDetails(index) {
+        // --- MODAL CHI TIẾT TRÒ CHƠI (TẢI CỘT DETAILS THEO YÊU CẦU) ---
+        async function viewGameDetails(index) {
             activeGameSub = myGameSubmissions[index];
             if (!activeGameSub) return;
             document.getElementById('gameDetailTitle').textContent = `Bài chơi của: ${activeGameSub.student_name} (${activeGameSub.username})`;
             document.getElementById('gameDetailSubTitle').textContent = `${activeGameSub.lesson_title} — Điểm: ${activeGameSub.score} — Thời gian: ${formatSeconds(activeGameSub.time_spent)}`;
             document.getElementById('gameOnlyWrongCheck').checked = false;
-            renderGameDetailBody();
             document.getElementById('gameDetailModal').classList.remove('hidden');
+
+            if (activeGameSub.details === undefined) {
+                document.getElementById('gameDetailStats').textContent = '';
+                document.getElementById('gameDetailBody').innerHTML = '<p style="color:#666;">Đang tải chi tiết bài chơi...</p>';
+                const { data, error } = await supabaseClient
+                    .from('game_submissions')
+                    .select('details')
+                    .eq('id', activeGameSub.id)
+                    .single();
+                if (error) {
+                    document.getElementById('gameDetailBody').innerHTML = `<p style="color:#d9534f;">Lỗi tải chi tiết: ${escapeHtml(error.message)}</p>`;
+                    return;
+                }
+                activeGameSub.details = data ? data.details : null;
+            }
+
+            renderGameDetailBody();
         }
 
         function closeGameDetailModal() {
@@ -3850,7 +3995,7 @@
             const items = activeGameSub ? safeJsonParse(activeGameSub.details) : null;
             if (!Array.isArray(items)) {
                 statsEl.textContent = '';
-                body.innerHTML = '<p style="color:#666;">Không có dữ liệu chi tiết.</p>';
+                body.innerHTML = '<p style="color:#666;">Không có dữ liệu chi tiết (hoặc đã được dọn dẹp để tiết kiệm dung lượng).</p>';
                 return;
             }
 
@@ -3886,7 +4031,7 @@
                 alert('Lỗi xóa lịch sử chơi: ' + error.message);
                 return;
             }
-            loadAllTeacherData();
+            await loadSubmissionsData();
         }
 
         renderP2Inputs();
